@@ -8,18 +8,25 @@
   <meta name="theme-color" content="#0b0d14" />
   <title>Futures Trade Journal</title>
   <meta name="description" content="A shared futures trade journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css" />
-  <script src="config.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216b" />
+  <script src="boot.js?v=20261216b"></script>
+  <script src="config.js?v=20261216b" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js" defer></script>
-  <script src="store.js" defer></script>
-  <script src="fx.js" defer></script>
-  <script src="share.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="stats.js?v=20261216b" defer></script>
+  <script src="store.js?v=20261216b" defer></script>
+  <script src="fx.js?v=20261216b" defer></script>
+  <script src="share.js?v=20261216b" defer></script>
+  <script src="app.js?v=20261216b" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <div id="bootError" class="boot-error glass hidden" role="alert">
+    <p data-msg></p>
+    <p class="muted small">Try a hard refresh: hold Shift and click Reload (on a phone, close the tab and open the link again).</p>
+    <button class="btn primary" type="button" data-reload>Reload</button>
+  </div>
 
   <!-- ============================================================ Landing / login -->
   <section id="intro" class="intro hidden" aria-labelledby="introTitle">

@@ -523,3 +523,7 @@ dialog.sheet.sheet-in::backdrop { animation: fadeIn 0.3s; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
   .bg i { animation: none; }
 }
+
+/* ================================================================ boot failsafe */
+.boot-error { position: fixed; z-index: 200; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 2rem)); padding: 1.5rem; border-radius: 24px; background: var(--glass-strong); }
+.boot-error p { margin: 0 0 0.75rem; }
