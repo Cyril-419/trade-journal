@@ -10,20 +10,20 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261216x" />
-  <link rel="stylesheet" href="brand.css?v=20261216x" />
-  <script src="boot.js?v=20261216x"></script>
-  <script src="config.js?v=20261216x" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216y" />
+  <link rel="stylesheet" href="brand.css?v=20261216y" />
+  <script src="boot.js?v=20261216y"></script>
+  <script src="config.js?v=20261216y" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261216x" defer></script>
-  <script src="store.js?v=20261216x" defer></script>
-  <script src="fx.js?v=20261216x" defer></script>
-  <script src="book3d.js?v=20261216x" defer></script>
-  <script src="import.js?v=20261216x" defer></script>
-  <script src="presets.js?v=20261216x" defer></script>
-  <script src="share.js?v=20261216x" defer></script>
-  <script src="app.js?v=20261216x" defer></script>
+  <script src="stats.js?v=20261216y" defer></script>
+  <script src="store.js?v=20261216y" defer></script>
+  <script src="fx.js?v=20261216y" defer></script>
+  <script src="book3d.js?v=20261216y" defer></script>
+  <script src="import.js?v=20261216y" defer></script>
+  <script src="presets.js?v=20261216y" defer></script>
+  <script src="share.js?v=20261216y" defer></script>
+  <script src="app.js?v=20261216y" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -87,7 +87,9 @@
 
     <div class="book-wrap">
       <div id="book" class="book-stage" role="button" tabindex="0" aria-label="The WDT book. Double-tap or press Enter to open the journal. Drag to spin it.">
+        <div class="b-float">
         <div class="book">
+          <div class="b-page b-page-back" aria-hidden="true"></div>
           <div class="b-back b-gold"><svg class="b-back-mark"><use href="#i-wdt" /></svg></div>
           <div class="b-spine"></div>
           <div class="b-edge"></div>
@@ -102,6 +104,7 @@
             </div>
             <div class="b-inside"></div>
           </div>
+        </div>
         </div>
       </div>
       <p class="book-hint muted small">Double-tap to open · drag to spin</p>
