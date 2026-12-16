@@ -101,12 +101,12 @@
     let user = null;
     const urlCache = new Map();
     const fail = (error) => { if (error) throw new Error(error.message || String(error)); };
-    const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,created_at";
+    const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,copy_group,created_at";
     const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,created_at";
     const toRow = (t) => ({
       date: t.date, symbol: t.symbol, side: t.side, qty: t.qty, entry: t.entry, exit: t.exit,
       stop: t.stop, target: t.target, fees: t.fees, setup: t.setup, notes: t.notes, screenshot: t.screenshot,
-      account_id: t.account_id, entry_time: t.entry_time, exit_time: t.exit_time, import_key: t.import_key,
+      account_id: t.account_id, entry_time: t.entry_time, exit_time: t.exit_time, import_key: t.import_key, copy_group: t.copy_group,
     });
     const toAccountRow = (a) => ({
       name: a.name, firm: a.firm, kind: a.kind, size: a.size, daily_loss: a.daily_loss, max_dd: a.max_dd, dd_type: a.dd_type,
@@ -215,10 +215,10 @@
         const { error } = await sb.from("accounts").delete().eq("id", a.id).eq("user_id", user.id);
         fail(error);
       },
-      async deleteTrade(t) {
+      async deleteTrade(t, { keepShot = false } = {}) {
         const { error } = await sb.from("trades").delete().eq("id", t.id).eq("user_id", user.id);
         fail(error);
-        if (t.screenshot) await this.removeScreenshot(t.screenshot);
+        if (t.screenshot && !keepShot) await this.removeScreenshot(t.screenshot);
       },
       async deleteAllMine() {
         const { error } = await sb.from("trades").delete().eq("user_id", user.id);

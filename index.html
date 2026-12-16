@@ -8,18 +8,18 @@
   <meta name="theme-color" content="#0b0d14" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261216g" />
-  <script src="boot.js?v=20261216g"></script>
-  <script src="config.js?v=20261216g" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216j" />
+  <script src="boot.js?v=20261216j"></script>
+  <script src="config.js?v=20261216j" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261216g" defer></script>
-  <script src="store.js?v=20261216g" defer></script>
-  <script src="fx.js?v=20261216g" defer></script>
-  <script src="import.js?v=20261216g" defer></script>
-  <script src="presets.js?v=20261216g" defer></script>
-  <script src="share.js?v=20261216g" defer></script>
-  <script src="app.js?v=20261216g" defer></script>
+  <script src="stats.js?v=20261216j" defer></script>
+  <script src="store.js?v=20261216j" defer></script>
+  <script src="fx.js?v=20261216j" defer></script>
+  <script src="import.js?v=20261216j" defer></script>
+  <script src="presets.js?v=20261216j" defer></script>
+  <script src="share.js?v=20261216j" defer></script>
+  <script src="app.js?v=20261216j" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -135,6 +135,7 @@
             <select id="accountFilter" aria-label="Account"><option value="">All accounts</option></select>
             <select id="symbolFilter" aria-label="Instrument"><option value="">All instruments</option></select>
             <select id="sideFilter" aria-label="Side"><option value="">Long &amp; short</option><option value="long">Long</option><option value="short">Short</option></select>
+            <label class="switch toolbar-switch"><input type="checkbox" id="groupCopies" checked /> <span>Group copies</span></label>
             <select id="resultFilter" aria-label="Result"><option value="">All results</option><option value="win">Winners</option><option value="loss">Losers</option></select>
             <input id="fromFilter" type="date" aria-label="From date" />
             <input id="toFilter" type="date" aria-label="To date" />
@@ -145,6 +146,7 @@
                 <tr>
                   <th data-sort="date">Date</th>
                   <th data-sort="trader" class="col-trader">Trader</th>
+                  <th data-sort="account" class="col-account">Account</th>
                   <th data-sort="symbol">Inst.</th>
                   <th data-sort="side">Side</th>
                   <th data-sort="qty" class="num">Qty</th>
@@ -299,8 +301,13 @@
         </div>
       </div>
 
+      <div class="field">
+        <span class="field-label">Account <small id="pickHint" class="muted"></small></span>
+        <div id="acctPicker" class="acct-picker"></div>
+        <label class="switch hidden" id="applyAllWrap"><input type="checkbox" id="applyAll" checked /> <span id="applyAllLabel">Apply changes to all copies</span></label>
+      </div>
+
       <div class="form-grid">
-        <label>Account <select name="account_id" id="accountSelect"></select></label>
         <label>Entry time <input name="entry_time" type="time" /></label>
         <label><span id="qtyLabel">Contracts</span>
           <div class="stepper">
@@ -354,6 +361,7 @@
       <p id="presetNote" class="muted small hidden">Filled in from the firm's published rules (Dec 2026). Firms change rules often, so check against your dashboard.</p>
       <div class="form-grid">
         <label>Name <input name="name" maxlength="40" placeholder="Apex 50K #1" required /></label>
+        <label id="bulkWrap">How many accounts like this? <input name="count" type="number" min="1" max="20" step="1" value="1" inputmode="numeric" /></label>
         <label>Firm <input name="firm" maxlength="40" placeholder="Apex, Topstep, MFFU…" list="firmList" /></label>
         <label>Type
           <select name="kind"><option value="eval">Evaluation</option><option value="funded">Funded</option><option value="personal">Personal</option></select>

@@ -87,3 +87,14 @@ test("timestamp formats", () => {
   assert.equal(I.parseWhen("12/16/26").date, "2026-12-16");
   assert.equal(I.parseWhen("nope"), null);
 });
+
+test("a trade copier's identical trades on different accounts get linked", () => {
+  const rows = ["Instrument,Account,Market pos.,Qty,Entry price,Exit price,Entry time,Exit time"];
+  for (const a of ["LT-1", "LT-2", "LT-3"]) rows.push(`MNQ 03-26,${a},Long,2,21000,21010,2026-12-16 09:30:00,2026-12-16 09:35:00`);
+  rows.push("MNQ 03-26,LT-1,Short,1,21020,21015,2026-12-16 10:00:00,2026-12-16 10:05:00");
+  const r = I.parse(rows.join("\n"));
+  const groups = r.trades.map((t) => t.copy_group);
+  assert.ok(groups[0] && groups[0] === groups[1] && groups[1] === groups[2]);
+  assert.equal(groups[3], null);
+  assert.equal(new Set(r.trades.map((t) => t.import_key)).size, 4);
+});

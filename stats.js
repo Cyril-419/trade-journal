@@ -218,6 +218,24 @@
     };
   }
 
+  // ---- Copy trading ---------------------------------------------------------
+  // The same trade taken on several accounts (by hand or a trade copier) shares a copy_group.
+  // For win rate and trade counts it should count once; dollars still add up across accounts.
+  // Copies merge only while they match (same instrument, side, date, prices).
+  function collapseCopies(trades) {
+    const out = [], groups = new Map();
+    for (const t of trades) {
+      if (!t.copy_group) { out.push(t); continue; }
+      const key = [t.copy_group, t.user_id, t.symbol, t.side, t.date, t.entry, t.exit].join("|");
+      const g = groups.get(key);
+      if (!g) { const m = { ...t, copies: 1, accounts: [t.account_id] }; groups.set(key, m); out.push(m); continue; }
+      g.qty += Number(t.qty); g.fees = round2(Number(g.fees) + Number(t.fees || 0));
+      g.copies += 1; g.accounts.push(t.account_id);
+      if (g.stop !== t.stop) g.stop = null; // risk per copy may differ; R needs one stop
+    }
+    return out;
+  }
+
   // ---- Prop accounts --------------------------------------------------------
   // account: { size, daily_loss, max_dd, dd_type: "eod" | "intraday" | "static", dd_locks, profit_target }
   // Returns where the account stands against its rules, from closed trades only.
@@ -344,6 +362,7 @@
       entry_time: /^\d{2}:\d{2}/.test(rec.entry_time || "") ? String(rec.entry_time).slice(0, 5) : null,
       exit_time: /^\d{2}:\d{2}/.test(rec.exit_time || "") ? String(rec.exit_time).slice(0, 5) : null,
       import_key: rec.import_key || null,
+      copy_group: rec.copy_group || null,
       created_at: rec.created_at || null,
     };
   }
@@ -372,7 +391,7 @@
     INSTRUMENTS, canonicalSymbol, pointValue, tickSize,
     tradePnl, tradePoints, tradeTicks, plannedRisk, plannedReward, rMultiple, levelWarnings, outcome,
     summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, dailyPnl,
-    periodRange, tradesInRange, periodStats, accountStatus,
+    periodRange, tradesInRange, periodStats, accountStatus, collapseCopies,
     toCsv, fromCsv, parseCsvRows, normalizeTrade, validateTrade, sortByDate, newId, round2,
   };
 

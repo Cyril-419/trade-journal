@@ -177,6 +177,22 @@
     return { trades, errors, open };
   }
 
+  // A trade copier makes the same trade on several accounts. Link those so stats count it once.
+  function linkCopies(trades) {
+    const by = new Map();
+    for (const t of trades) {
+      const k = [t.symbol, t.side, t.date, t.entry_time, t.exit_time, t.entry, t.exit].join("|");
+      if (!by.has(k)) by.set(k, []);
+      by.get(k).push(t);
+    }
+    for (const list of by.values()) {
+      if (new Set(list.map((t) => t.platform_account)).size < 2) continue;
+      const group = S.newId();
+      list.forEach((t) => (t.copy_group = group));
+    }
+    return trades;
+  }
+
   // ---------------------------------------------------------------- entry point
   // Returns { platform, trades, errors, open } where open lists positions that never went flat.
   function parse(text) {
@@ -198,16 +214,18 @@
         : n.includes("marketpos") ? "NinjaTrader" : n.includes("contractname") ? "TopstepX" : "Round-trip CSV";
       if (col.entryTime === undefined && col.buyPrice === undefined) return { platform, trades: [], errors: ["No entry time or date column found."], open: [] };
       if (col.position === undefined && col.buyPrice === undefined) return { platform, trades: [], errors: ["No long/short column found."], open: [] };
-      return { platform, ...fromRoundTrips(body, col, platform) };
+      const r = fromRoundTrips(body, col, platform);
+      return { platform, ...r, trades: linkCopies(r.trades) };
     }
     if (col.action !== undefined && col.fillPrice !== undefined && col.symbol !== undefined && col.fillTime !== undefined && col.fillQty !== undefined) {
       const platform = n.includes("avgfillprice") || n.includes("qtyfilled") ? "Rithmic" : n.includes("bs") ? "Tradovate (Orders/Fills)" : "Fills CSV";
-      return { platform, ...fromFills(body, col, platform) };
+      const r = fromFills(body, col, platform);
+      return { platform, ...r, trades: linkCopies(r.trades) };
     }
     return { platform: null, trades: [], errors: ["Didn't recognise this file. Export trades or fills as CSV from Tradovate, NinjaTrader, Rithmic or TopstepX."], open: [] };
   }
 
-  const api = { parse, parseWhen, hashKey, columns };
+  const api = { parse, parseWhen, hashKey, columns, linkCopies };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Importer = api;
 })(typeof window !== "undefined" ? window : globalThis);

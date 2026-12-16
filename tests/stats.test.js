@@ -152,6 +152,21 @@ test("prop account: trailing end-of-day drawdown, daily loss, target", () => {
   assert.equal(blown.level, "breached");
 });
 
+test("copies count once for stats but dollars add up", () => {
+  const base = { date: "2026-12-16", symbol: "MNQ", side: "long", qty: 2, entry: 21000, exit: 21010, fees: 1, stop: 20990, copy_group: "g1", user_id: "u" };
+  const trades = [t({ ...base, account_id: "a" }), t({ ...base, account_id: "b" }), t({ ...base, account_id: "c" }), t({ exit: 5999 })];
+  const c = S.collapseCopies(trades);
+  assert.equal(c.length, 2);
+  assert.equal(c[0].copies, 3);
+  assert.equal(c[0].qty, 6);
+  assert.equal(S.tradePnl(c[0]), S.round2(3 * S.tradePnl(trades[0])));
+  assert.equal(S.summary(c).netPnl, S.summary(trades).netPnl);
+  assert.equal(S.summary(c).totalTrades, 2);
+  assert.equal(S.rMultiple(c[0]), S.rMultiple(trades[0]));
+  // An edited copy that no longer matches stays separate.
+  assert.equal(S.collapseCopies([t({ ...base }), t({ ...base, exit: 21012 })]).length, 2);
+});
+
 test("firm presets are complete and sane", () => {
   const P = require("../presets.js");
   assert.deepEqual(P.firms(), ["Lucid Trading", "Tradeify", "MyFundedFutures"]);

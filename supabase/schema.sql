@@ -114,6 +114,8 @@ alter table public.accounts add column if not exists lock_buffer numeric not nul
 alter table public.trades add column if not exists account_id uuid references public.accounts (id) on delete set null;
 alter table public.trades add column if not exists entry_time text check (entry_time ~ '^\d{2}:\d{2}$');
 alter table public.trades add column if not exists exit_time text check (exit_time ~ '^\d{2}:\d{2}$');
+alter table public.trades add column if not exists copy_group uuid; -- same trade copied to several accounts
+create index if not exists trades_copy_group on public.trades (copy_group) where copy_group is not null;
 alter table public.trades add column if not exists import_key text check (char_length(import_key) <= 80);
 create unique index if not exists trades_user_import_key on public.trades (user_id, import_key);
 
