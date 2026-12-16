@@ -1280,12 +1280,13 @@ function showIntro(which) {
   $("#intro").classList.remove("hidden");
   ["#loginForm", "#soloStart", "#notMember", "#configError"].forEach((s) => $(s).classList.add("hidden"));
   if (which) $(which).classList.remove("hidden");
-  window.Logo3D?.start();
+  $("#intro").classList.remove("opening", "opened");
+  window.Book3D?.start();
   document.body.classList.remove("booting");
 }
 
 async function enterApp() {
-  window.Logo3D?.stop();
+  window.Book3D?.stop();
   $("#intro").classList.add("hidden");
   $("#app").classList.remove("hidden");
   document.body.classList.remove("booting");
@@ -1328,6 +1329,15 @@ function wire() {
 
   // Landing
   $("#startBtn").addEventListener("click", () => enterApp());
+  // Double-tapping the book opens it into the journal (only when the journal can open).
+  window.Book3D?.onOpen(() => {
+    if ($("#soloStart").classList.contains("hidden")) {
+      const f = $("#loginForm");
+      if (!f.classList.contains("hidden")) { FX.pulse(f, "bad"); f.elements.email.focus(); toast("Sign in first, then open the book."); }
+      return false;
+    }
+    return true;
+  }, () => enterApp());
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target.elements, btn = e.target.querySelector("button[type=submit]");

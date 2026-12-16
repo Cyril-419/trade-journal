@@ -10,20 +10,20 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261216v" />
-  <link rel="stylesheet" href="brand.css?v=20261216v" />
-  <script src="boot.js?v=20261216v"></script>
-  <script src="config.js?v=20261216v" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216y" />
+  <link rel="stylesheet" href="brand.css?v=20261216y" />
+  <script src="boot.js?v=20261216y"></script>
+  <script src="config.js?v=20261216y" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261216v" defer></script>
-  <script src="store.js?v=20261216v" defer></script>
-  <script src="fx.js?v=20261216v" defer></script>
-  <script src="logo3d.js?v=20261216v" defer></script>
-  <script src="import.js?v=20261216v" defer></script>
-  <script src="presets.js?v=20261216v" defer></script>
-  <script src="share.js?v=20261216v" defer></script>
-  <script src="app.js?v=20261216v" defer></script>
+  <script src="stats.js?v=20261216y" defer></script>
+  <script src="store.js?v=20261216y" defer></script>
+  <script src="fx.js?v=20261216y" defer></script>
+  <script src="book3d.js?v=20261216y" defer></script>
+  <script src="import.js?v=20261216y" defer></script>
+  <script src="presets.js?v=20261216y" defer></script>
+  <script src="share.js?v=20261216y" defer></script>
+  <script src="app.js?v=20261216y" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -85,11 +85,29 @@
       <p id="configError" class="error hidden" role="alert"></p>
     </div>
 
-    <div class="logo3d-wrap">
-      <div id="logo3d" class="logo3d" aria-label="WDT logo. Drag to tilt it." role="img">
-        <div class="logo3d-obj"><svg class="l3d" style="--z:0"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:1"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:2"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:3"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:4"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:5"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:6"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:7"><use href="#i-wdt" /></svg><svg class="l3d front"><use href="#i-wdt" /></svg><svg class="l3d rim"><use href="#i-wdt-edge" /></svg></div>
+    <div class="book-wrap">
+      <div id="book" class="book-stage" role="button" tabindex="0" aria-label="The WDT book. Double-tap or press Enter to open the journal. Drag to spin it.">
+        <div class="b-float">
+        <div class="book">
+          <div class="b-page b-page-back" aria-hidden="true"></div>
+          <div class="b-back b-gold"><svg class="b-back-mark"><use href="#i-wdt" /></svg></div>
+          <div class="b-spine"></div>
+          <div class="b-edge"></div>
+          <div class="b-top"></div>
+          <div class="b-bottom"></div>
+          <div class="b-page" aria-hidden="true"><span>Log it or it didn't happen.<small>WDT Trade Journal</small></span></div>
+          <div class="b-cover">
+            <div class="b-front b-gold">
+              <div class="b-logo"><svg class="bl-fill"><use href="#i-wdt" /></svg><svg class="bl-rim"><use href="#i-wdt-edge" /></svg></div>
+              <span class="b-title">Trade Journal</span>
+              <span class="b-year">MMXXVI</span>
+            </div>
+            <div class="b-inside"></div>
+          </div>
+        </div>
+        </div>
       </div>
-      <p class="logo3d-hint muted small">Drag to tilt</p>
+      <p class="book-hint muted small">Double-tap to open · drag to spin</p>
     </div>
   </section>
 
