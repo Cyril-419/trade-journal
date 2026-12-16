@@ -121,3 +121,32 @@ test("CSV import reports bad rows and accepts a contracts column", () => {
   assert.equal(errors.length, 2);
   assert.match(errors[0], /^Row 3/);
 });
+
+test("prop account: trailing end-of-day drawdown, daily loss, target", () => {
+  const acct = { id: "a1", size: 50000, max_dd: 2000, dd_type: "eod", dd_locks: true, daily_loss: 1000, profit_target: 3000 };
+  const tr = (date, exit) => t({ date, account_id: "a1", symbol: "ES", entry: 6000, exit });
+  const trades = [tr("2026-12-14", 6020), tr("2026-12-15", 6010), tr("2026-12-16", 5990), t({ date: "2026-12-16", exit: 5000 })];
+  // +1000, +500, today -500. EOD peak (before today) = 51,500 -> floor 49,500 -> capped at 50,000.
+  const s = S.accountStatus(acct, trades, "2026-12-16");
+  assert.equal(s.balance, 51000);
+  assert.equal(s.floor, 49500);
+  assert.equal(s.ddRoom, 1500);
+  assert.equal(s.todayPnl, -500);
+  assert.equal(s.dailyRoom, 500);
+  assert.equal(s.dailyUsedPct, 50);
+  assert.equal(s.targetPct, 33.33);
+  assert.equal(s.trades, 3);
+  assert.equal(s.level, "ok");
+
+  // Trailing locks at the starting balance once the peak is high enough.
+  const big = [tr("2026-12-10", 6100)]; // +5000
+  assert.equal(S.accountStatus(acct, big, "2026-12-16").floor, 50000);
+  assert.equal(S.accountStatus({ ...acct, dd_locks: false }, big, "2026-12-16").floor, 53000);
+  // Static never moves; intraday uses the best closed balance including today.
+  assert.equal(S.accountStatus({ ...acct, dd_type: "static" }, big, "2026-12-16").floor, 48000);
+  assert.equal(S.accountStatus({ ...acct, dd_type: "intraday", dd_locks: false }, [tr("2026-12-16", 6030), tr("2026-12-16", 5990)], "2026-12-16").floor, 49500);
+
+  const blown = S.accountStatus(acct, [tr("2026-12-16", 5975)], "2026-12-16");
+  assert.equal(blown.dailyRoom, -250);
+  assert.equal(blown.level, "breached");
+});

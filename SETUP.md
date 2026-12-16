@@ -24,6 +24,7 @@ You never need to paste a key or password into a chat. Everything below happens 
 That creates:
 - `trades`: everyone on the list can **see** every trade, but can only **add, edit or delete their own**. This is enforced by the database, not just the website.
 - `profiles`: display names.
+- `accounts`: each person's prop accounts (same rule: everyone can view, only the owner edits).
 - `allowed_emails`: the invite list. Anyone not on it sees nothing, even if they get an account.
 - A private `screenshots` storage bucket with the same rules.
 
@@ -66,6 +67,10 @@ The publishable key is designed to be public, so it's fine in a public repo: the
 
 1. Open the site and sign in. You should land on Home with an empty P&L card.
 2. Log a trade, then sign in as a friend in another browser: they should see your trade under **Everyone** and on **Crew**, but with no Edit or Delete buttons on it.
+
+## Updating the database later
+
+When a new version of the journal needs new tables or columns (for example, prop accounts were added after the first release), just run `supabase/schema.sql` again in the SQL Editor. It only adds what's missing and doesn't touch your data. Keep your real emails in the bottom section when you paste it.
 
 ## Moving solo trades over
 

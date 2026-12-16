@@ -76,6 +76,59 @@ create policy "update own trades" on public.trades
 create policy "delete own trades" on public.trades
   for delete to authenticated using (user_id = auth.uid() and public.is_member());
 
+
+-- 3b. Prop accounts + import fields --------------------------------------------
+-- (Safe to run on an existing journal: it only adds what's missing.)
+create table if not exists public.accounts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 40),
+  firm text not null default '' check (char_length(firm) <= 40),
+  kind text not null default 'eval' check (kind in ('eval', 'funded', 'personal')),
+  size numeric not null check (size > 0),
+  daily_loss numeric check (daily_loss > 0),
+  max_dd numeric check (max_dd > 0),
+  dd_type text not null default 'eod' check (dd_type in ('eod', 'intraday', 'static')),
+  dd_locks boolean not null default true,
+  profit_target numeric check (profit_target > 0),
+  platform_account text not null default '' check (char_length(platform_account) <= 60),
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.accounts enable row level security;
+drop policy if exists "members read accounts" on public.accounts;
+drop policy if exists "insert own accounts" on public.accounts;
+drop policy if exists "update own accounts" on public.accounts;
+drop policy if exists "delete own accounts" on public.accounts;
+create policy "members read accounts" on public.accounts
+  for select to authenticated using (public.is_member());
+create policy "insert own accounts" on public.accounts
+  for insert to authenticated with check (user_id = auth.uid() and public.is_member());
+create policy "update own accounts" on public.accounts
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member());
+create policy "delete own accounts" on public.accounts
+  for delete to authenticated using (user_id = auth.uid() and public.is_member());
+
+alter table public.trades add column if not exists account_id uuid references public.accounts (id) on delete set null;
+alter table public.trades add column if not exists entry_time text check (entry_time ~ '^\d{2}:\d{2}$');
+alter table public.trades add column if not exists exit_time text check (exit_time ~ '^\d{2}:\d{2}$');
+alter table public.trades add column if not exists import_key text check (char_length(import_key) <= 80);
+create unique index if not exists trades_user_import_key on public.trades (user_id, import_key);
+
+-- A trade can only be put on an account its owner owns.
+create or replace function public.check_trade_account() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.account_id is not null and not exists (
+    select 1 from public.accounts where id = new.account_id and user_id = new.user_id) then
+    raise exception 'That account belongs to someone else';
+  end if;
+  return new;
+end $$;
+drop trigger if exists trades_account_owner on public.trades;
+create trigger trades_account_owner before insert or update on public.trades
+  for each row execute function public.check_trade_account();
+
 -- 4. Screenshot storage --------------------------------------------------------
 -- Private bucket. Files live at <user id>/<file>. Members can view all, upload/delete only their own.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

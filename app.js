@@ -12,6 +12,8 @@ const state = {
   profile: null,       // { id, display_name }
   names: new Map(),    // user id -> display name
   trades: [],          // everyone's trades the database lets us see
+  accounts: [],        // everyone's prop accounts
+  importing: null,     // parsed import waiting for confirmation
   viewing: null,       // a user id, or "all"
   period: "day",
   crewPeriod: "week",
@@ -21,7 +23,7 @@ const state = {
   shot: null,          // { blob, url } new screenshot picked in the form, or { removed: true }
   feesTouched: false,
   loadedAt: 0,
-  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", feePerContract: {} },
+  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccount: "", feePerContract: {} },
 };
 const charts = {};
 const ui = {};
@@ -39,6 +41,9 @@ const today = () => new Date().toLocaleDateString("en-CA");
 const nameOf = (id) => state.names.get(id) || "Trader";
 const isMine = (t) => t.user_id === state.me.id;
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
+const accountById = (id) => state.accounts.find((a) => a.id === id);
+const accountLabel = (id) => accountById(id)?.name || "";
+const myAccounts = (activeOnly) => state.accounts.filter((a) => a.user_id === state.me.id && (!activeOnly || a.active !== false));
 
 // Build elements with textContent, never innerHTML, so anything a user typed
 // (notes, setups, names) is shown as text instead of run as code.
@@ -147,7 +152,48 @@ function renderShareCard() {
   return m;
 }
 
+// Each active prop account: balance, room left before the drawdown, today's room before the daily limit.
+function renderAccountStrip() {
+  const box = $("#accountStrip");
+  const owners = state.viewing === "all" ? null : state.viewing;
+  const list = state.accounts.filter((a) => a.active !== false && (!owners || a.user_id === owners));
+  if (!list.length) {
+    box.replaceChildren(viewingMe()
+      ? el("button", { class: "account-empty glass", onclick: (e) => openAccountForm(null, e.currentTarget) },
+          el("b", {}, "+ Add your prop accounts"), el("span", { class: "muted small" }, "Track trailing drawdown, daily loss limit and profit target per account."))
+      : "");
+    return;
+  }
+  const bar = (pct, cls) => el("span", { class: `meter ${cls}` }, el("i", { style: `width:${Math.max(2, pct)}%` }));
+  box.replaceChildren(...list.map((a) => {
+    const st = S.accountStatus(a, state.trades, today());
+    const rows = [];
+    if (st.ddRoom !== null) rows.push(el("div", { class: "acc-row" },
+      el("span", {}, "Drawdown room"), el("b", { class: st.ddRoom <= 0 ? "neg" : "" }, money(st.ddRoom)),
+      bar(100 - st.ddUsedPct, st.ddUsedPct > 75 ? "danger" : st.ddUsedPct > 50 ? "warn" : "ok"),
+      el("small", { class: "muted" }, `Floor ${money(st.floor)}`)));
+    if (st.dailyRoom !== null) rows.push(el("div", { class: "acc-row" },
+      el("span", {}, "Left today"), el("b", { class: st.dailyRoom <= 0 ? "neg" : "" }, money(st.dailyRoom)),
+      bar(100 - st.dailyUsedPct, st.dailyUsedPct > 75 ? "danger" : st.dailyUsedPct > 50 ? "warn" : "ok"),
+      el("small", { class: "muted" }, `${st.todayPnl >= 0 ? "Up " + money(st.todayPnl) : "Down " + money(-st.todayPnl)} today · ${money(Number(a.daily_loss))} daily limit`)));
+    if (st.target !== null && a.kind === "eval") rows.push(el("div", { class: "acc-row" },
+      el("span", {}, st.net >= st.target ? "Target reached" : "To target"), el("b", { class: st.net >= st.target ? "pos" : "" }, st.net >= st.target ? "✓" : money(st.target - st.net)),
+      bar(st.targetPct, "target"), el("small", { class: "muted" }, `${Math.round(st.targetPct)}% of ${money(st.target)}`)));
+    const status = { ok: null, tight: "Close to a limit", breached: "Limit hit" }[st.level];
+    return el("button", { class: `account-card glass lvl-${st.level}`, onclick: (e) => mine(a) ? openAccountForm(a, e.currentTarget) : null },
+      el("div", { class: "acc-head" },
+        el("span", { class: "acc-name" }, a.name),
+        el("span", { class: `acc-kind ${a.kind}` }, [a.firm, { eval: "Eval", funded: "Funded", personal: "Personal" }[a.kind]].filter(Boolean).join(" · "))),
+      el("div", { class: "acc-bal" }, money(st.balance), el("small", { class: pnlClass(st.net) }, ` ${signedMoney(st.net)}`)),
+      state.viewing === "all" ? el("small", { class: "muted" }, nameOf(a.user_id)) : null,
+      ...rows,
+      status ? el("span", { class: `acc-status ${st.level}` }, status) : null);
+  }));
+}
+const mine = (a) => a.user_id === state.me.id;
+
 function renderHome() {
+  renderAccountStrip();
   renderShareCard();
   const trades = viewTrades();
   const s = S.summary(trades);
@@ -205,21 +251,27 @@ function tradeItem(t) {
 // ---------------------------------------------------------------- render: journal
 function filteredTrades() {
   const q = $("#searchInput").value.trim().toLowerCase();
+  const acct = $("#accountFilter").value;
   const sym = $("#symbolFilter").value, side = $("#sideFilter").value, result = $("#resultFilter").value;
   const from = $("#fromFilter").value, to = $("#toFilter").value;
   return viewTrades().filter((t) => {
     const p = S.tradePnl(t);
+    if (acct && (acct === "none" ? t.account_id : t.account_id !== acct)) return false;
     if (sym && t.symbol !== sym) return false;
     if (side && t.side !== side) return false;
     if (result === "win" && p <= 0) return false;
     if (result === "loss" && p >= 0) return false;
     if (from && t.date < from) return false;
     if (to && t.date > to) return false;
-    return !q || `${t.symbol} ${t.setup} ${t.notes} ${nameOf(t.user_id)}`.toLowerCase().includes(q);
+    return !q || `${t.symbol} ${t.setup} ${t.notes} ${nameOf(t.user_id)} ${accountLabel(t.account_id)}`.toLowerCase().includes(q);
   });
 }
 
 function renderJournal() {
+  const asel = $("#accountFilter"), akeep = asel.value;
+  const accts = state.accounts.filter((a) => state.viewing === "all" || a.user_id === state.viewing);
+  asel.replaceChildren(el("option", { value: "" }, "All accounts"), ...accts.map((a) => el("option", { value: a.id }, a.name)), el("option", { value: "none" }, "No account"));
+  asel.value = [...asel.options].some((o) => o.value === akeep) ? akeep : "";
   const syms = [...new Set([...Object.keys(S.INSTRUMENTS), ...state.trades.map((t) => t.symbol)])];
   const sel = $("#symbolFilter"), keep = sel.value;
   sel.replaceChildren(el("option", { value: "" }, "All instruments"), ...syms.map((s) => el("option", { value: s }, s)));
@@ -347,6 +399,7 @@ function renderCalendar() {
 }
 
 function renderSettings() {
+  renderAccountList();
   $("#displayName").value = state.profile.display_name;
   $("#startingBalance").value = state.settings.startingBalance;
   $("#setupList").replaceChildren(...[...new Set(state.trades.filter(isMine).map((t) => t.setup).filter(Boolean))].map((s) => el("option", { value: s })));
@@ -405,7 +458,7 @@ async function openDetail(t, origin) {
     el("header", { class: "sheet-head" },
       el("div", {},
         el("h3", {}, `${t.symbol} · ${capital(t.side)} · ${t.qty} ${inst?.micro ? "micro" : "mini"}${t.qty > 1 ? "s" : ""}`),
-        el("p", { class: "muted small" }, `${nameOf(t.user_id)} · ${new Date(t.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}${t.setup ? " · " + t.setup : ""}`)),
+        el("p", { class: "muted small" }, `${[nameOf(t.user_id), new Date(t.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + (t.entry_time ? " " + t.entry_time + (t.exit_time ? "–" + t.exit_time : "") : ""), accountLabel(t.account_id), t.setup].filter(Boolean).join(" · ")}`)),
       el("button", { class: "icon-btn", "data-close": "", "aria-label": "Close" }, "✕")),
     el("div", { class: `detail-pnl ${pnlClass(p)}` }, signedMoney(p), el("small", {}, `${S.tradePoints(t)} pts · ${S.tradeTicks(t)} ticks${r !== null ? " · " + fmtR(r) : ""}`)),
     el("div", { class: "kv-grid" },
@@ -449,8 +502,12 @@ function openForm(trade, origin) {
   state.shot = null;
   state.feesTouched = Boolean(trade);
   $("#modalTitle").textContent = trade ? "Edit trade" : "Log trade";
-  const v = trade || { date: today(), side: "long", qty: 1, symbol: state.settings.lastSymbol };
-  ["date", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"].forEach((k) => setForm(k, v[k]));
+  const accts = myAccounts(true);
+  if (trade?.account_id && !accts.some((a) => a.id === trade.account_id) && accountById(trade.account_id)) accts.push(accountById(trade.account_id));
+  $("#accountSelect").replaceChildren(el("option", { value: "" }, accts.length ? "No account" : "No accounts yet (add in Settings)"), ...accts.map((a) => el("option", { value: a.id }, a.name)));
+  const lastAcct = accts.some((a) => a.id === state.settings.lastAccount) ? state.settings.lastAccount : (accts.length === 1 ? accts[0].id : "");
+  const v = trade || { date: today(), side: "long", qty: 1, symbol: state.settings.lastSymbol, account_id: lastAcct };
+  ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes", "account_id"].forEach((k) => setForm(k, v[k]));
   ui.symbolPills.set(v.symbol, { silent: true, animate: false });
   setForm("symbol", v.symbol);
   ui.sidePills.set(v.side, { silent: true, animate: false });
@@ -569,6 +626,7 @@ async function submitTrade(e) {
     if (i >= 0) state.trades[i] = saved; else state.trades.push(saved);
 
     state.settings.lastSymbol = saved.symbol;
+    state.settings.lastAccount = saved.account_id || "";
     state.settings.feePerContract[saved.symbol] = S.round2(saved.fees / saved.qty);
     saveSettings();
 
@@ -595,17 +653,134 @@ function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-async function importCsv(e) {
-  const file = e.target.files[0];
-  e.target.value = "";
+// ----- platform import: pick file -> preview -> confirm
+function openImport(origin) {
+  state.importing = null;
+  $("#importResult").replaceChildren();
+  FX.openSheet($("#importModal"), origin);
+}
+
+async function readImport(file) {
   if (!file) return;
-  if (file.size > 5_000_000) return toast("File is too large (5 MB max).", "bad");
-  const { trades, errors } = S.fromCsv(await file.text());
+  if (file.size > 10_000_000) return toast("File is too large (10 MB max).", "bad");
+  const res = Importer.parse(await file.text());
+  const have = new Set(state.trades.filter(isMine).map((t) => t.import_key).filter(Boolean));
+  const fresh = res.trades.filter((t) => !t.import_key || !have.has(t.import_key));
+  state.importing = { ...res, fresh, dupes: res.trades.length - fresh.length, fileName: file.name };
+  renderImportPreview();
+}
+
+function renderImportPreview() {
+  const r = state.importing, box = $("#importResult");
+  if (!r) return box.replaceChildren();
+  if (!r.platform || (!r.trades.length && r.errors.length)) {
+    box.replaceChildren(el("div", { class: "import-msg bad" }, el("b", {}, r.platform ? `Read as ${r.platform}, but no trades came out.` : "Couldn't read that file."),
+      ...r.errors.slice(0, 4).map((e) => el("p", { class: "small" }, e))));
+    return;
+  }
+  const s = S.summary(r.fresh);
+  const dates = r.fresh.map((t) => t.date).sort();
+  const unknown = [...new Set(r.fresh.map((t) => t.symbol).filter((x) => !S.INSTRUMENTS[x]))];
+  // One account dropdown per platform account found in the file.
+  const platformAccts = [...new Set(r.fresh.map((t) => t.platform_account || ""))];
+  const accts = myAccounts(false);
+  const guess = (pa) => (accts.find((a) => pa && a.platform_account && a.platform_account.toLowerCase() === pa.toLowerCase())
+    || accts.find((a) => pa && a.name.toLowerCase() === pa.toLowerCase())
+    || (platformAccts.length === 1 && accts.length === 1 ? accts[0] : null))?.id || "";
+  const mapRows = platformAccts.map((pa) => {
+    const sel = el("select", { "data-pa": pa }, el("option", { value: "" }, "No account"), ...accts.map((a) => el("option", { value: a.id }, a.name)));
+    sel.value = guess(pa);
+    return el("label", { class: "map-row" }, el("span", {}, pa ? `Platform account ${pa}` : "Put these trades on"), sel);
+  });
+  const btn = el("button", { class: "btn primary wide", type: "button", disabled: r.fresh.length ? null : true }, r.fresh.length ? `Import ${r.fresh.length} trade${r.fresh.length > 1 ? "s" : ""}` : "Nothing new to import");
+  btn.addEventListener("click", () => confirmImport(btn));
+  box.replaceChildren(
+    el("div", { class: "import-msg" },
+      el("b", {}, `${r.platform}: ${r.trades.length} trade${r.trades.length === 1 ? "" : "s"} found`),
+      r.fresh.length ? el("p", { class: "small" }, `${dates[0]} to ${dates.at(-1)} · Net ${signedMoney(s.netPnl)} after ${money(s.fees)} fees · ${s.winRate.toFixed(0)}% wins`) : null,
+      r.dupes ? el("p", { class: "small muted" }, `${r.dupes} already in your journal, skipped.`) : null,
+      r.open.length ? el("p", { class: "small warn" }, `Not imported, position never closed in this file: ${r.open.join(", ")}.`) : null,
+      unknown.length ? el("p", { class: "small warn" }, `Not one of our 6 instruments, P&L uses $1 per point: ${unknown.join(", ")}.`) : null,
+      r.errors.length ? el("p", { class: "small warn" }, `${r.errors.length} row(s) skipped: ${r.errors.slice(0, 2).join("; ")}`) : null),
+    accts.length ? el("div", { class: "map" }, ...mapRows) : el("p", { class: "muted small" }, "Tip: add your prop accounts in Settings first, so imports land on the right account."),
+    el("div", { class: "import-preview" }, ...r.fresh.slice(-6).reverse().map((t) => el("div", { class: "ip-row" },
+      el("span", {}, `${t.date} ${t.entry_time || ""}`), el("b", {}, `${t.symbol} ${t.side} ${t.qty}`),
+      el("span", { class: pnlClass(S.tradePnl(t)) }, signedMoney(S.tradePnl(t)))))),
+    btn);
+}
+
+async function confirmImport(btn) {
+  const r = state.importing;
+  if (!r?.fresh.length) return;
+  const mapping = Object.fromEntries([...$$("#importResult select[data-pa]")].map((s) => [s.dataset.pa, s.value]));
+  btn.disabled = true;
   try {
-    if (trades.length) { await Store.saveMany(trades); await reload(); }
-    toast(`Imported ${trades.length} trade(s).` + (errors.length ? ` Skipped ${errors.length}: ${errors.slice(0, 2).join("; ")}` : ""));
-    if (errors.length) console.warn("Import problems:", errors);
-  } catch (err) { toast("Import failed: " + err.message, "bad"); }
+    const rows = r.fresh.map(({ platform_account, ...t }) => ({ ...t, account_id: mapping[platform_account || ""] || null }));
+    const added = await Store.saveMany(rows);
+    // Remember platform IDs on accounts that didn't have one, so next time it's automatic.
+    for (const [pa, id] of Object.entries(mapping)) {
+      const a = accountById(id);
+      if (pa && a && !a.platform_account) await Store.saveAccount({ ...a, platform_account: pa.slice(0, 60) }).catch(() => {});
+    }
+    FX.pulse(btn, "ok");
+    await reload();
+    setTimeout(() => $("#importModal").close(), 450);
+    toast(`Imported ${added} trade${added === 1 ? "" : "s"} from ${r.platform}.`, "ok");
+  } catch (err) {
+    btn.disabled = false;
+    FX.pulse(btn, "bad");
+    toast("Import failed: " + err.message, "bad");
+  }
+}
+
+// ----- prop accounts
+function openAccountForm(acct, origin) {
+  const f = $("#accountForm");
+  f.reset();
+  $("#accountError").textContent = "";
+  f.dataset.id = acct?.id || "";
+  $("#accountTitle").textContent = acct ? "Edit account" : "Add account";
+  const v = acct || { kind: "eval", dd_type: "eod", dd_locks: true, active: true };
+  for (const k of ["name", "firm", "kind", "size", "daily_loss", "max_dd", "dd_type", "profit_target", "platform_account"]) f.elements[k].value = v[k] ?? "";
+  f.elements.dd_locks.checked = v.dd_locks !== false;
+  f.elements.active.checked = v.active !== false;
+  $("#deleteAccount").classList.toggle("hidden", !acct);
+  FX.openSheet($("#accountModal"), origin);
+}
+
+async function submitAccount(e) {
+  e.preventDefault();
+  const f = e.target, btn = e.submitter;
+  const n = (k) => (f.elements[k].value === "" ? null : Number(f.elements[k].value));
+  const a = {
+    ...(accountById(f.dataset.id) || {}),
+    id: f.dataset.id || undefined,
+    name: f.elements.name.value.trim().slice(0, 40), firm: f.elements.firm.value.trim().slice(0, 40),
+    kind: f.elements.kind.value, size: n("size"), daily_loss: n("daily_loss"), max_dd: n("max_dd"),
+    dd_type: f.elements.dd_type.value, dd_locks: f.elements.dd_locks.checked, profit_target: n("profit_target"),
+    platform_account: f.elements.platform_account.value.trim().slice(0, 60), active: f.elements.active.checked,
+  };
+  const problem = !a.name ? "Give the account a name." : !(a.size > 0) ? "Starting balance must be above 0."
+    : [a.daily_loss, a.max_dd, a.profit_target].some((x) => x !== null && !(x > 0)) ? "Limits must be above 0, or left empty." : null;
+  if (problem) { $("#accountError").textContent = problem; return FX.pulse(btn, "bad"); }
+  try {
+    const saved = await Store.saveAccount(a);
+    const i = state.accounts.findIndex((x) => x.id === saved.id);
+    if (i >= 0) state.accounts[i] = saved; else state.accounts.push(saved);
+    FX.pulse(btn, "ok");
+    setTimeout(() => $("#accountModal").close(), 380);
+    renderAll();
+  } catch (err) { FX.pulse(btn, "bad"); $("#accountError").textContent = "Couldn't save: " + err.message; }
+}
+
+function renderAccountList() {
+  const list = myAccounts(false);
+  $("#accountList").replaceChildren(...(list.length ? list.map((a) => {
+    const st = S.accountStatus(a, state.trades, today());
+    return el("button", { class: `acc-line ${a.active === false ? "inactive" : ""}`, type: "button", onclick: (e) => openAccountForm(a, e.currentTarget) },
+      el("span", {}, el("b", {}, a.name), el("small", { class: "muted" }, ` ${[a.firm, a.kind, a.active === false ? "inactive" : ""].filter(Boolean).join(" · ")}`)),
+      el("span", { class: pnlClass(st.net) }, money(st.balance)));
+  }) : [el("p", { class: "muted small" }, "No accounts yet. Add each eval or funded account to track its limits.")]));
 }
 
 async function loadDemo() {
@@ -628,14 +803,18 @@ async function loadDemo() {
     out.push(S.normalizeTrade({ date: d.toLocaleDateString("en-CA"), symbol: sym, side, qty, entry, exit, stop, target,
       fees: S.round2(qty * (inst.micro ? 0.74 : 2.25)), setup: setups[(i * 3) % setups.length], notes: "Demo trade" }));
   }
+  let acct = myAccounts(false).find((x) => x.name === "Demo 50K eval");
+  if (!acct) acct = await Store.saveAccount({ name: "Demo 50K eval", firm: "Topstep", kind: "eval", size: 50000, max_dd: 2000, dd_type: "eod", dd_locks: true, daily_loss: 1000, profit_target: 3000, platform_account: "", active: true });
+  out.forEach((t, i) => { if (i % 2 === 0) t.account_id = acct.id; });
   await Store.saveMany(out);
   await reload();
-  toast("Loaded 60 demo trades.");
+  toast("Loaded 60 demo trades and a demo account.");
 }
 
 // ---------------------------------------------------------------- data loading
 async function reload() {
-  const [profiles, trades] = await Promise.all([Store.listProfiles(), Store.listTrades()]);
+  const [profiles, trades, accounts] = await Promise.all([Store.listProfiles(), Store.listTrades(), Store.listAccounts()]);
+  state.accounts = accounts;
   state.names = new Map(profiles.map((p) => [p.id, p.display_name]));
   state.names.set(state.me.id, state.profile.display_name);
   state.trades = trades;
@@ -731,6 +910,7 @@ function wire() {
     if (!action) return;
     FX.closeMenu();
     if (action === "export") exportCsv();
+    if (action === "import") openImport($("#moreBtn"));
     if (action === "theme") toggleTheme();
     if (action === "settings") showPage("settings");
     if (action === "signout") { await Store.signOut(); state.trades = []; showIntro("#loginForm"); }
@@ -778,7 +958,7 @@ function wire() {
   });
 
   // Sheets: close buttons and tapping the backdrop
-  ["#tradeModal", "#detailModal"].forEach((sel) => {
+  ["#tradeModal", "#detailModal", "#accountModal", "#importModal"].forEach((sel) => {
     const d = $(sel);
     d.addEventListener("click", (e) => {
       if (e.target.closest("[data-close]") || e.target === d) d.close();
@@ -786,7 +966,7 @@ function wire() {
   });
 
   // Journal
-  ["#searchInput", "#symbolFilter", "#sideFilter", "#resultFilter", "#fromFilter", "#toFilter"].forEach((s) => $(s).addEventListener("input", renderJournal));
+  ["#searchInput", "#accountFilter", "#symbolFilter", "#sideFilter", "#resultFilter", "#fromFilter", "#toFilter"].forEach((s) => $(s).addEventListener("input", renderJournal));
   $$("th[data-sort]").forEach((th) => th.addEventListener("click", () => {
     const key = th.dataset.sort;
     state.sort = { key, dir: state.sort.key === key ? -state.sort.dir : -1 };
@@ -824,7 +1004,26 @@ function wire() {
     } catch (err) { FX.pulse(btn, "bad"); toast(err.message, "bad"); }
   });
   $("#exportCSV").addEventListener("click", exportCsv);
-  $("#importCSV").addEventListener("change", importCsv);
+  $("#openImport").addEventListener("click", (e) => openImport(e.currentTarget));
+  $("#importFile").addEventListener("change", (e) => { readImport(e.target.files[0]); e.target.value = ""; });
+  const idrop = $("#importDrop");
+  idrop.addEventListener("dragover", (e) => { e.preventDefault(); idrop.classList.add("over"); });
+  idrop.addEventListener("dragleave", () => idrop.classList.remove("over"));
+  idrop.addEventListener("drop", (e) => { e.preventDefault(); idrop.classList.remove("over"); readImport(e.dataTransfer.files[0]); });
+  $("#addAccountBtn").addEventListener("click", (e) => openAccountForm(null, e.currentTarget));
+  $("#accountForm").addEventListener("submit", submitAccount);
+  FX.hold($("#deleteAccount"), async () => {
+    const a = accountById($("#accountForm").dataset.id);
+    if (!a) return;
+    try {
+      await Store.deleteAccount(a);
+      state.accounts = state.accounts.filter((x) => x.id !== a.id);
+      state.trades.forEach((t) => { if (t.account_id === a.id) t.account_id = null; });
+      setTimeout(() => $("#accountModal").close(), 380);
+      renderAll();
+      toast("Account deleted. Its trades are kept, with no account.");
+    } catch (err) { toast("Couldn't delete: " + err.message, "bad"); }
+  });
   $("#loadDemo").addEventListener("click", () => loadDemo().catch((err) => toast(err.message, "bad")));
   FX.hold($("#clearAll"), async () => {
     try { await Store.deleteAllMine(); await reload(); toast("All your trades were deleted."); }
