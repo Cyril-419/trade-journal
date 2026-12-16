@@ -35,21 +35,29 @@ const ui = {};
 // ---------------------------------------------------------------- helpers
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
-const money = (n) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const compactMoney = (n) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { notation: Math.abs(n) >= 10000 ? "compact" : "standard", maximumFractionDigits: 1 });
+// Number formatters are slow to create, so make each one once (toLocaleString makes a new one every call).
+const NF = {
+  money: new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  compact: new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }),
+  short: new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }),
+  price: new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }),
+};
+const money = (n) => (n < 0 ? "-$" : "$") + NF.money.format(Math.abs(n));
+const compactMoney = (n) => (n < 0 ? "-$" : "$") + (Math.abs(n) >= 10000 ? NF.compact : NF.short).format(Math.abs(n));
 // "+1.2k", "−480": fits a phone calendar cell.
 const tinyMoney = (n) => { const a = Math.abs(n); return (n < 0 ? "−" : n > 0 ? "+" : "") + (a >= 1000 ? (a / 1000).toFixed(a >= 10000 ? 0 : 1).replace(/\.0$/, "") + "k" : Math.round(a)); };
 const signedMoney = (n) => (n > 0 ? "+" : "") + money(n);
 const pnlClass = (n) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
 const fmtR = (r) => (r === null || r === undefined ? "–" : (r > 0 ? "+" : "") + r.toFixed(2) + "R");
-const fmtPrice = (p) => (p === null || p === undefined ? "–" : Number(p).toLocaleString("en-US", { maximumFractionDigits: 2 }));
+const fmtPrice = (p) => (p === null || p === undefined ? "–" : NF.price.format(Number(p)));
 const today = () => new Date().toLocaleDateString("en-CA");
 const nameOf = (id) => state.names.get(id) || "Trader";
 const isMine = (t) => t.user_id === state.me.id;
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const accountById = (id) => state.accounts.find((a) => a.id === id);
 const accountLabel = (id) => accountById(id)?.name || "";
-const browserTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York"; } catch { return "America/New_York"; } };
+let browserTzCache;
+const browserTz = () => browserTzCache ||= (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York"; } catch { return "America/New_York"; } })();
 const myTz = () => state.settings.timeZone || browserTz();
 const sessionLabel = (t) => S.sessionName(S.sessionOf(t, myTz()));
 const myAccounts = (activeOnly) => state.accounts.filter((a) => a.user_id === state.me.id && (!activeOnly || a.active !== false));
@@ -354,7 +362,9 @@ function renderJournal() {
   sel.value = keep;
 
   const { key, dir } = state.sort;
-  const value = (t) => ({ pnl: S.tradePnl(t), r: S.rMultiple(t) ?? -1e9, points: S.tradePoints(t), trader: nameOf(t.user_id), account: accountLabel(t.account_id), session: S.SESSIONS.findIndex((x) => x.id === S.sessionOf(t, myTz())) })[key] ?? t[key];
+  const getters = { pnl: S.tradePnl, r: (t) => S.rMultiple(t) ?? -1e9, points: S.tradePoints, trader: (t) => nameOf(t.user_id), account: (t) => accountLabel(t.account_id), session: (t) => S.SESSIONS.findIndex((x) => x.id === S.sessionOf(t, myTz())) };
+  const keyed = new Map(); // work out each row's sort value once, not on every comparison
+  const value = (t) => { if (!keyed.has(t)) keyed.set(t, getters[key] ? getters[key](t) : t[key]); return keyed.get(t); };
   const filtered = filteredTrades();
   const rows = ($("#groupCopies").checked ? S.collapseCopies(filtered) : filtered).sort((a, b) => {
     const va = value(a), vb = value(b);
@@ -427,7 +437,11 @@ function renderCrew() {
       })());
     card.append(spark(st.curve));
     return card;
-  }));
+  }), ...(people.length < 2 ? [el("div", { class: "crew-empty glass" },
+    el("b", {}, Store.mode === "cloud" ? "Just you so far" : "Solo mode"),
+    el("span", { class: "muted small" }, Store.mode === "cloud"
+      ? "Friends show up here after their first sign-in. Each one needs their email on the invite list and a login made in Supabase (SETUP.md, steps 2 and 4)."
+      : "Connect the shared journal to see the crew here (SETUP.md)."))] : []));
 }
 
 function spark(curve) {
@@ -523,7 +537,6 @@ function renderSettings() {
   const zones = [...new Set([browserTz(), "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Toronto", "Europe/London", "Europe/Berlin", "Europe/Paris", "Africa/Lagos", "Asia/Dubai", "Asia/Singapore", "Australia/Sydney", ...(state.settings.timeZone ? [state.settings.timeZone] : [])])];
   $("#timeZone").replaceChildren(...zones.map((z) => el("option", { value: z }, z.replace(/_/g, " ") + (z === browserTz() ? " (this device)" : ""))));
   $("#timeZone").value = myTz();
-  $("#setupList").replaceChildren(...[...new Set(state.trades.filter(isMine).map((t) => t.setup).filter(Boolean))].map((s) => el("option", { value: s })));
 }
 
 function renderViewing() {
@@ -536,12 +549,9 @@ function renderAll() {
   document.body.dataset.theme = state.settings.theme;
   $("#hideAmounts").checked = state.settings.hideAmounts;
   renderViewing();
-  renderHome();
-  renderJournal();
-  renderCalendar();
-  renderSettings();
-  if ($("#crew-page").classList.contains("active")) renderCrew();
-  if ($("#analytics-page").classList.contains("active")) renderAnalytics();
+  // Only draw the page that's on screen; the others draw when you open them.
+  const page = $(".page.active")?.id?.replace("-page", "") || "home";
+  ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics }[page] || renderHome)();
 }
 
 function setViewing(id) {
@@ -557,6 +567,9 @@ function showPage(name) {
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
   if (name === "home") renderHome();
   if (name === "crew") { renderCrew(); ui.crewPills.refresh(); }
+  if (name === "journal") renderJournal();
+  if (name === "calendar") renderCalendar();
+  if (name === "settings") renderSettings();
   if (name === "home") ui.periodPills.refresh();
   history.replaceState(null, "", `#${name}`);
   window.scrollTo({ top: 0, behavior: FX.reduced() ? "auto" : "smooth" });
@@ -635,6 +648,7 @@ function openForm(trade, origin) {
   state.sessionTouched = Boolean(trade?.session);
   state.editingPayout = null;
   state.tradeFormNew = !trade;
+  $("#setupList").replaceChildren(...[...new Set(state.trades.filter(isMine).map((t) => t.setup).filter(Boolean))].map((s) => el("option", { value: s })));
   const active = new Set(myAccounts(true).map((a) => a.id));
   const last = (state.settings.lastAccounts || []).filter((id) => active.has(id));
   state.pick = new Set(trade ? [trade.account_id].filter(Boolean) : last.length ? last : active.size === 1 ? [...active] : []);
