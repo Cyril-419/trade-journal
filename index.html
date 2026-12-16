@@ -10,31 +10,37 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261216t" />
-  <link rel="stylesheet" href="brand.css?v=20261216t" />
-  <script src="boot.js?v=20261216t"></script>
-  <script src="config.js?v=20261216t" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216u" />
+  <link rel="stylesheet" href="brand.css?v=20261216u" />
+  <script src="boot.js?v=20261216u"></script>
+  <script src="config.js?v=20261216u" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261216t" defer></script>
-  <script src="store.js?v=20261216t" defer></script>
-  <script src="fx.js?v=20261216t" defer></script>
-  <script src="logo3d.js?v=20261216t" defer></script>
-  <script src="import.js?v=20261216t" defer></script>
-  <script src="presets.js?v=20261216t" defer></script>
-  <script src="share.js?v=20261216t" defer></script>
-  <script src="app.js?v=20261216t" defer></script>
+  <script src="stats.js?v=20261216u" defer></script>
+  <script src="store.js?v=20261216u" defer></script>
+  <script src="fx.js?v=20261216u" defer></script>
+  <script src="logo3d.js?v=20261216u" defer></script>
+  <script src="import.js?v=20261216u" defer></script>
+  <script src="presets.js?v=20261216u" defer></script>
+  <script src="share.js?v=20261216u" defer></script>
+  <script src="app.js?v=20261216u" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <mask id="wdt-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff" /><path d="M4 22 96 78" stroke="#000" stroke-width="7" /></mask>
       <linearGradient id="gold-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c7430" /><stop offset=".42" stop-color="#f3dfa6" /><stop offset=".62" stop-color="#c9a24e" /><stop offset="1" stop-color="#8a6420" /></linearGradient>
-      <linearGradient id="gold-3d" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="100" y2="70"><stop offset="0" stop-color="#7d5a1c" /><stop offset=".3" stop-color="#d9b866" /><stop offset=".48" stop-color="#fff4cc" /><stop offset=".62" stop-color="#e2c172" /><stop offset="1" stop-color="#8a6420" /></linearGradient>
+      <linearGradient id="gold-3d" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="100" y2="70"><stop offset="0" stop-color="#c9a24e" stop-opacity=".28" /><stop offset=".38" stop-color="#f3dfa6" stop-opacity=".42" /><stop offset=".5" stop-color="#fff6d8" stop-opacity=".75" /><stop offset=".6" stop-color="#e8cd85" stop-opacity=".4" /><stop offset="1" stop-color="#b8913f" stop-opacity=".26" /></linearGradient>
     </defs>
+    <!-- Outline of the monogram (outer edge minus inner), for the glass rim. -->
+    <mask id="wdt-edge" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <g fill="none" stroke-linejoin="miter" stroke-miterlimit="1.5"><g stroke="#fff" stroke-width="8.5"><path d="M6 34 13 66 20 44 27 66 34 34" /><path d="M42 34V66H48A15 16 0 0 0 48 34Z" /><path d="M70 37H95M82.5 37V66" /></g><g stroke="#000" stroke-width="5.6"><path d="M6 34 13 66 20 44 27 66 34 34" /><path d="M42 34V66H48A15 16 0 0 0 48 34Z" /><path d="M70 37H95M82.5 37V66" /></g></g>
+      <path d="M4 22 96 78" stroke="#000" stroke-width="7" />
+    </mask>
+    <symbol id="i-wdt-edge" viewBox="2 27 96 46"><rect x="0" y="0" width="100" height="100" mask="url(#wdt-edge)" style="fill:var(--mk,currentColor)" /></symbol>
     <!-- WDT monogram "the cut": geometric WDT with one diagonal cut through all three letters. -->
     <symbol id="i-wdt" viewBox="2 27 96 46">
-      <g mask="url(#wdt-cut)" fill="none" stroke-width="8.5" stroke-linejoin="miter" stroke-miterlimit="1.5" style="stroke:var(--mk,currentColor)">
+      <g mask="url(#wdt-cut)" fill="none" stroke-linejoin="miter" stroke-miterlimit="1.5" style="stroke:var(--mk,currentColor);stroke-width:var(--sw,8.5px)">
         <path d="M6 34 13 66 20 44 27 66 34 34" /><path d="M42 34V66H48A15 16 0 0 0 48 34Z" /><path d="M70 37H95M82.5 37V66" />
       </g>
     </symbol>
@@ -80,10 +86,10 @@
     </div>
 
     <div class="logo3d-wrap">
-      <div id="logo3d" class="logo3d" aria-label="WDT logo. Drag to spin it." role="img">
-        <div class="logo3d-obj"><svg class="l3d" style="--z:0"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:1"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:2"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:3"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:4"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:5"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:6"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:7"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:8"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:9"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:10"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:11"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:12"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:13"><use href="#i-wdt" /></svg><svg class="l3d front"><use href="#i-wdt" /></svg></div>
+      <div id="logo3d" class="logo3d" aria-label="WDT logo. Drag to tilt it." role="img">
+        <div class="logo3d-obj"><svg class="l3d" style="--z:0"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:1"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:2"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:3"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:4"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:5"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:6"><use href="#i-wdt" /></svg><svg class="l3d" style="--z:7"><use href="#i-wdt" /></svg><svg class="l3d front"><use href="#i-wdt" /></svg><svg class="l3d rim"><use href="#i-wdt-edge" /></svg></div>
       </div>
-      <p class="logo3d-hint muted small">Drag to spin</p>
+      <p class="logo3d-hint muted small">Drag to tilt</p>
     </div>
   </section>
 
