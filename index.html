@@ -9,18 +9,18 @@
   <meta name="theme-color" content="#0b0d14" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261216p" />
-  <script src="boot.js?v=20261216p"></script>
-  <script src="config.js?v=20261216p" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216q" />
+  <script src="boot.js?v=20261216q"></script>
+  <script src="config.js?v=20261216q" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261216p" defer></script>
-  <script src="store.js?v=20261216p" defer></script>
-  <script src="fx.js?v=20261216p" defer></script>
-  <script src="import.js?v=20261216p" defer></script>
-  <script src="presets.js?v=20261216p" defer></script>
-  <script src="share.js?v=20261216p" defer></script>
-  <script src="app.js?v=20261216p" defer></script>
+  <script src="stats.js?v=20261216q" defer></script>
+  <script src="store.js?v=20261216q" defer></script>
+  <script src="fx.js?v=20261216q" defer></script>
+  <script src="import.js?v=20261216q" defer></script>
+  <script src="presets.js?v=20261216q" defer></script>
+  <script src="share.js?v=20261216q" defer></script>
+  <script src="app.js?v=20261216q" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -221,6 +221,14 @@
           <div class="settings-grid">
             <form class="panel glass settings" id="profileForm">
               <h3>Profile</h3>
+              <div class="avatar-setting">
+                <span class="avatar avatar-lg" id="avatarPreview">?</span>
+                <div class="avatar-actions">
+                  <label class="btn small" id="avatarPick"><input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp" hidden /><span id="avatarPickLabel">Add a picture</span></label>
+                  <button type="button" class="btn ghost small hidden" id="avatarRemove">Remove</button>
+                  <small class="muted">Shows on the Crew board, the people menu and your P&amp;L card. Cropped to a square.</small>
+                </div>
+              </div>
               <label>Display name <input id="displayName" maxlength="30" required /></label>
               <label>Starting balance ($) <input id="startingBalance" type="number" min="0" step="0.01" /></label>
               <button class="btn" type="submit">Save profile</button>

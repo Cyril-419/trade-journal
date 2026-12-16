@@ -23,7 +23,7 @@
   }
 
   // Everything both renderers need, computed once.
-  function model({ trades, period, name, hideAmounts, payouts = [], now = new Date() }) {
+  function model({ trades, period, name, hideAmounts, payouts = [], avatar = null, now = new Date() }) {
     const st = S.periodStats(trades, period, now);
     const inRange = S.tradesInRange(trades, st.range);
     const rs = inRange.map(S.rMultiple).filter((r) => r !== null);
@@ -43,7 +43,7 @@
     const paidList = payouts.filter((p) => p.date >= st.range.start && p.date <= st.range.end);
     const paidSum = S.sumPayouts(paidList);
     const paid = paidList.length ? (hideAmounts ? (paidList.length > 1 ? `${paidList.length} payouts` : "Got paid") : `Paid out ${fmtMoney(paidSum, false)}`) : null;
-    return { ...labels(period, st.range), name, tone, big, stats, symbols, paid, curve: st.curve, empty: !st.totalTrades && !paid };
+    return { ...labels(period, st.range), name, avatar, tone, big, stats, symbols, paid, curve: st.curve, empty: !st.totalTrades && !paid };
   }
 
   // ---------------------------------------------------------------- DOM card
@@ -62,7 +62,9 @@
     container.dataset.tone = m.tone;
     const top = h("div", "sc-top");
     const who = h("div", "sc-who");
-    who.append(h("span", "avatar", (m.name || "?").slice(0, 1).toUpperCase()), h("span", "sc-name", m.name));
+    const av = h("span", "avatar", m.avatar ? undefined : (m.name || "?").slice(0, 1).toUpperCase());
+    if (m.avatar) { const img = h("img"); img.alt = ""; img.decoding = "async"; img.src = m.avatar; av.append(img); }
+    who.append(av, h("span", "sc-name", m.name));
     top.append(who, h("span", "sc-mark", "P&L"));
 
     const period = h("div", "sc-period");
@@ -158,8 +160,16 @@
     ctx.beginPath(); ctx.arc(L + 34, y + 110, 34, 0, Math.PI * 2);
     const av = ctx.createLinearGradient(L, y + 76, L + 68, y + 144); av.addColorStop(0, t.a); av.addColorStop(1, t.b);
     ctx.fillStyle = av; ctx.fill();
-    ctx.fillStyle = "#06120c"; ctx.font = `700 34px ${FAM}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText((m.name || "?").slice(0, 1).toUpperCase(), L + 34, y + 112);
+    if (m.avatarBitmap) {
+      ctx.save(); ctx.beginPath(); ctx.arc(L + 34, y + 110, 33, 0, Math.PI * 2); ctx.clip();
+      const b = m.avatarBitmap, side = Math.min(b.width, b.height);
+      ctx.drawImage(b, (b.width - side) / 2, (b.height - side) / 2, side, side, L, y + 76, 68, 68);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#06120c"; ctx.font = `700 34px ${FAM}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText((m.name || "?").slice(0, 1).toUpperCase(), L + 34, y + 112);
+    }
+    ctx.textBaseline = "middle";
     ctx.textAlign = "left"; ctx.fillStyle = "#fff"; ctx.font = `600 38px ${FAM}`;
     ctx.fillText(m.name, L + 88, y + 112);
     ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = `700 28px ${FAM}`;
@@ -197,7 +207,9 @@
     const top = y + 880, colW = (R - L) / 4;
     m.stats.forEach((s, i) => {
       const cx = L + colW * i;
-      ctx.fillStyle = "#fff"; ctx.font = `700 54px ${FAM}`; ctx.fillText(s.v, cx, top);
+      let size = 54; ctx.font = `700 ${size}px ${FAM}`;
+      while (size > 30 && ctx.measureText(s.v).width > colW - 20) ctx.font = `700 ${(size -= 2)}px ${FAM}`; // long values shrink instead of overlapping
+      ctx.fillStyle = "#fff"; ctx.fillText(s.v, cx, top);
       ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = `500 28px ${FAM}`; ctx.fillText(s.k, cx, top + 46);
     });
 
@@ -227,8 +239,21 @@
 
   const toBlob = (canvas) => new Promise((res) => canvas.toBlob(res, "image/png"));
 
+  // The picture is fetched as data (not drawn from an <img>) so the canvas can still be saved.
+  // data: and blob: pictures are local, so an <img> is safe to draw from.
+  async function loadBitmap(url) {
+    try {
+      if (/^(data|blob):/.test(url)) {
+        const img = new Image(); img.src = url; await img.decode();
+        return await createImageBitmap(img);
+      }
+      const r = await fetch(url); if (!r.ok) return null; return await createImageBitmap(await r.blob());
+    } catch { return null; }
+  }
+
   async function exportCard(m, { share = false } = {}) {
-    const blob = await toBlob(drawCard(m));
+    const avatarBitmap = m.avatar ? await loadBitmap(m.avatar) : null;
+    const blob = await toBlob(drawCard({ ...m, avatarBitmap }));
     const fileName = `pnl-${m.title.toLowerCase().replace(/\s+/g, "-")}-${new Date().toLocaleDateString("en-CA")}.png`;
     const file = new File([blob], fileName, { type: "image/png" });
     if (share && navigator.canShare?.({ files: [file] })) {
