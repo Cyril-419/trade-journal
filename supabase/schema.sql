@@ -219,6 +219,11 @@ revoke all on public.trades from anon;
 revoke all on public.accounts from anon;
 revoke all on public.payouts from anon;
 
+-- The trigger functions are only meant to run as triggers, never be called through the API.
+revoke execute on function public.check_trade_account() from public, anon, authenticated;
+revoke execute on function public.check_payout_account() from public, anon, authenticated;
+revoke execute on function public.check_trade_screenshot() from public, anon, authenticated;
+
 -- Screenshots left behind with no trade pointing at them (for example after a
 -- removed member's trades were deleted). Run this to see them, then delete them in
 -- Storage > screenshots. SQL can't delete storage files itself.
