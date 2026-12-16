@@ -2,181 +2,331 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cyril's Trade Journal</title>
-  <meta name="description" content="Log trades, track win rate and P&L, and spot patterns in your trading." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#0b0d14" />
+  <title>Futures Trade Journal</title>
+  <meta name="description" content="A shared futures trade journal for NQ, MNQ, ES, MES, gold and micro gold." />
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="config.js" defer></script>
+  <script src="vendor/supabase-2.120.1.js" defer></script>
+  <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
   <script src="stats.js" defer></script>
+  <script src="store.js" defer></script>
+  <script src="fx.js" defer></script>
+  <script src="share.js" defer></script>
   <script src="app.js" defer></script>
 </head>
-<body data-theme="dark">
-  <div class="app">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="sidebar-header">
-        <div class="sidebar-logo">📊 Journal</div>
-        <button id="sidebarToggle" class="icon-btn" aria-label="Toggle menu" aria-expanded="false">☰</button>
+<body data-theme="dark" class="booting">
+  <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <!-- ============================================================ Landing / login -->
+  <section id="intro" class="intro hidden" aria-labelledby="introTitle">
+    <div class="intro-copy">
+      <p class="eyebrow">Futures Trade Journal</p>
+      <h1 id="introTitle">Every trade, in one place.<br /><span class="grad">Pulled apart.</span></h1>
+      <p class="lede">Setup, levels, chart and notes together in one entry. Log NQ, ES and gold in seconds, see the whole crew's trades, and post your P&amp;L.</p>
+
+      <form id="loginForm" class="glass login hidden" novalidate>
+        <label>Email <input name="email" type="email" autocomplete="username" required /></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+        <p id="loginError" class="error" role="alert"></p>
+        <button type="submit" class="btn primary wide">Sign in</button>
+        <p class="muted small">Invite only. Ask whoever runs the journal to add your email.</p>
+      </form>
+      <div id="soloStart" class="hidden">
+        <button id="startBtn" class="btn primary">Open my journal</button>
+        <p class="muted small">Solo mode: trades are saved in this browser until the shared journal is connected.</p>
       </div>
-      <nav class="sidebar-nav" id="sidebarNav">
-        <button data-page="dashboard" class="nav-link active">Dashboard</button>
-        <button data-page="journal" class="nav-link">Journal</button>
-        <button data-page="analytics" class="nav-link">Analytics</button>
-        <button data-page="calendar" class="nav-link">Calendar</button>
-        <button data-page="settings" class="nav-link">Settings</button>
+      <div id="notMember" class="glass login hidden">
+        <p><strong>You're signed in, but this email isn't on the invite list yet.</strong></p>
+        <p class="muted small">Ask the journal owner to add it, then reload.</p>
+        <button id="notMemberOut" class="btn">Sign out</button>
+      </div>
+      <p id="configError" class="error hidden" role="alert"></p>
+    </div>
+
+    <div class="explode-wrap">
+      <div id="explode" class="explode" aria-hidden="true">
+        <div class="layer l-setup"><span>Setup</span><b>NQ · Long · 2 minis</b><em>ORB reclaim at VWAP</em></div>
+        <div class="layer l-levels"><span>Levels</span><b>Entry 21,412.25</b><em>SL 21,398 · TP 21,460</em></div>
+        <div class="layer l-chart"><span>Chart</span><svg viewBox="0 0 120 40"><polyline points="0,32 14,28 26,30 40,20 52,23 66,14 80,16 94,8 108,10 120,4" /></svg></div>
+        <div class="layer l-notes"><span>Notes</span><b>+$1,900 · 3.3R</b><em>Waited for the retest. Held runner.</em></div>
+      </div>
+      <button id="explodeToggle" class="btn ghost" type="button">Collapse view</button>
+    </div>
+  </section>
+
+  <!-- ============================================================ App -->
+  <div id="app" class="app hidden">
+    <aside class="sidebar glass">
+      <div class="brand"><span class="brand-dot"></span>Journal</div>
+      <nav class="pill-group vertical" id="nav" aria-label="Pages">
+        <span class="pill-glider" aria-hidden="true"></span>
+        <button class="pill active" data-page="home">Home</button>
+        <button class="pill" data-page="journal">Journal</button>
+        <button class="pill" data-page="crew">Crew</button>
+        <button class="pill" data-page="analytics">Analytics</button>
+        <button class="pill" data-page="calendar">Calendar</button>
+        <button class="pill" data-page="settings">Settings</button>
       </nav>
+      <div class="sidebar-foot muted small" id="modeBadge"></div>
     </aside>
 
-    <!-- Main -->
     <div class="main">
-      <header class="main-header">
-        <h1>Cyril's Trade Journal</h1>
-        <div class="header-actions">
-          <button id="addTradeBtn" class="btn primary">+ Add trade</button>
-          <button id="exportCSV" class="btn">📤 Export CSV</button>
-          <button id="themeToggle" class="icon-btn" aria-label="Toggle light/dark theme">🌗</button>
+      <header class="topbar glass">
+        <button id="viewingBtn" class="chip" aria-haspopup="menu" aria-expanded="false">
+          <span class="avatar" id="viewingAvatar">?</span><span id="viewingName">Me</span><span class="caret">▾</span>
+        </button>
+        <div class="top-actions">
+          <button id="addTradeBtn" class="btn primary">+ Log trade</button>
+          <button id="moreBtn" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="More">•••</button>
         </div>
       </header>
 
-      <main class="page-container">
-        <!-- Dashboard -->
-        <section id="dashboard-page" class="page active">
-          <h2>Dashboard</h2>
-          <div class="metrics">
-            <div class="card"><span class="label">Net P&amp;L</span><span id="netPnl" class="value">$0.00</span></div>
-            <div class="card"><span class="label">Total trades</span><span id="totalTrades" class="value">0</span></div>
-            <div class="card"><span class="label">Win rate</span><span id="winRate" class="value">0%</span></div>
-            <div class="card"><span class="label">Profit factor</span><span id="profitFactor" class="value">–</span></div>
-            <div class="card"><span class="label">Avg win</span><span id="avgWin" class="value">$0.00</span></div>
-            <div class="card"><span class="label">Avg loss</span><span id="avgLoss" class="value">$0.00</span></div>
-            <div class="card"><span class="label">Max drawdown</span><span id="maxDrawdown" class="value">$0.00</span></div>
-            <div class="card"><span class="label">Account balance</span><span id="balance" class="value">$0.00</span></div>
-          </div>
-          <div class="grid-2">
-            <div class="panel">
-              <h3>Equity curve</h3>
-              <div class="chart-box"><canvas id="equityChart"></canvas></div>
+      <main class="pages">
+        <!-- Home -->
+        <section id="home-page" class="page active">
+          <div class="home-grid">
+            <div class="share-col">
+              <div class="pill-group" id="periodPills" role="tablist" aria-label="Period">
+                <span class="pill-glider" aria-hidden="true"></span>
+                <button class="pill active" data-period="day" role="tab">Day</button>
+                <button class="pill" data-period="week" role="tab">Week</button>
+                <button class="pill" data-period="month" role="tab">Month</button>
+                <button class="pill" data-period="year" role="tab">Year</button>
+              </div>
+              <div id="shareCard" class="share-card tilt" aria-live="polite"></div>
+              <div class="share-actions">
+                <button id="saveCardBtn" class="btn">Save image</button>
+                <button id="shareCardBtn" class="btn hidden">Share</button>
+                <label class="switch"><input type="checkbox" id="hideAmounts" /> <span>Hide $ (show R)</span></label>
+              </div>
             </div>
-            <div class="panel">
-              <h3>Wins vs losses</h3>
-              <div class="chart-box"><canvas id="winLossChart"></canvas></div>
+            <div class="home-side">
+              <div class="metrics" id="metrics"></div>
+              <div class="panel glass">
+                <h3>Equity curve</h3>
+                <div class="chart-box"><canvas id="equityChart"></canvas></div>
+              </div>
             </div>
           </div>
-          <div class="panel">
+          <div class="panel glass">
             <h3>Recent trades</h3>
-            <div id="recentTrades"></div>
+            <div id="recentTrades" class="trade-list"></div>
           </div>
         </section>
 
         <!-- Journal -->
         <section id="journal-page" class="page">
-          <h2>Journal</h2>
           <div class="toolbar">
-            <input id="searchInput" type="search" placeholder="Search symbol, setup or notes…" aria-label="Search trades" />
-            <select id="sideFilter" aria-label="Filter by side">
-              <option value="">All sides</option>
-              <option value="long">Long</option>
-              <option value="short">Short</option>
-            </select>
-            <select id="resultFilter" aria-label="Filter by result">
-              <option value="">All results</option>
-              <option value="win">Winners</option>
-              <option value="loss">Losers</option>
-            </select>
+            <input id="searchInput" type="search" placeholder="Search setup or notes…" aria-label="Search trades" />
+            <select id="symbolFilter" aria-label="Instrument"><option value="">All instruments</option></select>
+            <select id="sideFilter" aria-label="Side"><option value="">Long &amp; short</option><option value="long">Long</option><option value="short">Short</option></select>
+            <select id="resultFilter" aria-label="Result"><option value="">All results</option><option value="win">Winners</option><option value="loss">Losers</option></select>
+            <input id="fromFilter" type="date" aria-label="From date" />
+            <input id="toFilter" type="date" aria-label="To date" />
           </div>
-          <div class="table-wrap">
+          <div class="table-wrap glass">
             <table class="trades-table">
               <thead>
                 <tr>
                   <th data-sort="date">Date</th>
-                  <th data-sort="symbol">Symbol</th>
+                  <th data-sort="trader" class="col-trader">Trader</th>
+                  <th data-sort="symbol">Inst.</th>
                   <th data-sort="side">Side</th>
                   <th data-sort="qty" class="num">Qty</th>
                   <th data-sort="entry" class="num">Entry</th>
                   <th data-sort="exit" class="num">Exit</th>
+                  <th data-sort="points" class="num">Pts</th>
                   <th data-sort="pnl" class="num">P&amp;L</th>
+                  <th data-sort="r" class="num">R</th>
                   <th data-sort="setup">Setup</th>
-                  <th>Notes</th>
-                  <th></th>
+                  <th aria-label="Screenshot"></th>
                 </tr>
               </thead>
               <tbody id="tradesBody"></tbody>
             </table>
           </div>
-          <p id="emptyJournal" class="empty hidden">No trades yet. Click <strong>+ Add trade</strong>, or load demo data from Settings.</p>
+          <p id="journalSummary" class="muted small"></p>
+          <p id="emptyJournal" class="empty hidden">No trades here yet. Tap <strong>+ Log trade</strong> to add one.</p>
+        </section>
+
+        <!-- Crew -->
+        <section id="crew-page" class="page">
+          <div class="crew-head">
+            <h2>Crew leaderboard</h2>
+            <div class="pill-group" id="crewPeriodPills" role="tablist" aria-label="Period">
+              <span class="pill-glider" aria-hidden="true"></span>
+              <button class="pill" data-period="day">Day</button>
+              <button class="pill active" data-period="week">Week</button>
+              <button class="pill" data-period="month">Month</button>
+              <button class="pill" data-period="year">Year</button>
+            </div>
+          </div>
+          <div id="crewGrid" class="crew-grid"></div>
         </section>
 
         <!-- Analytics -->
         <section id="analytics-page" class="page">
-          <h2>Analytics</h2>
           <div class="grid-2">
-            <div class="panel"><h3>P&amp;L by symbol</h3><div class="chart-box"><canvas id="symbolChart"></canvas></div></div>
-            <div class="panel"><h3>P&amp;L by setup</h3><div class="chart-box"><canvas id="setupChart"></canvas></div></div>
-            <div class="panel"><h3>P&amp;L by weekday</h3><div class="chart-box"><canvas id="weekdayChart"></canvas></div></div>
-            <div class="panel"><h3>Long vs short</h3><div class="chart-box"><canvas id="sideChart"></canvas></div></div>
+            <div class="panel glass"><h3>P&amp;L by instrument</h3><div class="chart-box"><canvas id="symbolChart"></canvas></div></div>
+            <div class="panel glass"><h3>P&amp;L by setup</h3><div class="chart-box"><canvas id="setupChart"></canvas></div></div>
+            <div class="panel glass"><h3>P&amp;L by weekday</h3><div class="chart-box"><canvas id="weekdayChart"></canvas></div></div>
+            <div class="panel glass"><h3>Long vs short</h3><div class="chart-box"><canvas id="sideChart"></canvas></div></div>
+          </div>
+          <div class="panel glass">
+            <h3>By instrument</h3>
+            <div class="table-wrap"><table class="trades-table" id="instrumentTable"></table></div>
           </div>
         </section>
 
         <!-- Calendar -->
         <section id="calendar-page" class="page">
           <div class="calendar-head">
-            <button id="prevMonth" class="btn" aria-label="Previous month">‹</button>
+            <button id="prevMonth" class="icon-btn" aria-label="Previous month">‹</button>
             <h2 id="calendarTitle">Month</h2>
-            <button id="nextMonth" class="btn" aria-label="Next month">›</button>
+            <button id="nextMonth" class="icon-btn" aria-label="Next month">›</button>
           </div>
-          <div id="calendarGrid" class="calendar-grid"></div>
+          <div id="calendarGrid" class="calendar-grid glass"></div>
           <p id="monthSummary" class="muted"></p>
         </section>
 
         <!-- Settings -->
         <section id="settings-page" class="page">
-          <h2>Settings</h2>
-          <div class="panel settings">
-            <label>Starting balance ($)
-              <input id="startingBalance" type="number" min="0" step="0.01" />
-            </label>
-            <div class="settings-row">
-              <label class="btn">📥 Import CSV
-                <input id="importCSV" type="file" accept=".csv,text/csv" hidden />
-              </label>
-              <button id="loadDemo" class="btn">Load demo data</button>
-              <button id="clearAll" class="btn danger">Delete all trades</button>
+          <div class="settings-grid">
+            <form class="panel glass settings" id="profileForm">
+              <h3>Profile</h3>
+              <label>Display name <input id="displayName" maxlength="30" required /></label>
+              <label>Starting balance ($) <input id="startingBalance" type="number" min="0" step="0.01" /></label>
+              <button class="btn" type="submit">Save profile</button>
+            </form>
+            <form class="panel glass settings cloud-only" id="passwordForm">
+              <h3>Change password</h3>
+              <label>New password <input id="newPassword" type="password" minlength="8" autocomplete="new-password" required /></label>
+              <button class="btn" type="submit">Update password</button>
+            </form>
+            <div class="panel glass settings">
+              <h3>Your data</h3>
+              <div class="settings-row">
+                <button id="exportCSV" class="btn">Export my CSV</button>
+                <label class="btn">Import CSV <input id="importCSV" type="file" accept=".csv,text/csv" hidden /></label>
+                <button id="loadDemo" class="btn solo-only">Load demo data</button>
+              </div>
+              <p class="muted small">CSV columns: <code>date, symbol, side, qty, entry, exit, stop, target, fees, setup, notes</code>. Dates as YYYY-MM-DD.</p>
+              <button id="clearAll" class="btn danger hold" data-hold="1600"><span class="hold-fill"></span><span class="hold-label">Hold to delete all my trades</span></button>
             </div>
-            <p class="muted">CSV columns: <code>date, symbol, side, qty, entry, exit, fees, setup, notes</code>. Dates as YYYY-MM-DD.</p>
-            <p class="muted">Your trades are saved only in this browser (localStorage). Export a CSV regularly as a backup.</p>
+            <div class="panel glass settings">
+              <h3>Look</h3>
+              <div class="settings-row">
+                <button id="themeToggle" class="btn">Light / dark</button>
+                <button id="replayIntro" class="btn">Replay intro</button>
+              </div>
+            </div>
           </div>
         </section>
       </main>
     </div>
   </div>
 
-  <!-- Add / edit trade modal -->
-  <dialog id="tradeModal">
-    <form id="tradeForm" method="dialog" novalidate>
-      <h3 id="modalTitle">Add trade</h3>
+  <!-- ============================================================ Menus -->
+  <div id="viewingMenu" class="menu glass hidden" role="menu"></div>
+  <div id="moreMenu" class="menu glass hidden" role="menu">
+    <button role="menuitem" data-action="export">Export my CSV</button>
+    <button role="menuitem" data-action="theme">Light / dark</button>
+    <button role="menuitem" data-action="settings">Settings</button>
+    <button role="menuitem" data-action="signout" class="cloud-only">Sign out</button>
+  </div>
+
+  <!-- ============================================================ Trade form -->
+  <dialog id="tradeModal" class="sheet">
+    <form id="tradeForm" novalidate>
+      <header class="sheet-head">
+        <h3 id="modalTitle">Log trade</h3>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </header>
+
+      <div class="field">
+        <span class="field-label">Instrument</span>
+        <div class="pill-group" id="symbolPills">
+          <span class="pill-glider" aria-hidden="true"></span>
+          <button type="button" class="pill" data-value="NQ">NQ</button>
+          <button type="button" class="pill" data-value="MNQ">MNQ</button>
+          <button type="button" class="pill" data-value="ES">ES</button>
+          <button type="button" class="pill" data-value="MES">MES</button>
+          <button type="button" class="pill" data-value="GC">Gold</button>
+          <button type="button" class="pill" data-value="MGC">Micro gold</button>
+        </div>
+        <input type="hidden" name="symbol" />
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <span class="field-label">Direction</span>
+          <div class="pill-group" id="sidePills">
+            <span class="pill-glider" aria-hidden="true"></span>
+            <button type="button" class="pill" data-value="long">Long</button>
+            <button type="button" class="pill" data-value="short">Short</button>
+          </div>
+          <input type="hidden" name="side" />
+        </div>
+        <div class="field">
+          <span class="field-label">Result</span>
+          <div class="pill-group" id="resultPills">
+            <span class="pill-glider" aria-hidden="true"></span>
+            <button type="button" class="pill" data-value="win">Win</button>
+            <button type="button" class="pill" data-value="loss">Loss</button>
+            <button type="button" class="pill" data-value="be">B/E</button>
+          </div>
+        </div>
+      </div>
+
       <div class="form-grid">
-        <label>Date <input name="date" type="date" required /></label>
-        <label>Symbol <input name="symbol" type="text" maxlength="12" placeholder="AAPL" required /></label>
-        <label>Side
-          <select name="side"><option value="long">Long</option><option value="short">Short</option></select>
+        <label><span id="qtyLabel">Contracts</span>
+          <div class="stepper">
+            <button type="button" data-step="-1" aria-label="One less">−</button>
+            <input name="qty" type="number" min="1" step="1" inputmode="numeric" required />
+            <button type="button" data-step="1" aria-label="One more">+</button>
+          </div>
         </label>
-        <label>Quantity <input name="qty" type="number" min="0" step="any" required /></label>
-        <label>Entry price <input name="entry" type="number" min="0" step="any" required /></label>
-        <label>Exit price <input name="exit" type="number" min="0" step="any" required /></label>
-        <label>Fees <input name="fees" type="number" min="0" step="any" value="0" /></label>
-        <label>Setup <input name="setup" type="text" maxlength="40" list="setupList" placeholder="breakout" /></label>
+        <label>Date <input name="date" type="date" required /></label>
+        <label>Entry <input name="entry" type="number" step="any" min="0" inputmode="decimal" required /></label>
+        <label>Exit <input name="exit" type="number" step="any" min="0" inputmode="decimal" required /></label>
+        <label>Stop loss <input name="stop" type="number" step="any" min="0" inputmode="decimal" /></label>
+        <label>Take profit <input name="target" type="number" step="any" min="0" inputmode="decimal" /></label>
+        <label>Fees ($) <input name="fees" type="number" step="any" min="0" inputmode="decimal" /></label>
+        <label>Setup <input name="setup" maxlength="40" list="setupList" placeholder="ORB, VWAP reclaim…" /></label>
       </div>
       <datalist id="setupList"></datalist>
-      <label>Notes <textarea name="notes" rows="3" maxlength="1000" placeholder="Why did you take it? What would you do differently?"></textarea></label>
+
+      <div id="preview" class="preview"></div>
+
+      <div class="field">
+        <span class="field-label">Screenshot</span>
+        <label class="drop" id="dropZone">
+          <input type="file" id="shotInput" accept="image/png,image/jpeg,image/webp" hidden />
+          <img id="shotPreview" alt="Trade screenshot preview" class="hidden" />
+          <span id="shotHint">Tap to add a chart screenshot, or paste one</span>
+        </label>
+        <button type="button" id="shotRemove" class="btn ghost small hidden">Remove screenshot</button>
+      </div>
+
+      <label>Notes <textarea name="notes" rows="4" maxlength="2000" placeholder="Why you took it, how you managed it, what you'd do differently."></textarea></label>
       <p id="formError" class="error" role="alert"></p>
-      <p id="pnlPreview" class="muted"></p>
-      <div class="modal-actions">
-        <button type="button" id="cancelTrade" class="btn">Cancel</button>
-        <button type="submit" class="btn primary">Save</button>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" id="saveTrade" class="btn primary pulse-btn">Save trade</button>
       </div>
     </form>
   </dialog>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <!-- ============================================================ Trade detail -->
+  <dialog id="detailModal" class="sheet">
+    <div id="detailBody"></div>
+  </dialog>
+
+  <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
 </body>
 </html>
