@@ -155,3 +155,43 @@ input[type="number"], .payout-amount input, .chip-s b, .paid-text, #monthSummary
   .logo3d-wrap { order: -1; }
   .intro { padding-top: 1.5rem; }
 }
+
+/* ================================================================ motion */
+/* Number pop-in */
+.pop { display: inline-block; animation: numPop 0.55s var(--spring) both; }
+.card .value.pop { display: block; }
+@keyframes numPop { from { opacity: 0; transform: translateY(0.35em) scale(0.92); } 60% { opacity: 1; } }
+
+/* Confetti canvas */
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 300; pointer-events: none; }
+
+/* Shimmer: a light sweep across titles every few seconds, not a constant glitter. */
+.shimmer, .grad, .brand-name {
+  background-image: linear-gradient(105deg, var(--sh-base, var(--text)) 42%, var(--sh-hi, #fff4d6) 50%, var(--sh-base, var(--text)) 58%);
+  background-size: 300% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 7s ease-in-out infinite;
+}
+.grad { --sh-base: var(--accent); --sh-hi: #fff6d8; animation-delay: 0.4s; }
+.shimmer .grad { animation-delay: 0.5s; }
+.brand-name { animation-delay: 1.2s; }
+.brand-name small { -webkit-text-fill-color: var(--muted); }
+[data-theme="light"] .shimmer, [data-theme="light"] .brand-name { --sh-hi: #b8914a; }
+[data-theme="light"] .grad { --sh-base: var(--accent); --sh-hi: #e8cd85; }
+@keyframes shimmer { 0%, 62% { background-position: 100% 0; } 85%, 100% { background-position: 0% 0; } }
+
+/* Toast: springs up out of a small pill, then tucks away downward. */
+.toast { transition: none; }
+.toast.show { animation: toastIn 0.55s var(--spring) both; }
+.toast.hide { animation: toastOut 0.28s cubic-bezier(0.4, 0, 1, 1) both; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 24px) scale(0.6, 0.5); clip-path: inset(0 30% round 18px); }
+  55% { clip-path: inset(0 0 round 18px); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); clip-path: inset(-20px round 18px); }
+}
+@keyframes toastOut { to { opacity: 0; transform: translate(-50%, 14px) scale(0.92); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer, .grad, .brand-name, .pop, .toast.show, .toast.hide { animation: none !important; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+}
