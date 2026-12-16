@@ -124,36 +124,103 @@ input[type="number"], .payout-amount input, .chip-s b, .paid-text, #monthSummary
 .brand .mark { --mk: url(#gold-s); }
 .sc-brand .mark { width: 30px; height: 15px; --mk: url(#gold-s); }
 
-/* ---------------------------------------------------------------- start screen: gold 3D logo */
+/* ---------------------------------------------------------------- start screen: the golden book */
 .intro { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 0.5rem; max-width: 900px; align-content: center; }
 .intro-copy { display: flex; flex-direction: column; align-items: center; }
 .intro .lede { margin-left: auto; margin-right: auto; }
 .intro-brand { justify-content: center; font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-bottom: 0.9rem; }
 .intro-brand b { font-weight: 700; }
 .intro .login { text-align: left; }
-.logo3d-wrap { order: -1; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
-.logo3d { width: min(440px, 82vw); aspect-ratio: 96 / 46; perspective: 1100px; cursor: grab; touch-action: pan-y; outline: none; position: relative; }
-.logo3d.grab { cursor: grabbing; }
-.logo3d::after { /* soft floor shadow */
-  content: ""; position: absolute; left: 18%; right: 18%; bottom: -16%; height: 14%; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent); pointer-events: none;
+/* The golden book: a CSS 3D box. Drag to spin, double-tap to open it into the journal. */
+.book-wrap { order: -1; display: flex; flex-direction: column; align-items: center; }
+.book-stage {
+  --bw: min(230px, 48vw); --bh: calc(var(--bw) * 1.34); --bd: calc(var(--bw) * 0.17);
+  position: relative; width: min(calc(var(--bw) * 1.9), 92vw); height: calc(var(--bh) * 1.22);
+  display: grid; place-items: center; perspective: 1300px; cursor: grab; touch-action: manipulation; outline: none;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
-[data-theme="light"] .logo3d::after { background: radial-gradient(closest-side, rgba(60, 40, 10, 0.28), transparent); }
-.logo3d-obj { position: absolute; inset: 0; transform-style: preserve-3d; }
-.l3d { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateZ(calc(var(--z) * 1.4px - 6px)); --mk: rgba(214, 178, 98, 0.07); }
-.l3d.front { transform: translateZ(5.6px); --mk: url(#gold-3d); --sw: 8.5px; }
-.l3d.rim { transform: translateZ(5.7px); --mk: url(#gold-s); filter: drop-shadow(0 0 3px rgba(255, 226, 160, 0.35)); }
-.logo3d::before { /* warm light behind the glass */
-  content: ""; position: absolute; inset: -20% 5%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(201, 168, 106, 0.22), transparent 70%);
+.book-stage.grab { cursor: grabbing; }
+.book-stage::before { /* glow behind the book, breathing slowly */
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(232, 200, 120, 0.34), rgba(201, 168, 106, 0.1) 55%, transparent 75%);
+  animation: bookGlow 4.5s ease-in-out infinite;
 }
-[data-theme="light"] .l3d { --mk: rgba(138, 100, 32, 0.07); }
-[data-theme="light"] .l3d.front { --mk: rgba(214, 178, 98, 0.22); }
-[data-theme="light"] .l3d.rim { --mk: #8a6420; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 2px 4px rgba(90, 60, 15, 0.25)); }
-.logo3d-hint { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.68rem !important; opacity: 0.6; margin: 1.6rem 0 0.4rem; }
+@keyframes bookGlow { 50% { opacity: 0.55; transform: scale(0.94); } }
+.book-stage::after { /* floor shadow */
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 2%; height: 7%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
+}
+[data-theme="light"] .book-stage::after { background: radial-gradient(closest-side, rgba(60, 40, 10, 0.3), transparent); }
+.book { position: relative; width: var(--bw); height: var(--bh); transform-style: preserve-3d; }
+.book > * { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.b-gold {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 248, 220, 0.22) 45%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(160deg, #6e4f16 0%, #c9a24e 22%, #f3dfa6 40%, #b8913f 58%, #e8cd85 76%, #7d5a1c 100%);
+}
+.b-front, .b-back { inset: 0; border-radius: 3px 10px 10px 3px; }
+.b-back { transform: rotateY(180deg) translateZ(calc(var(--bd) / 2)); }
+.b-spine { top: 0; left: calc((var(--bw) - var(--bd)) / 2); width: var(--bd); height: var(--bh); border-radius: 4px;
+  transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2));
+  background: linear-gradient(90deg, #6b4c16, #d9b866 30%, #fff1c4 48%, #c9a24e 62%, #6b4c16); }
+.b-spine::before, .b-spine::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: rgba(60, 40, 8, 0.45); top: 12%; box-shadow: 0 5px 0 rgba(60, 40, 8, 0.45); }
+.b-spine::after { top: auto; bottom: 12%; box-shadow: 0 -5px 0 rgba(60, 40, 8, 0.45); }
+.b-edge { /* the paper block, seen from the open side */
+  top: 3px; left: calc((var(--bw) - var(--bd)) / 2); width: calc(var(--bd) - 4px); height: calc(var(--bh) - 6px);
+  transform: rotateY(90deg) translateZ(calc(var(--bw) / 2 - 4px));
+  background: repeating-linear-gradient(90deg, #f6efe0 0 2px, #e2d6bd 2px 3px); }
+.b-top, .b-bottom { left: 4px; top: calc((var(--bh) - var(--bd)) / 2); width: calc(var(--bw) - 8px); height: calc(var(--bd) - 4px);
+  background: repeating-linear-gradient(0deg, #f6efe0 0 2px, #e2d6bd 2px 3px); }
+.b-top { transform: rotateX(90deg) translateZ(calc(var(--bh) / 2 - 3px)); }
+.b-bottom { transform: rotateX(-90deg) translateZ(calc(var(--bh) / 2 - 3px)); }
+.b-page { /* first page, revealed when the cover swings open */
+  inset: 3px 4px 3px 2px; transform: translateZ(calc(var(--bd) / 2 - 2px)); border-radius: 2px 6px 6px 2px;
+  background: linear-gradient(90deg, #e9dfc8, #f8f2e4 8%, #f8f2e4); color: #2a2116;
+  display: grid; place-content: center; text-align: center; padding: 1rem; font-weight: 700; letter-spacing: -0.02em; font-size: calc(var(--bw) * 0.085); line-height: 1.1;
+}
+.b-page small { display: block; margin-top: 0.6em; font-size: 0.45em; letter-spacing: 0.22em; text-transform: uppercase; color: #8a6420; font-weight: 600; }
+.b-cover { inset: 0; transform-style: preserve-3d; transform-origin: left center; backface-visibility: visible; -webkit-backface-visibility: visible;
+  transform: translateZ(calc(var(--bd) / 2)) rotateY(var(--open, 0deg)); transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1); }
+.b-cover > * { position: absolute; inset: 0; border-radius: 3px 10px 10px 3px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.b-inside { transform: rotateY(180deg); background: linear-gradient(90deg, #f8f2e4, #e9dfc8); }
+.b-front { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7%; }
+.b-front::before { /* engraved double frame */
+  content: ""; position: absolute; inset: 7%; border: 1.5px solid rgba(70, 48, 10, 0.55); border-radius: 4px;
+  box-shadow: inset 0 0 0 4px rgba(255, 240, 200, 0.18), inset 0 0 0 5.5px rgba(70, 48, 10, 0.4), 0 1px 0 rgba(255, 245, 215, 0.5);
+}
+.b-front::after { /* shimmer: a band of light that sweeps the cover every few seconds */
+  content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 252, 235, 0.55), transparent);
+  transform: translateX(-100%) skewX(-12deg); animation: coverShine 5.5s ease-in-out infinite;
+}
+@keyframes coverShine { 0%, 55% { transform: translateX(-60%) skewX(-12deg); } 85%, 100% { transform: translateX(420%) skewX(-12deg); } }
+.b-logo { width: 64%; aspect-ratio: 96 / 46; position: relative; filter: drop-shadow(0 1px 0 rgba(255, 245, 215, 0.6)) drop-shadow(0 -1px 0 rgba(60, 40, 8, 0.35)); }
+.b-logo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.b-logo .bl-fill { --mk: rgba(28, 20, 6, 0.62); }
+.b-logo .bl-rim { --mk: #fff2c8; }
+.b-title { font-size: calc(var(--bw) * 0.052); letter-spacing: 0.32em; text-transform: uppercase; font-weight: 700; color: rgba(54, 37, 8, 0.78); text-shadow: 0 1px 0 rgba(255, 245, 215, 0.55); margin-right: -0.32em; }
+.b-year { font-size: calc(var(--bw) * 0.04); letter-spacing: 0.3em; color: rgba(54, 37, 8, 0.6); font-weight: 600; margin-right: -0.3em; }
+.b-back-mark { position: absolute; left: 50%; bottom: 12%; width: 26%; aspect-ratio: 96 / 46; transform: translateX(-50%); --mk: rgba(54, 37, 8, 0.6); }
+.book-hint { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.68rem !important; opacity: 0.65; margin: 0.2rem 0 0.6rem; }
+
+/* Opening: the cover swings open, the book comes toward you, and the page fades into the journal. */
+.book-stage.opening { cursor: default; }
+.book-stage.opening::before { animation: none; opacity: 1; transform: scale(1.3); transition: transform 0.9s, opacity 0.9s; }
+.book-stage.opening .b-cover { --open: -168deg; }
+.book-stage.opening .book { transition: scale 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.25s, translate 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.25s; scale: 1.6; translate: 18% 22%; }
+.book-stage.opening::after, .intro.opening .book-hint { opacity: 0; transition: opacity 0.25s; }
+.intro.opening > :not(.book-wrap) { opacity: 0; transition: opacity 0.35s; }
+.intro.opened { opacity: 0; transition: opacity 0.3s; }
+
 @media (max-width: 860px) {
-  .logo3d-wrap { order: -1; }
-  .intro { padding-top: 1.5rem; }
+  .intro { padding-top: 1rem; }
+}
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .book-stage::before { animation: none; } /* keep phones light: static glow, shimmer stays */
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-front::after, .book-stage::before { animation: none; }
+  .b-cover, .book { transition: none !important; }
 }
 
 /* ================================================================ motion */
