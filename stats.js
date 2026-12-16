@@ -248,15 +248,27 @@
   const sessionName = (id) => SESSIONS.find((x) => x.id === id)?.name || "";
 
   // Milliseconds a time zone is ahead of UTC at a moment.
+  // Building an Intl formatter is slow (milliseconds on a phone), so keep one per time zone.
+  const tzFormats = new Map();
   function tzOffset(tz, ms) {
-    const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
-      .formatToParts(new Date(ms)).reduce((o, p) => ((o[p.type] = p.value), o), {});
+    let fmt = tzFormats.get(tz);
+    if (!fmt) tzFormats.set(tz, (fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })));
+    const parts = fmt.formatToParts(new Date(ms)).reduce((o, p) => ((o[p.type] = p.value), o), {});
     return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute, +parts.second) - Math.floor(ms / 1000) * 1000;
   }
 
   // Which session a clock time (in the trader's own time zone) falls in.
+  const sessionMemo = new Map();
   function sessionAt(date, time, tz) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "") || !/^\d{2}:\d{2}/.test(time || "")) return null;
+    const key = `${date} ${time.slice(0, 5)} ${tz || ""}`;
+    if (sessionMemo.has(key)) return sessionMemo.get(key);
+    if (sessionMemo.size > 20000) sessionMemo.clear();
+    const id = sessionAtUncached(date, time, tz);
+    sessionMemo.set(key, id);
+    return id;
+  }
+  function sessionAtUncached(date, time, tz) {
     let minutes;
     try {
       const wall = Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), +time.slice(0, 2), +time.slice(3, 5));
