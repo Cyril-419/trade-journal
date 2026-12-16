@@ -130,19 +130,38 @@
     const ox = r.left + r.width / 2 - left;
     const oy = top > r.top ? -4 : mh + 4;
     menuEl.style.transformOrigin = `${ox}px ${oy}px`;
-    menuEl.classList.remove("menu-in");
-    void menuEl.offsetWidth;
-    menuEl.classList.add("menu-in");
+    morphFrom(menuEl, r, left, top, mw, mh);
     trigger.setAttribute("aria-expanded", "true");
     openMenuEl = menuEl;
     openMenuEl._trigger = trigger;
     menuEl.querySelector("button")?.focus({ preventScroll: true });
   }
+  // Dropdown morph: the menu starts as the shape of the button that opened it and
+  // grows into the full menu (and shrinks back into it on close). One clip-path animation.
+  function triggerInset(r, left, top, mw, mh) {
+    const w = Math.min(r.width, mw), h = Math.min(r.height, mh);
+    const x = Math.max(0, Math.min(mw - w, r.left - left));
+    const y = top > r.top ? 0 : mh - h;
+    return `inset(${y}px ${mw - x - w}px ${mh - y - h}px ${x}px round ${Math.min(h / 2, 14)}px)`;
+  }
+  function morphFrom(menuEl, r, left, top, mw, mh) {
+    menuEl._morph = triggerInset(r, left, top, mw, mh);
+    if (reduced() || !menuEl.animate) return;
+    menuEl.getAnimations().forEach((a) => a.cancel());
+    menuEl.animate([{ clipPath: menuEl._morph, opacity: 0.4 }, { clipPath: "inset(0px 0px 0px 0px round 18px)", opacity: 1 }],
+      { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    [...menuEl.children].forEach((c, i) => c.animate?.([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }],
+      { duration: 220, delay: 80 + i * 22, easing: "ease-out", fill: "backwards" }));
+  }
   function closeMenu() {
     if (!openMenuEl) return;
-    openMenuEl.classList.add("hidden");
-    openMenuEl._trigger?.setAttribute("aria-expanded", "false");
+    const m = openMenuEl;
+    m._trigger?.setAttribute("aria-expanded", "false");
     openMenuEl = null;
+    if (reduced() || !m.animate || !m._morph) { m.classList.add("hidden"); return; }
+    const a = m.animate([{ clipPath: "inset(0px 0px 0px 0px round 18px)", opacity: 1 }, { clipPath: m._morph, opacity: 0 }],
+      { duration: 200, easing: "cubic-bezier(0.4, 0, 1, 1)" });
+    a.onfinish = () => { if (openMenuEl !== m) m.classList.add("hidden"); };
   }
   document.addEventListener("pointerdown", (e) => {
     if (openMenuEl && !openMenuEl.contains(e.target) && !openMenuEl._trigger.contains(e.target)) closeMenu();
@@ -196,5 +215,39 @@
     });
   }
 
-  window.FX = { pills, pulse, hold, menu, closeMenu, openSheet, tilt, reduced };
+  // ---------------------------------------------------------------- confetti burst
+  // Gold and bone paper bursting up from an element. Only for payouts and winning trades.
+  // One short-lived canvas, removed when the pieces have fallen (about 1.6 s).
+  function confetti(from) {
+    if (reduced()) return;
+    const box = from?.getBoundingClientRect?.() || { left: innerWidth / 2, top: innerHeight * 0.7, width: 0, height: 0 };
+    const ox = box.left + box.width / 2, oy = box.top + box.height / 2;
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    const c = document.createElement("canvas");
+    c.className = "confetti"; c.width = W * dpr; c.height = H * dpr;
+    document.body.append(c);
+    const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
+    const colors = ["#f3dfa6", "#c9a86a", "#e0b75a", "#fff6d8", "#a8823e", "#4cc38a"];
+    const n = W < 600 ? 60 : 100;
+    const bits = Array.from({ length: n }, () => {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 9 + Math.random() * 11;
+      return { x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 5 + Math.random() * 6, h: 3 + Math.random() * 4,
+        r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.5, col: colors[(Math.random() * colors.length) | 0], f: Math.random() * 6 };
+    });
+    const t0 = performance.now();
+    (function frame(t) {
+      const k = (t - t0) / 1600;
+      ctx.clearRect(0, 0, W, H);
+      if (k >= 1) { c.remove(); return; }
+      ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+      for (const b of bits) {
+        b.vy += 0.32; b.vx *= 0.985; b.vy *= 0.985; b.x += b.vx; b.y += b.vy; b.r += b.vr; b.f += 0.2;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.scale(1, Math.cos(b.f)); // flutter
+        ctx.fillStyle = b.col; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.restore();
+      }
+      requestAnimationFrame(frame);
+    })(t0);
+  }
+
+  window.FX = { pills, pulse, hold, menu, closeMenu, openSheet, tilt, reduced, confetti };
 })();

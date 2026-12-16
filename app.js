@@ -101,9 +101,11 @@ function toast(msg, kind) {
   const t = $("#toast");
   t.textContent = msg;
   t.dataset.kind = kind || "";
+  t.classList.remove("hide", "show");
+  void t.offsetWidth; // replay the open animation when a new toast replaces an old one
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  toastTimer = setTimeout(() => { t.classList.add("hide"); t.classList.remove("show"); }, 3200);
 }
 
 const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
@@ -287,7 +289,7 @@ function renderHome() {
     ["Avg win", money(s.avgWin), "pos"],
     ["Avg loss", money(s.avgLoss), "neg"],
     ["Max drawdown", s.maxDrawdown ? money(-s.maxDrawdown) : "$0.00", s.maxDrawdown ? "neg" : ""],
-    viewingMe() ? ["Balance", money(state.settings.startingBalance + s.netPnl)] : ["Trades", String(s.totalTrades)],
+    ["Trades", String(s.totalTrades)],
   ];
   const pays = viewPayouts();
   const banner = $("#payoutBanner");
@@ -307,7 +309,7 @@ function renderHome() {
   $("#metrics").replaceChildren(...cards.map(([label, value, cls]) =>
     el("div", { class: "card glass" }, el("span", { class: "label" }, label), el("span", { class: `value ${cls || ""}` }, value))));
 
-  const start = viewingMe() ? state.settings.startingBalance : 0;
+  const start = 0; // everyone trades prop accounts, which carry their own balances
   const curve = S.equityCurve(trades, start);
   const accent = cssVar(s.netPnl >= 0 ? "--pos" : "--neg");
   drawChart("equityChart", {
@@ -572,6 +574,22 @@ function renderAll() {
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
   ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics }[page] || renderHome)();
+  popNumbers();
+}
+
+// Number pop-in: a number that changed (or just appeared) pops in. Only the page on screen
+// is checked, and only a handful of elements, so it costs nothing noticeable.
+const shownNumbers = new Map();
+function popNumbers() {
+  const page = $(".page.active");
+  if (!page || FX.reduced()) return;
+  page.querySelectorAll(".card .value, .acc-bal, .sc-big, .crew-pnl, .pb-main b, .cal-pnl").forEach((n, i) => {
+    const key = page.id + i, text = n.textContent;
+    if (shownNumbers.get(key) === text) return;
+    shownNumbers.set(key, text);
+    n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop");
+    n.style.animationDelay = `${Math.min(i, 10) * 25}ms`;
+  });
 }
 
 function setViewing(id) {
@@ -586,6 +604,7 @@ function showPage(name) {
   ui.nav.set(name, { silent: true });
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
   if (name === "home") renderHome();
+  requestAnimationFrame(popNumbers);
   if (name === "crew") { renderCrew(); ui.crewPills.refresh(); }
   if (name === "journal") renderJournal();
   if (name === "calendar") renderCalendar();
@@ -662,6 +681,7 @@ function openForm(trade, origin) {
   form.reset();
   $("#formError").textContent = "";
   state.editing = trade || null;
+  state.resultPick = null;
   state.shot = null;
   state.feesTouched = Boolean(trade);
   $("#modalTitle").textContent = trade ? "Edit trade" : "Log trade";
@@ -781,6 +801,7 @@ async function submitPayout(e) {
     state.settings.lastPayoutAccount = saved.account_id;
     saveSettings();
     FX.pulse(btn, "ok");
+    if (i < 0) FX.confetti(btn);
     setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
     renderAll();
     toast(i >= 0 ? `Payout updated: ${money(saved.amount)}` : `💸 ${money(saved.amount)} paid out. Logged.`, "ok");
@@ -857,7 +878,7 @@ function updatePreview() {
   const ready = t.entry > 0 && t.exit > 0 && t.qty > 0;
   const warnings = t.entry > 0 ? S.levelWarnings(t) : [];
   if (ready) ui.resultPills.set(S.outcome(t), { silent: true });
-  else ui.resultPills.set(null, { silent: true });
+  else ui.resultPills.set(state.resultPick || null, { silent: true });
   if (!ready) {
     const risk = t.entry > 0 && t.qty > 0 ? S.plannedRisk(t) : null;
     const reward = t.entry > 0 && t.qty > 0 ? S.plannedReward(t) : null;
@@ -880,6 +901,7 @@ function updatePreview() {
 // Picking Win / Loss / B/E fills the exit from your take profit, stop, or entry.
 function onResultPick(result) {
   const f = $("#tradeForm").elements;
+  state.resultPick = result; // keep the tapped pill lit even before the levels are filled in
   const pick = { win: f.target.value, loss: f.stop.value, be: f.entry.value }[result];
   if (pick) setForm("exit", pick);
   else toast(result === "win" ? "Add your take profit (or type the exit) first." : result === "loss" ? "Add your stop loss (or type the exit) first." : "Add your entry first.");
@@ -946,6 +968,7 @@ async function submitTrade(e) {
       saveSettings();
       await reload();
       FX.pulse(btn, "ok");
+      if (S.tradePnl(t) > 0) FX.confetti(btn);
       setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
       toast(`Logged on ${picks.length} accounts: ${signedMoney(S.round2(S.tradePnl(t) * picks.length))}`, S.tradePnl(t) >= 0 ? "ok" : "");
       return;
@@ -967,6 +990,7 @@ async function submitTrade(e) {
     saveSettings();
 
     FX.pulse(btn, "ok"); // pulse to confirm, then the sheet tucks away
+    if (i < 0 && S.tradePnl(saved) > 0) FX.confetti(btn); // a new winning trade
     setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
     renderAll();
     toast(`${i >= 0 ? "Updated" : "Logged"} ${saved.symbol} ${saved.side}: ${signedMoney(S.tradePnl(saved))}`, S.tradePnl(saved) >= 0 ? "ok" : "");
