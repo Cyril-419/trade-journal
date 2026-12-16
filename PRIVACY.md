@@ -1,0 +1,63 @@
+# WDT Trade Journal: Privacy Policy
+
+_Last updated: 16 December 2026_
+
+WDT Trade Journal is a private, invite-only trade journal for the members of the WDT trading group. It is run by the group's organizer (Cyril), not by a company, and it is not offered to the public. This page explains, in plain language, what the journal stores, who can see it, and how to get it deleted.
+
+## What the journal stores
+
+**In the shared journal (when you are signed in):**
+
+| Data | Why | Who can see it |
+|---|---|---|
+| Your email address | To sign you in and check you are on the invite list | The organizer (in the Supabase dashboard). Other members don't see it. |
+| Your password | To sign you in. It is stored hashed by Supabase; nobody, including the organizer, can read it. | Nobody |
+| Display name | Shown next to your trades and on the Crew board. It starts as the part of your email before the "@"; you can change it in Settings. | All members |
+| Your trades: date, instrument, side, contracts, entry, exit, stop, target, fees, setup, notes | The point of the journal | All members can view them. Only you can add, edit or delete yours. |
+| Chart screenshots you attach | Shown with the trade | All members, through short-lived private links. The storage bucket is not public. |
+
+**In your own browser only:**
+
+- In solo mode (no shared journal), your trades and screenshots are kept in your browser's local storage and never leave your device.
+- Small preferences: theme, last instrument used, fee per contract.
+- When signed in, Supabase keeps your login session in local storage so you stay signed in.
+
+**What the journal does not do:**
+
+- No cookies for tracking, no analytics, no ads, no tracking pixels, no third-party embeds.
+- No fonts, scripts or libraries are loaded from other sites. Everything is served from the journal's own site, and the page's security policy blocks anything else except Supabase.
+- Your data is not sold, shared with advertisers, or sent to any AI service.
+- The journal doesn't ask for your real name, phone number, location, broker logins or account numbers. Please don't put them in notes or screenshots.
+
+## Services the journal runs on
+
+- **GitHub Pages** (GitHub, Inc.) hosts the website files. Like any web host, GitHub may log technical data such as IP addresses when the site is loaded. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+- **Supabase** (Supabase, Inc.) stores the shared journal: logins, trades, display names and screenshots. Data is stored in the region the organizer chose when creating the project. See [Supabase's privacy policy](https://supabase.com/privacy).
+
+Chart.js and supabase-js are open-source code libraries copied into the site itself; they don't send data anywhere on their own.
+
+## Sharing outside the group
+
+Nothing is shared outside the group by the journal. If you save or share a P&L card image, that image goes wherever you send it, and that is your choice. The card can hide dollar amounts ("Hide $").
+
+## Keeping and deleting your data
+
+- **Delete a trade:** deleting it also deletes its screenshot from storage.
+- **Delete all your trades:** Settings → "Hold to delete all my trades" removes every trade of yours and every screenshot in your storage folder.
+- **Export your data:** Settings → Export my CSV downloads your trades at any time.
+- **Delete your account:** ask the organizer. They delete your login, which removes your profile and trades, and then delete your screenshot folder. See "To remove someone" in [SETUP.md](SETUP.md).
+- If you are removed from the invite list, you lose access straight away; your data stays until you ask for it to be deleted.
+
+## Security
+
+Access is enforced by database rules (row level security), not just by the website: only people on the invite list can read anything, and only the owner of a trade can change it. Screenshots are in a private bucket. Sign-up is closed; accounts are created by the organizer.
+
+No system is perfectly secure. If you think your account was used by someone else, tell the organizer so they can reset your password.
+
+## Age
+
+The journal is for adult members of the group only.
+
+## Changes and contact
+
+If this policy changes, the date at the top changes and the group will be told. Questions or requests: message the organizer in the group chat.

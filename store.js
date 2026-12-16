@@ -60,6 +60,7 @@
         });
       },
       async removeScreenshot() {},
+      async removeScreenshotIfUnused() {},
       async screenshotUrl(path) { return path; },
     };
   }
@@ -170,6 +171,24 @@
       async deleteAllMine() {
         const { error } = await sb.from("trades").delete().eq("user_id", user.id);
         fail(error);
+        await this.removeAllMyScreenshots();
+      },
+      // Clears every file in this user's screenshot folder, so nothing is left in storage.
+      async removeAllMyScreenshots() {
+        for (;;) {
+          const { data, error } = await sb.storage.from("screenshots").list(user.id, { limit: 100 });
+          if (error || !data?.length) return;
+          const paths = data.filter((f) => f.id).map((f) => `${user.id}/${f.name}`);
+          if (!paths.length) return;
+          const res = await sb.storage.from("screenshots").remove(paths);
+          if (res.error || data.length < 100) return;
+        }
+      },
+      // Deletes an uploaded screenshot that no trade points to (e.g. the save after the upload failed).
+      async removeScreenshotIfUnused(path) {
+        if (!path || !path.startsWith(user.id + "/")) return;
+        const { data, error } = await sb.from("trades").select("id").eq("screenshot", path).limit(1);
+        if (!error && !data.length) await this.removeScreenshot(path);
       },
       async uploadScreenshot(blob) {
         const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";

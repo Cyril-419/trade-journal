@@ -577,6 +577,8 @@ async function submitTrade(e) {
     renderAll();
     toast(`${i >= 0 ? "Updated" : "Logged"} ${saved.symbol} ${saved.side}: ${signedMoney(S.tradePnl(saved))}`, S.tradePnl(saved) >= 0 ? "ok" : "");
   } catch (err) {
+    // Don't leave a just-uploaded screenshot in storage if the trade didn't save.
+    if (state.shot?.blob && t.screenshot && t.screenshot !== oldShot) Store.removeScreenshotIfUnused?.(t.screenshot).catch(() => {});
     btn.disabled = false;
     FX.pulse(btn, "bad");
     $("#formError").textContent = /quota/i.test(err.name + err.message)
