@@ -527,3 +527,6 @@ dialog.sheet.sheet-in::backdrop { animation: fadeIn 0.3s; }
 /* ================================================================ boot failsafe */
 .boot-error { position: fixed; z-index: 200; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 2rem)); padding: 1.5rem; border-radius: 24px; background: var(--glass-strong); }
 .boot-error p { margin: 0 0 0.75rem; }
+.intro-brand { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.5rem; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -0.03em; }
+.intro-brand b { background: linear-gradient(120deg, var(--accent), var(--accent-2) 60%, #ff5fa2); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+.intro-brand .brand-dot { width: 34px; height: 34px; border-radius: 11px; }

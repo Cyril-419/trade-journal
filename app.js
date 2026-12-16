@@ -21,7 +21,7 @@ const state = {
   shot: null,          // { blob, url } new screenshot picked in the form, or { removed: true }
   feesTouched: false,
   loadedAt: 0,
-  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, introSeen: false, lastSymbol: "NQ", feePerContract: {} },
+  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", feePerContract: {} },
 };
 const charts = {};
 const ui = {};
@@ -76,8 +76,8 @@ function loadSettings() {
 function saveSettings() {
   try {
     const all = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-    const { theme, introSeen, ...mine } = state.settings;
-    all.common = { theme, introSeen };
+    const { theme, ...mine } = state.settings;
+    all.common = { theme };
     if (state.me) all[state.me.id] = mine;
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(all));
   } catch { /* storage disabled: settings just won't persist */ }
@@ -695,7 +695,7 @@ function wire() {
     const on = $("#explode").classList.toggle("exploded");
     $("#explodeToggle").textContent = on ? "Collapse view" : "Explode view";
   });
-  $("#startBtn").addEventListener("click", () => { state.settings.introSeen = true; saveSettings(); enterApp(); });
+  $("#startBtn").addEventListener("click", () => enterApp());
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target.elements, btn = e.target.querySelector("button[type=submit]");
@@ -831,15 +831,7 @@ function wire() {
     catch (err) { toast("Couldn't delete: " + err.message, "bad"); }
   });
   $("#themeToggle").addEventListener("click", toggleTheme);
-  $("#replayIntro").addEventListener("click", () => {
-    showIntro(Store.mode === "solo" ? "#soloStart" : null);
-    if (Store.mode === "cloud") {
-      const back = el("button", { class: "btn primary", id: "backToApp" }, "Back to my journal");
-      back.addEventListener("click", () => { back.remove(); $("#intro").classList.add("hidden"); $("#app").classList.remove("hidden"); });
-      $("#backToApp")?.remove();
-      $(".intro-copy").append(back);
-    }
-  });
+  $("#replayIntro").addEventListener("click", () => showIntro("#soloStart"));
 
   // Pick up friends' new trades when you come back to the tab.
   document.addEventListener("visibilitychange", () => {
@@ -872,11 +864,9 @@ async function init() {
   }
   if (Store.mode === "cloud") {
     Store.onAuth((event) => { if (event === "SIGNED_OUT") showIntro("#loginForm"); });
-    if (!state.me) return showIntro("#loginForm");
-    return enterApp();
+    return showIntro(state.me ? "#soloStart" : "#loginForm");
   }
-  if (!state.settings.introSeen) return showIntro("#soloStart");
-  enterApp();
+  showIntro("#soloStart"); // the intro is always the start screen
 }
 
 document.addEventListener("DOMContentLoaded", init);
