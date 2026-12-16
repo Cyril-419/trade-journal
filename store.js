@@ -16,7 +16,7 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")
           || JSON.parse(localStorage.getItem(LEGACY_KEY) || "null") || {};
-        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], name: saved.name || "You" };
+        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], name: saved.name || "You", avatar: saved.avatar || null };
       } catch { return { trades: [], accounts: [], payouts: [], name: "You" }; }
     };
     const write = (data) => localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
@@ -30,7 +30,14 @@
       async updatePassword() { throw new Error("Passwords are only used in the shared journal."); },
       async ensureProfile() { return { id: "solo", display_name: read().name }; },
       async setDisplayName(name) { const d = read(); d.name = name; write(d); },
-      async listProfiles() { return [{ id: "solo", display_name: read().name }]; },
+      async listProfiles() { return [{ id: "solo", display_name: read().name, avatar: read().avatar }]; },
+      // Solo profile pictures are kept inline as a small data URL.
+      async setAvatar(blob) {
+        const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("Couldn't read the image.")); r.readAsDataURL(blob); });
+        const d = read(); d.avatar = url; write(d); return url;
+      },
+      async removeAvatar() { const d = read(); d.avatar = null; write(d); },
+      async avatarUrls(paths) { return Object.fromEntries(paths.filter(Boolean).map((p) => [p, p])); },
       async listTrades() {
         return read().trades.map((t) => S.normalizeTrade({ ...t, user_id: "solo" })).filter((t) => !S.validateTrade(t));
       },
@@ -169,9 +176,43 @@
         fail(error);
       },
       async listProfiles() {
-        const { data, error } = await sb.from("profiles").select("id,display_name").order("display_name");
+        let { data, error } = await sb.from("profiles").select("id,display_name,avatar").order("display_name");
+        // Before the profile-picture update to the database, there's no avatar column yet.
+        if (error && /avatar/i.test(error.message)) ({ data, error } = await sb.from("profiles").select("id,display_name").order("display_name"));
         fail(error);
         return data;
+      },
+      async setAvatar(blob) {
+        const path = `${user.id}/${S.newId()}.jpg`;
+        const up = await sb.storage.from("avatars").upload(path, blob, { contentType: blob.type || "image/jpeg", upsert: false });
+        fail(up.error);
+        const { data: old } = await sb.from("profiles").select("avatar").eq("id", user.id).maybeSingle();
+        const { error } = await sb.from("profiles").update({ avatar: path }).eq("id", user.id);
+        if (error) { await sb.storage.from("avatars").remove([path]); fail(error); }
+        if (old?.avatar && old.avatar !== path) await sb.storage.from("avatars").remove([old.avatar]);
+        return path;
+      },
+      async removeAvatar() {
+        const { data: old } = await sb.from("profiles").select("avatar").eq("id", user.id).maybeSingle();
+        const { error } = await sb.from("profiles").update({ avatar: null }).eq("id", user.id);
+        fail(error);
+        if (old?.avatar) await sb.storage.from("avatars").remove([old.avatar]);
+      },
+      // One request for everyone's pictures; links last an hour and are reused for 50 minutes.
+      async avatarUrls(paths) {
+        const out = {}, need = [];
+        for (const p of new Set(paths.filter(Boolean))) {
+          const hit = urlCache.get("av:" + p);
+          if (hit && hit.until > Date.now()) out[p] = hit.url; else need.push(p);
+        }
+        if (need.length) {
+          const { data, error } = await sb.storage.from("avatars").createSignedUrls(need, 3600);
+          if (!error) for (const r of data || []) if (r.signedUrl && r.path) {
+            out[r.path] = r.signedUrl;
+            urlCache.set("av:" + r.path, { url: r.signedUrl, until: Date.now() + 50 * 60 * 1000 });
+          }
+        }
+        return out;
       },
       async listTrades() {
         const out = [];

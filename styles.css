@@ -788,3 +788,13 @@ button.payout-row { cursor: pointer; } button.payout-row:hover { background: var
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
   .sheet-actions { background: linear-gradient(to bottom, transparent, var(--sheet) 35%); }
 }
+
+/* ================================================================ profile pictures */
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.avatar-lg { width: 64px; height: 64px; font-size: 1.5rem; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+.avatar-setting { display: flex; align-items: center; gap: 1rem; }
+.avatar-actions { display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; align-items: center; }
+.avatar-actions small { flex-basis: 100%; }
+.avatar-actions label.btn { flex-direction: row; color: var(--text); font-size: 0.85rem; }
+#avatarPick.busy { opacity: 0.6; pointer-events: none; }
