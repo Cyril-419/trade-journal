@@ -8,16 +8,18 @@
   <meta name="theme-color" content="#0b0d14" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261216c" />
-  <script src="boot.js?v=20261216c"></script>
-  <script src="config.js?v=20261216c" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216j" />
+  <script src="boot.js?v=20261216j"></script>
+  <script src="config.js?v=20261216j" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261216c" defer></script>
-  <script src="store.js?v=20261216c" defer></script>
-  <script src="fx.js?v=20261216c" defer></script>
-  <script src="share.js?v=20261216c" defer></script>
-  <script src="app.js?v=20261216c" defer></script>
+  <script src="stats.js?v=20261216j" defer></script>
+  <script src="store.js?v=20261216j" defer></script>
+  <script src="fx.js?v=20261216j" defer></script>
+  <script src="import.js?v=20261216j" defer></script>
+  <script src="presets.js?v=20261216j" defer></script>
+  <script src="share.js?v=20261216j" defer></script>
+  <script src="app.js?v=20261216j" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -95,6 +97,7 @@
       <main class="pages">
         <!-- Home -->
         <section id="home-page" class="page active">
+          <div id="accountStrip" class="account-strip"></div>
           <div class="home-grid">
             <div class="share-col">
               <div class="pill-group" id="periodPills" role="tablist" aria-label="Period">
@@ -129,8 +132,10 @@
         <section id="journal-page" class="page">
           <div class="toolbar">
             <input id="searchInput" type="search" placeholder="Search setup or notes…" aria-label="Search trades" />
+            <select id="accountFilter" aria-label="Account"><option value="">All accounts</option></select>
             <select id="symbolFilter" aria-label="Instrument"><option value="">All instruments</option></select>
             <select id="sideFilter" aria-label="Side"><option value="">Long &amp; short</option><option value="long">Long</option><option value="short">Short</option></select>
+            <label class="switch toolbar-switch"><input type="checkbox" id="groupCopies" checked /> <span>Group copies</span></label>
             <select id="resultFilter" aria-label="Result"><option value="">All results</option><option value="win">Winners</option><option value="loss">Losers</option></select>
             <input id="fromFilter" type="date" aria-label="From date" />
             <input id="toFilter" type="date" aria-label="To date" />
@@ -141,6 +146,7 @@
                 <tr>
                   <th data-sort="date">Date</th>
                   <th data-sort="trader" class="col-trader">Trader</th>
+                  <th data-sort="account" class="col-account">Account</th>
                   <th data-sort="symbol">Inst.</th>
                   <th data-sort="side">Side</th>
                   <th data-sort="qty" class="num">Qty</th>
@@ -215,13 +221,18 @@
               <button class="btn" type="submit">Update password</button>
             </form>
             <div class="panel glass settings">
+              <h3>Prop accounts</h3>
+              <div id="accountList" class="account-list"></div>
+              <button id="addAccountBtn" class="btn" type="button">+ Add account</button>
+            </div>
+            <div class="panel glass settings">
               <h3>Your data</h3>
               <div class="settings-row">
+                <button id="openImport" class="btn primary" type="button">Import trades</button>
                 <button id="exportCSV" class="btn">Export my CSV</button>
-                <label class="btn">Import CSV <input id="importCSV" type="file" accept=".csv,text/csv" hidden /></label>
                 <button id="loadDemo" class="btn solo-only">Load demo data</button>
               </div>
-              <p class="muted small">CSV columns: <code>date, symbol, side, qty, entry, exit, stop, target, fees, setup, notes</code>. Dates as YYYY-MM-DD.</p>
+              <p class="muted small">Import takes exports from Tradovate, NinjaTrader, Rithmic and TopstepX, or this journal's own CSV.</p>
               <button id="clearAll" class="btn danger hold" data-hold="1600"><span class="hold-fill"></span><span class="hold-label">Hold to delete all my trades</span></button>
             </div>
             <div class="panel glass settings">
@@ -240,6 +251,7 @@
   <!-- ============================================================ Menus -->
   <div id="viewingMenu" class="menu glass hidden" role="menu"></div>
   <div id="moreMenu" class="menu glass hidden" role="menu">
+    <button role="menuitem" data-action="import">Import trades</button>
     <button role="menuitem" data-action="export">Export my CSV</button>
     <button role="menuitem" data-action="theme">Light / dark</button>
     <button role="menuitem" data-action="settings">Settings</button>
@@ -289,7 +301,14 @@
         </div>
       </div>
 
+      <div class="field">
+        <span class="field-label">Account <small id="pickHint" class="muted"></small></span>
+        <div id="acctPicker" class="acct-picker"></div>
+        <label class="switch hidden" id="applyAllWrap"><input type="checkbox" id="applyAll" checked /> <span id="applyAllLabel">Apply changes to all copies</span></label>
+      </div>
+
       <div class="form-grid">
+        <label>Entry time <input name="entry_time" type="time" /></label>
         <label><span id="qtyLabel">Contracts</span>
           <div class="stepper">
             <button type="button" data-step="-1" aria-label="One less">−</button>
@@ -327,6 +346,79 @@
         <button type="submit" id="saveTrade" class="btn primary pulse-btn">Save trade</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- ============================================================ Account form -->
+  <dialog id="accountModal" class="sheet">
+    <form id="accountForm" class="sheet-form" novalidate>
+      <header class="sheet-head">
+        <h3 id="accountTitle">Add account</h3>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </header>
+      <label>Start from a firm preset (optional)
+        <select id="presetSelect"><option value="">Custom, I'll fill it in</option></select>
+      </label>
+      <p id="presetNote" class="muted small hidden">Filled in from the firm's published rules (Dec 2026). Firms change rules often, so check against your dashboard.</p>
+      <div class="form-grid">
+        <label>Name <input name="name" maxlength="40" placeholder="Apex 50K #1" required /></label>
+        <label id="bulkWrap">How many accounts like this? <input name="count" type="number" min="1" max="20" step="1" value="1" inputmode="numeric" /></label>
+        <label>Firm <input name="firm" maxlength="40" placeholder="Apex, Topstep, MFFU…" list="firmList" /></label>
+        <label>Type
+          <select name="kind"><option value="eval">Evaluation</option><option value="funded">Funded</option><option value="personal">Personal</option></select>
+        </label>
+        <label>Starting balance ($) <input name="size" type="number" min="1" step="any" inputmode="decimal" required /></label>
+        <label>Max drawdown ($) <input name="max_dd" type="number" min="0" step="any" inputmode="decimal" placeholder="2500" /></label>
+        <label>Drawdown type
+          <select name="dd_type">
+            <option value="eod">Trailing, end of day</option>
+            <option value="intraday">Trailing, intraday</option>
+            <option value="static">Static</option>
+          </select>
+        </label>
+        <label>Daily loss limit ($) <input name="daily_loss" type="number" min="0" step="any" inputmode="decimal" placeholder="Leave empty if none" /></label>
+        <label>Profit target ($) <input name="profit_target" type="number" min="0" step="any" inputmode="decimal" placeholder="Evals only" /></label>
+        <label>Platform account ID <input name="platform_account" maxlength="60" placeholder="e.g. APEX-12345-01" /></label>
+        <label>Stops trailing at start + ($) <input name="lock_buffer" type="number" min="0" step="any" inputmode="decimal" placeholder="0" /></label>
+      </div>
+      <datalist id="firmList"><option value="Apex"></option><option value="Topstep"></option><option value="MyFundedFutures"></option><option value="Take Profit Trader"></option><option value="Tradeify"></option><option value="Lucid Trading"></option><option value="Alpha Futures"></option></datalist>
+      <label class="switch"><input type="checkbox" name="dd_locks" checked /> <span>Trailing drawdown stops at the starting balance</span></label>
+      <label class="switch"><input type="checkbox" name="active" checked /> <span>Active (show on Home)</span></label>
+      <p class="muted small">The platform account ID lets imports go to the right account automatically. Trailing intraday is estimated from closed trades, so open profit isn't counted.</p>
+      <p id="accountError" class="error" role="alert"></p>
+      <div class="sheet-actions">
+        <button type="button" id="deleteAccount" class="btn danger hold hidden" data-hold="1200"><span class="hold-fill"></span><span class="hold-label">Hold to delete</span></button>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" class="btn primary">Save account</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============================================================ Import -->
+  <dialog id="importModal" class="sheet">
+    <div class="sheet-form">
+      <header class="sheet-head">
+        <div>
+          <h3>Import trades</h3>
+          <p class="muted small">Tradovate, NinjaTrader, Rithmic (R|Trader Pro), TopstepX, or this journal's CSV.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </header>
+      <label class="drop" id="importDrop">
+        <input type="file" id="importFile" accept=".csv,text/csv,.txt" hidden />
+        <span><b>Choose a CSV export</b><br /><small class="muted">or drop it here</small></span>
+      </label>
+      <details class="howto">
+        <summary>Where do I find the export?</summary>
+        <ul>
+          <li><b>Tradovate</b>: Account Reports, then Performance (or Orders), then Download Report / Export CSV.</li>
+          <li><b>NinjaTrader 8</b>: Control Center, then New, then Trade Performance. Pick your account and dates, Generate, open the Trades tab, right-click and Export.</li>
+          <li><b>Rithmic R|Trader Pro</b>: Recent Orders / Order History, pick the dates, then Export to CSV.</li>
+          <li><b>TopstepX</b>: Trades, then Export.</li>
+          <li><b>Lucid, Tradeify, MyFundedFutures</b>: export from the platform the account runs on (Tradovate, Rithmic or NinjaTrader), using the steps above.</li>
+        </ul>
+      </details>
+      <div id="importResult"></div>
+    </div>
   </dialog>
 
   <!-- ============================================================ Trade detail -->

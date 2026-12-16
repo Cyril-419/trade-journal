@@ -18,11 +18,17 @@
   };
   const ALIASES = { GOLD: "GC", "MICRO GOLD": "MGC", MICROGOLD: "MGC", MGOLD: "MGC" };
 
+  // Accepts platform spellings: "NQZ6", "MNQH26", "/ESH6", "ES 03-26", "NQ MAR26", "CON.F.US.MNQ.H26".
   function canonicalSymbol(s) {
-    const up = String(s || "").trim().toUpperCase();
-    // Strip contract month codes like "NQZ6", "ESH27", "GCG2026" back to the root.
-    const root = up.match(/^(MNQ|NQ|MES|ES|MGC|GC)[FGHJKMNQUVXZ]\d{1,4}$/);
-    return ALIASES[up] || (root ? root[1] : up);
+    let up = String(s || "").trim().toUpperCase();
+    if (ALIASES[up]) return ALIASES[up];
+    up = up.replace(/^\//, "");
+    const roots = "MNQ|NQ|MES|ES|MGC|GC";
+    const m =
+      up.match(new RegExp(`^(${roots})(?:[FGHJKMNQUVXZ]\\d{1,4})?$`)) ||
+      up.match(new RegExp(`^(${roots})\\s+(?:\\d{2}-\\d{2}|[A-Z]{3}\\d{2,4})$`)) ||
+      up.match(new RegExp(`(?:^|\\.)(${roots})\\.[FGHJKMNQUVXZ]\\d{1,4}$`));
+    return m ? m[1] : up;
   }
 
   // Unknown symbols fall back to 1, so a plain price-difference journal still works.
@@ -212,8 +218,70 @@
     };
   }
 
+  // ---- Copy trading ---------------------------------------------------------
+  // The same trade taken on several accounts (by hand or a trade copier) shares a copy_group.
+  // For win rate and trade counts it should count once; dollars still add up across accounts.
+  // Copies merge only while they match (same instrument, side, date, prices).
+  function collapseCopies(trades) {
+    const out = [], groups = new Map();
+    for (const t of trades) {
+      if (!t.copy_group) { out.push(t); continue; }
+      const key = [t.copy_group, t.user_id, t.symbol, t.side, t.date, t.entry, t.exit].join("|");
+      const g = groups.get(key);
+      if (!g) { const m = { ...t, copies: 1, accounts: [t.account_id] }; groups.set(key, m); out.push(m); continue; }
+      g.qty += Number(t.qty); g.fees = round2(Number(g.fees) + Number(t.fees || 0));
+      g.copies += 1; g.accounts.push(t.account_id);
+      if (g.stop !== t.stop) g.stop = null; // risk per copy may differ; R needs one stop
+    }
+    return out;
+  }
+
+  // ---- Prop accounts --------------------------------------------------------
+  // account: { size, daily_loss, max_dd, dd_type: "eod" | "intraday" | "static", dd_locks, profit_target }
+  // Returns where the account stands against its rules, from closed trades only.
+  function accountStatus(account, trades, today) {
+    const size = Number(account.size) || 0;
+    const mine = sortByDate(trades.filter((t) => t.account_id === account.id));
+    let balance = size, intradayPeak = size;
+    const eod = new Map(); // date -> balance at end of that day
+    for (const t of mine) {
+      balance = round2(balance + tradePnl(t));
+      intradayPeak = Math.max(intradayPeak, balance);
+      eod.set(t.date, balance);
+    }
+    // Trailing end-of-day only moves up when a day closes, so today's open gains don't count yet.
+    let eodPeak = size;
+    for (const [d, b] of eod) if (d < today) eodPeak = Math.max(eodPeak, b);
+
+    const dd = Number(account.max_dd) > 0 ? Number(account.max_dd) : null;
+    let floor = null;
+    if (dd !== null) {
+      const type = account.dd_type || "eod";
+      const peak = type === "static" ? size : type === "intraday" ? intradayPeak : eodPeak;
+      floor = round2(peak - dd);
+      // Most firms stop trailing once the floor reaches the starting balance (+ a small buffer, often $100).
+      if (type !== "static" && account.dd_locks !== false) floor = Math.min(floor, size + (Number(account.lock_buffer) || 0));
+    }
+    const todayPnl = round2(mine.filter((t) => t.date === today).reduce((a, t) => a + tradePnl(t), 0));
+    const daily = Number(account.daily_loss) > 0 ? Number(account.daily_loss) : null;
+    const net = round2(balance - size);
+    const target = Number(account.profit_target) > 0 ? Number(account.profit_target) : null;
+
+    const ddRoom = floor === null ? null : round2(balance - floor);
+    const dailyRoom = daily === null ? null : round2(daily + todayPnl);
+    const breached = (ddRoom !== null && ddRoom <= 0) || (dailyRoom !== null && dailyRoom <= 0);
+    const tight = (ddRoom !== null && ddRoom < dd * 0.25) || (dailyRoom !== null && dailyRoom < daily * 0.25);
+    return {
+      balance, net, todayPnl, trades: mine.length,
+      floor, ddRoom, ddUsedPct: dd ? Math.max(0, Math.min(100, round2(((dd - ddRoom) / dd) * 100))) : null,
+      dailyRoom, dailyUsedPct: daily ? Math.max(0, Math.min(100, round2((-Math.min(0, todayPnl) / daily) * 100))) : null,
+      target, targetPct: target ? Math.max(0, Math.min(100, round2((net / target) * 100))) : null,
+      level: breached ? "breached" : tight ? "tight" : "ok",
+    };
+  }
+
   // ---- CSV -----------------------------------------------------------------
-  const CSV_FIELDS = ["date", "symbol", "side", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"];
+  const CSV_FIELDS = ["date", "entry_time", "exit_time", "symbol", "side", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"];
 
   function csvEscape(value) {
     let s = String(value ?? "");
@@ -290,6 +358,11 @@
       setup: String(rec.setup || "").trim().slice(0, 40),
       notes: String(rec.notes || "").trim().slice(0, 2000),
       screenshot: rec.screenshot || null,
+      account_id: rec.account_id || null,
+      entry_time: /^\d{2}:\d{2}/.test(rec.entry_time || "") ? String(rec.entry_time).slice(0, 5) : null,
+      exit_time: /^\d{2}:\d{2}/.test(rec.exit_time || "") ? String(rec.exit_time).slice(0, 5) : null,
+      import_key: rec.import_key || null,
+      copy_group: rec.copy_group || null,
       created_at: rec.created_at || null,
     };
   }
@@ -318,7 +391,7 @@
     INSTRUMENTS, canonicalSymbol, pointValue, tickSize,
     tradePnl, tradePoints, tradeTicks, plannedRisk, plannedReward, rMultiple, levelWarnings, outcome,
     summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, dailyPnl,
-    periodRange, tradesInRange, periodStats,
+    periodRange, tradesInRange, periodStats, accountStatus, collapseCopies,
     toCsv, fromCsv, parseCsvRows, normalizeTrade, validateTrade, sortByDate, newId, round2,
   };
 

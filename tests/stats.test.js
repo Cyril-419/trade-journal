@@ -121,3 +121,61 @@ test("CSV import reports bad rows and accepts a contracts column", () => {
   assert.equal(errors.length, 2);
   assert.match(errors[0], /^Row 3/);
 });
+
+test("prop account: trailing end-of-day drawdown, daily loss, target", () => {
+  const acct = { id: "a1", size: 50000, max_dd: 2000, dd_type: "eod", dd_locks: true, daily_loss: 1000, profit_target: 3000 };
+  const tr = (date, exit) => t({ date, account_id: "a1", symbol: "ES", entry: 6000, exit });
+  const trades = [tr("2026-12-14", 6020), tr("2026-12-15", 6010), tr("2026-12-16", 5990), t({ date: "2026-12-16", exit: 5000 })];
+  // +1000, +500, today -500. EOD peak (before today) = 51,500 -> floor 49,500 -> capped at 50,000.
+  const s = S.accountStatus(acct, trades, "2026-12-16");
+  assert.equal(s.balance, 51000);
+  assert.equal(s.floor, 49500);
+  assert.equal(s.ddRoom, 1500);
+  assert.equal(s.todayPnl, -500);
+  assert.equal(s.dailyRoom, 500);
+  assert.equal(s.dailyUsedPct, 50);
+  assert.equal(s.targetPct, 33.33);
+  assert.equal(s.trades, 3);
+  assert.equal(s.level, "ok");
+
+  // Trailing locks at the starting balance once the peak is high enough.
+  const big = [tr("2026-12-10", 6100)]; // +5000
+  assert.equal(S.accountStatus(acct, big, "2026-12-16").floor, 50000);
+  assert.equal(S.accountStatus({ ...acct, dd_locks: false }, big, "2026-12-16").floor, 53000);
+  assert.equal(S.accountStatus({ ...acct, lock_buffer: 100 }, big, "2026-12-16").floor, 50100);
+  // Static never moves; intraday uses the best closed balance including today.
+  assert.equal(S.accountStatus({ ...acct, dd_type: "static" }, big, "2026-12-16").floor, 48000);
+  assert.equal(S.accountStatus({ ...acct, dd_type: "intraday", dd_locks: false }, [tr("2026-12-16", 6030), tr("2026-12-16", 5990)], "2026-12-16").floor, 49500);
+
+  const blown = S.accountStatus(acct, [tr("2026-12-16", 5975)], "2026-12-16");
+  assert.equal(blown.dailyRoom, -250);
+  assert.equal(blown.level, "breached");
+});
+
+test("copies count once for stats but dollars add up", () => {
+  const base = { date: "2026-12-16", symbol: "MNQ", side: "long", qty: 2, entry: 21000, exit: 21010, fees: 1, stop: 20990, copy_group: "g1", user_id: "u" };
+  const trades = [t({ ...base, account_id: "a" }), t({ ...base, account_id: "b" }), t({ ...base, account_id: "c" }), t({ exit: 5999 })];
+  const c = S.collapseCopies(trades);
+  assert.equal(c.length, 2);
+  assert.equal(c[0].copies, 3);
+  assert.equal(c[0].qty, 6);
+  assert.equal(S.tradePnl(c[0]), S.round2(3 * S.tradePnl(trades[0])));
+  assert.equal(S.summary(c).netPnl, S.summary(trades).netPnl);
+  assert.equal(S.summary(c).totalTrades, 2);
+  assert.equal(S.rMultiple(c[0]), S.rMultiple(trades[0]));
+  // An edited copy that no longer matches stays separate.
+  assert.equal(S.collapseCopies([t({ ...base }), t({ ...base, exit: 21012 })]).length, 2);
+});
+
+test("firm presets are complete and sane", () => {
+  const P = require("../presets.js");
+  assert.deepEqual(P.firms(), ["Lucid Trading", "Tradeify", "MyFundedFutures"]);
+  for (const p of P.PRESETS) {
+    assert.ok(p.size > 0 && p.max_dd > 0 && p.max_dd < p.size, p.id);
+    assert.ok(["eval", "funded"].includes(p.kind), p.id);
+    if (p.kind === "eval" && p.profit_target) assert.ok(p.profit_target > p.max_dd, p.id);
+  }
+  assert.equal(new Set(P.PRESETS.map((p) => p.id)).size, P.PRESETS.length);
+  const t = P.byId("tradeify|growtheval|50000");
+  assert.deepEqual([t.profit_target, t.max_dd, t.daily_loss, t.dd_locks], [3000, 2000, 1250, false]);
+});
