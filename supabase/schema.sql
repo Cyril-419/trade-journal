@@ -219,6 +219,11 @@ revoke all on public.trades from anon;
 revoke all on public.accounts from anon;
 revoke all on public.payouts from anon;
 
+-- Signed-in users need table access for the rules above to apply. Newer Supabase
+-- projects don't grant it automatically, so grant it here (the policies still decide
+-- which rows each person can see or change).
+grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts to authenticated;
+
 -- The trigger functions are only meant to run as triggers, never be called through the API.
 revoke execute on function public.check_trade_account() from public, anon, authenticated;
 revoke execute on function public.check_payout_account() from public, anon, authenticated;

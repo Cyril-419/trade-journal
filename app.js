@@ -1196,9 +1196,12 @@ async function enterApp() {
     const page = location.hash.slice(1);
     showPage(document.getElementById(`${page}-page`) ? page : "home");
   } catch (e) {
-    document.body.classList.remove("loading");
-    toast("Couldn't load the journal: " + e.message, "bad");
+    // Don't leave a half-loaded app on screen: without a profile, nothing in it works.
     console.error(e);
+    document.body.classList.remove("loading");
+    state.profile = null;
+    $("#configError").textContent = "Couldn't load the journal: " + e.message + ". Refresh to try again; if it keeps happening, the database setup (supabase/schema.sql) needs to be run again.";
+    showIntro("#configError");
   }
 }
 
