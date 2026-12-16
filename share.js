@@ -131,21 +131,21 @@
 
   const MONO = 'ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace';
 
-  // The WDT mark (same shapes as #i-wdt in index.html), drawn into a size x size box.
-  function drawMark(ctx, x, y, size) {
-    const W = () => { ctx.beginPath(); ctx.moveTo(12.5, 24.5); ctx.lineTo(16.4, 39.5); ctx.lineTo(20.5, 29.5); ctx.lineTo(24.6, 39.5); ctx.lineTo(28.5, 24.5); };
-    const D = () => { ctx.beginPath(); ctx.moveTo(32, 24.5); ctx.lineTo(32, 39.5); ctx.lineTo(34.5, 39.5); ctx.arc(34.5, 32, 7.5, Math.PI / 2, -Math.PI / 2, true); ctx.closePath(); };
-    const T = () => { ctx.beginPath(); ctx.moveTo(44.5, 24.5); ctx.lineTo(53.5, 24.5); ctx.moveTo(49, 24.5); ctx.lineTo(49, 39.5); };
-    ctx.save(); ctx.translate(x, y); ctx.scale(size / 64, size / 64);
-    ctx.lineJoin = "miter"; ctx.miterLimit = 3;
-    ctx.beginPath(); ctx.arc(32, 32, 29.5, 0, Math.PI * 2); ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(11.5, 11.5); ctx.lineTo(52.5, 52.5); ctx.strokeStyle = "#e5484d"; ctx.lineWidth = 3.4; ctx.stroke();
-    ctx.lineCap = "square";
-    ctx.strokeStyle = ctx.fillStyle = "#1a1815"; ctx.lineWidth = 7;
-    W(); ctx.stroke(); D(); ctx.stroke(); ctx.fill(); T(); ctx.stroke();
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.8;
-    W(); ctx.stroke(); D(); ctx.stroke(); T(); ctx.stroke();
-    ctx.restore();
+  // The WDT monogram (same shapes as #i-wdt in index.html), drawn w wide (height ~ w/2).
+  function drawMark(ctx, x, y, w) {
+    const k = w / 96, c = document.createElement("canvas");
+    c.width = Math.ceil(w); c.height = Math.ceil(46 * k);
+    const g = c.getContext("2d");
+    g.scale(k, k); g.translate(-2, -27);
+    const gr = g.createLinearGradient(0, 27, 100, 73);
+    gr.addColorStop(0, "#9c7430"); gr.addColorStop(0.42, "#f3dfa6"); gr.addColorStop(0.62, "#c9a24e"); gr.addColorStop(1, "#8a6420");
+    g.strokeStyle = gr; g.lineWidth = 8.5; g.lineJoin = "miter"; g.miterLimit = 1.5;
+    g.beginPath(); g.moveTo(6, 34); g.lineTo(13, 66); g.lineTo(20, 44); g.lineTo(27, 66); g.lineTo(34, 34); g.stroke();
+    g.beginPath(); g.moveTo(42, 34); g.lineTo(42, 66); g.lineTo(48, 66); g.ellipse(48, 50, 15, 16, 0, Math.PI / 2, -Math.PI / 2, true); g.closePath(); g.stroke();
+    g.beginPath(); g.moveTo(70, 37); g.lineTo(95, 37); g.moveTo(82.5, 37); g.lineTo(82.5, 66); g.stroke();
+    g.globalCompositeOperation = "destination-out"; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(4, 22); g.lineTo(96, 78); g.stroke();
+    ctx.drawImage(c, x, y);
   }
 
   function drawCard(m) {
@@ -240,7 +240,7 @@
     ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(L, top + 100, R - L, 2);
     let cx = L; const cy = top + 150;
     ctx.font = `600 26px ${FAM}`;
-    const brandW = ctx.measureText("WDT Trade Journal").width + 80;
+    const brandW = ctx.measureText("WDT Trade Journal").width + 90;
     ctx.font = `600 28px ${FAM}`;
     const chipList = [...(m.paid ? [m.paid] : []), ...(m.symbols.length ? m.symbols : m.paid ? [] : ["No trades yet"])];
     chipList.forEach((s, i) => {
@@ -258,7 +258,7 @@
     ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.font = `600 26px ${FAM}`;
     const bw = ctx.measureText("WDT Trade Journal").width;
     ctx.fillText("WDT Trade Journal", R, cy + 37);
-    drawMark(ctx, R - bw - 52, cy + 8, 40);
+    drawMark(ctx, R - bw - 64, cy + 15, 52);
     return c;
   }
 

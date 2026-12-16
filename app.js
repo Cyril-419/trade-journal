@@ -1256,14 +1256,12 @@ function showIntro(which) {
   $("#intro").classList.remove("hidden");
   ["#loginForm", "#soloStart", "#notMember", "#configError"].forEach((s) => $(s).classList.add("hidden"));
   if (which) $(which).classList.remove("hidden");
-  const ex = $("#explode");
-  ex.classList.remove("exploded");
-  $("#explodeToggle").textContent = "Collapse view";
-  setTimeout(() => ex.classList.add("exploded"), FX.reduced() ? 0 : 450);
+  window.Logo3D?.start();
   document.body.classList.remove("booting");
 }
 
 async function enterApp() {
+  window.Logo3D?.stop();
   $("#intro").classList.add("hidden");
   $("#app").classList.remove("hidden");
   document.body.classList.remove("booting");
@@ -1303,13 +1301,8 @@ function wire() {
     else openForm(null);
   }));
   FX.tilt($("#shareCard"));
-  FX.tilt($("#explode"), 14);
 
   // Landing
-  $("#explodeToggle").addEventListener("click", () => {
-    const on = $("#explode").classList.toggle("exploded");
-    $("#explodeToggle").textContent = on ? "Collapse view" : "Explode view";
-  });
   $("#startBtn").addEventListener("click", () => enterApp());
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();

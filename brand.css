@@ -118,3 +118,33 @@ input[type="number"], .payout-amount input, .chip-s b, .paid-text, #monthSummary
   [data-theme="light"] dialog.sheet::backdrop { background: rgba(40, 30, 15, 0.35); }
   .l-setup, .l-levels, .l-notes, .l-chart { background-color: transparent; }
 }
+
+/* ---------------------------------------------------------------- monogram "the cut" */
+.mark { width: 40px; height: 20px; color: var(--accent); }
+.brand .mark { --mk: url(#gold-s); }
+.sc-brand .mark { width: 30px; height: 15px; --mk: url(#gold-s); }
+
+/* ---------------------------------------------------------------- start screen: gold 3D logo */
+.intro { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 0.5rem; max-width: 900px; align-content: center; }
+.intro-copy { display: flex; flex-direction: column; align-items: center; }
+.intro .lede { margin-left: auto; margin-right: auto; }
+.intro-brand { justify-content: center; font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-bottom: 0.9rem; }
+.intro-brand b { font-weight: 700; }
+.intro .login { text-align: left; }
+.logo3d-wrap { order: -1; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+.logo3d { width: min(440px, 82vw); aspect-ratio: 96 / 46; perspective: 1100px; cursor: grab; touch-action: pan-y; outline: none; position: relative; }
+.logo3d.grab { cursor: grabbing; }
+.logo3d::after { /* soft floor shadow */
+  content: ""; position: absolute; left: 18%; right: 18%; bottom: -16%; height: 14%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent); pointer-events: none;
+}
+[data-theme="light"] .logo3d::after { background: radial-gradient(closest-side, rgba(60, 40, 10, 0.28), transparent); }
+.logo3d-obj { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.l3d { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateZ(calc(var(--z) * 1.1px - 8px)); --mk: color-mix(in srgb, #6b4a14 calc(100% - var(--z) * 5%), #b8913f); }
+.l3d.front { transform: translateZ(8.4px); --mk: url(#gold-3d); filter: drop-shadow(0 0 0.5px rgba(255, 240, 200, 0.5)); }
+.logo3d.back .l3d.front { --mk: #8a6420; }
+.logo3d-hint { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.68rem !important; opacity: 0.6; margin: 1.6rem 0 0.4rem; }
+@media (max-width: 860px) {
+  .logo3d-wrap { order: -1; }
+  .intro { padding-top: 1.5rem; }
+}
