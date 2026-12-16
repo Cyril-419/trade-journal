@@ -90,6 +90,7 @@ create table if not exists public.accounts (
   max_dd numeric check (max_dd > 0),
   dd_type text not null default 'eod' check (dd_type in ('eod', 'intraday', 'static')),
   dd_locks boolean not null default true,
+  lock_buffer numeric not null default 0 check (lock_buffer >= 0),
   profit_target numeric check (profit_target > 0),
   platform_account text not null default '' check (char_length(platform_account) <= 60),
   active boolean not null default true,
@@ -109,6 +110,7 @@ create policy "update own accounts" on public.accounts
 create policy "delete own accounts" on public.accounts
   for delete to authenticated using (user_id = auth.uid() and public.is_member());
 
+alter table public.accounts add column if not exists lock_buffer numeric not null default 0 check (lock_buffer >= 0);
 alter table public.trades add column if not exists account_id uuid references public.accounts (id) on delete set null;
 alter table public.trades add column if not exists entry_time text check (entry_time ~ '^\d{2}:\d{2}$');
 alter table public.trades add column if not exists exit_time text check (exit_time ~ '^\d{2}:\d{2}$');

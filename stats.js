@@ -241,7 +241,8 @@
       const type = account.dd_type || "eod";
       const peak = type === "static" ? size : type === "intraday" ? intradayPeak : eodPeak;
       floor = round2(peak - dd);
-      if (type !== "static" && account.dd_locks !== false) floor = Math.min(floor, size); // stops trailing at the starting balance
+      // Most firms stop trailing once the floor reaches the starting balance (+ a small buffer, often $100).
+      if (type !== "static" && account.dd_locks !== false) floor = Math.min(floor, size + (Number(account.lock_buffer) || 0));
     }
     const todayPnl = round2(mine.filter((t) => t.date === today).reduce((a, t) => a + tradePnl(t), 0));
     const daily = Number(account.daily_loss) > 0 ? Number(account.daily_loss) : null;

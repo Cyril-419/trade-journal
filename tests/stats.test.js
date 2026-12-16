@@ -142,6 +142,7 @@ test("prop account: trailing end-of-day drawdown, daily loss, target", () => {
   const big = [tr("2026-12-10", 6100)]; // +5000
   assert.equal(S.accountStatus(acct, big, "2026-12-16").floor, 50000);
   assert.equal(S.accountStatus({ ...acct, dd_locks: false }, big, "2026-12-16").floor, 53000);
+  assert.equal(S.accountStatus({ ...acct, lock_buffer: 100 }, big, "2026-12-16").floor, 50100);
   // Static never moves; intraday uses the best closed balance including today.
   assert.equal(S.accountStatus({ ...acct, dd_type: "static" }, big, "2026-12-16").floor, 48000);
   assert.equal(S.accountStatus({ ...acct, dd_type: "intraday", dd_locks: false }, [tr("2026-12-16", 6030), tr("2026-12-16", 5990)], "2026-12-16").floor, 49500);
@@ -149,4 +150,17 @@ test("prop account: trailing end-of-day drawdown, daily loss, target", () => {
   const blown = S.accountStatus(acct, [tr("2026-12-16", 5975)], "2026-12-16");
   assert.equal(blown.dailyRoom, -250);
   assert.equal(blown.level, "breached");
+});
+
+test("firm presets are complete and sane", () => {
+  const P = require("../presets.js");
+  assert.deepEqual(P.firms(), ["Lucid Trading", "Tradeify", "MyFundedFutures"]);
+  for (const p of P.PRESETS) {
+    assert.ok(p.size > 0 && p.max_dd > 0 && p.max_dd < p.size, p.id);
+    assert.ok(["eval", "funded"].includes(p.kind), p.id);
+    if (p.kind === "eval" && p.profit_target) assert.ok(p.profit_target > p.max_dd, p.id);
+  }
+  assert.equal(new Set(P.PRESETS.map((p) => p.id)).size, P.PRESETS.length);
+  const t = P.byId("tradeify|growtheval|50000");
+  assert.deepEqual([t.profit_target, t.max_dd, t.daily_loss, t.dd_locks], [3000, 2000, 1250, false]);
 });

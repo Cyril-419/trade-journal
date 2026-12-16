@@ -102,7 +102,7 @@
     const urlCache = new Map();
     const fail = (error) => { if (error) throw new Error(error.message || String(error)); };
     const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,created_at";
-    const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,profit_target,platform_account,active,created_at";
+    const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,created_at";
     const toRow = (t) => ({
       date: t.date, symbol: t.symbol, side: t.side, qty: t.qty, entry: t.entry, exit: t.exit,
       stop: t.stop, target: t.target, fees: t.fees, setup: t.setup, notes: t.notes, screenshot: t.screenshot,
@@ -110,7 +110,7 @@
     });
     const toAccountRow = (a) => ({
       name: a.name, firm: a.firm, kind: a.kind, size: a.size, daily_loss: a.daily_loss, max_dd: a.max_dd, dd_type: a.dd_type,
-      dd_locks: a.dd_locks, profit_target: a.profit_target, platform_account: a.platform_account, active: a.active,
+      dd_locks: a.dd_locks, lock_buffer: a.lock_buffer || 0, profit_target: a.profit_target, platform_account: a.platform_account, active: a.active,
     });
 
     return {

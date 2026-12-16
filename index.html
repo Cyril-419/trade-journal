@@ -8,17 +8,18 @@
   <meta name="theme-color" content="#0b0d14" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261216f" />
-  <script src="boot.js?v=20261216f"></script>
-  <script src="config.js?v=20261216f" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216g" />
+  <script src="boot.js?v=20261216g"></script>
+  <script src="config.js?v=20261216g" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261216f" defer></script>
-  <script src="store.js?v=20261216f" defer></script>
-  <script src="fx.js?v=20261216f" defer></script>
-  <script src="import.js?v=20261216f" defer></script>
-  <script src="share.js?v=20261216f" defer></script>
-  <script src="app.js?v=20261216f" defer></script>
+  <script src="stats.js?v=20261216g" defer></script>
+  <script src="store.js?v=20261216g" defer></script>
+  <script src="fx.js?v=20261216g" defer></script>
+  <script src="import.js?v=20261216g" defer></script>
+  <script src="presets.js?v=20261216g" defer></script>
+  <script src="share.js?v=20261216g" defer></script>
+  <script src="app.js?v=20261216g" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -347,6 +348,10 @@
         <h3 id="accountTitle">Add account</h3>
         <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
       </header>
+      <label>Start from a firm preset (optional)
+        <select id="presetSelect"><option value="">Custom, I'll fill it in</option></select>
+      </label>
+      <p id="presetNote" class="muted small hidden">Filled in from the firm's published rules (Dec 2026). Firms change rules often, so check against your dashboard.</p>
       <div class="form-grid">
         <label>Name <input name="name" maxlength="40" placeholder="Apex 50K #1" required /></label>
         <label>Firm <input name="firm" maxlength="40" placeholder="Apex, Topstep, MFFU…" list="firmList" /></label>
@@ -365,8 +370,9 @@
         <label>Daily loss limit ($) <input name="daily_loss" type="number" min="0" step="any" inputmode="decimal" placeholder="Leave empty if none" /></label>
         <label>Profit target ($) <input name="profit_target" type="number" min="0" step="any" inputmode="decimal" placeholder="Evals only" /></label>
         <label>Platform account ID <input name="platform_account" maxlength="60" placeholder="e.g. APEX-12345-01" /></label>
+        <label>Stops trailing at start + ($) <input name="lock_buffer" type="number" min="0" step="any" inputmode="decimal" placeholder="0" /></label>
       </div>
-      <datalist id="firmList"><option value="Apex"></option><option value="Topstep"></option><option value="MyFundedFutures"></option><option value="Take Profit Trader"></option><option value="Tradeify"></option><option value="Lucid"></option><option value="Alpha Futures"></option></datalist>
+      <datalist id="firmList"><option value="Apex"></option><option value="Topstep"></option><option value="MyFundedFutures"></option><option value="Take Profit Trader"></option><option value="Tradeify"></option><option value="Lucid Trading"></option><option value="Alpha Futures"></option></datalist>
       <label class="switch"><input type="checkbox" name="dd_locks" checked /> <span>Trailing drawdown stops at the starting balance</span></label>
       <label class="switch"><input type="checkbox" name="active" checked /> <span>Active (show on Home)</span></label>
       <p class="muted small">The platform account ID lets imports go to the right account automatically. Trailing intraday is estimated from closed trades, so open profit isn't counted.</p>
@@ -400,6 +406,7 @@
           <li><b>NinjaTrader 8</b>: Control Center, then New, then Trade Performance. Pick your account and dates, Generate, open the Trades tab, right-click and Export.</li>
           <li><b>Rithmic R|Trader Pro</b>: Recent Orders / Order History, pick the dates, then Export to CSV.</li>
           <li><b>TopstepX</b>: Trades, then Export.</li>
+          <li><b>Lucid, Tradeify, MyFundedFutures</b>: export from the platform the account runs on (Tradovate, Rithmic or NinjaTrader), using the steps above.</li>
         </ul>
       </details>
       <div id="importResult"></div>

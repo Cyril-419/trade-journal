@@ -741,7 +741,9 @@ function openAccountForm(acct, origin) {
   f.dataset.id = acct?.id || "";
   $("#accountTitle").textContent = acct ? "Edit account" : "Add account";
   const v = acct || { kind: "eval", dd_type: "eod", dd_locks: true, active: true };
-  for (const k of ["name", "firm", "kind", "size", "daily_loss", "max_dd", "dd_type", "profit_target", "platform_account"]) f.elements[k].value = v[k] ?? "";
+  for (const k of ["name", "firm", "kind", "size", "daily_loss", "max_dd", "dd_type", "profit_target", "platform_account", "lock_buffer"]) f.elements[k].value = v[k] ?? "";
+  $("#presetSelect").value = "";
+  $("#presetNote").classList.add("hidden");
   f.elements.dd_locks.checked = v.dd_locks !== false;
   f.elements.active.checked = v.active !== false;
   $("#deleteAccount").classList.toggle("hidden", !acct);
@@ -757,7 +759,7 @@ async function submitAccount(e) {
     id: f.dataset.id || undefined,
     name: f.elements.name.value.trim().slice(0, 40), firm: f.elements.firm.value.trim().slice(0, 40),
     kind: f.elements.kind.value, size: n("size"), daily_loss: n("daily_loss"), max_dd: n("max_dd"),
-    dd_type: f.elements.dd_type.value, dd_locks: f.elements.dd_locks.checked, profit_target: n("profit_target"),
+    dd_type: f.elements.dd_type.value, dd_locks: f.elements.dd_locks.checked, lock_buffer: n("lock_buffer") || 0, profit_target: n("profit_target"),
     platform_account: f.elements.platform_account.value.trim().slice(0, 60), active: f.elements.active.checked,
   };
   const problem = !a.name ? "Give the account a name." : !(a.size > 0) ? "Starting balance must be above 0."
@@ -1012,6 +1014,18 @@ function wire() {
   idrop.addEventListener("drop", (e) => { e.preventDefault(); idrop.classList.remove("over"); readImport(e.dataTransfer.files[0]); });
   $("#addAccountBtn").addEventListener("click", (e) => openAccountForm(null, e.currentTarget));
   $("#accountForm").addEventListener("submit", submitAccount);
+  // Firm presets, grouped by firm.
+  $("#presetSelect").append(...Presets.firms().map((firm) => el("optgroup", { label: firm },
+    ...Presets.PRESETS.filter((p) => p.firm === firm).map((p) => el("option", { value: p.id }, p.label)))));
+  $("#presetSelect").addEventListener("change", (e) => {
+    const p = Presets.byId(e.target.value);
+    $("#presetNote").classList.toggle("hidden", !p);
+    if (!p) return;
+    const f = $("#accountForm").elements;
+    for (const k of ["firm", "kind", "size", "max_dd", "dd_type", "daily_loss", "profit_target", "lock_buffer"]) f[k].value = p[k] ?? "";
+    f.dd_locks.checked = p.dd_locks;
+    if (!f.name.value.trim()) f.name.value = `${p.firm.split(" ")[0]} ${p.label}`.slice(0, 40);
+  });
   FX.hold($("#deleteAccount"), async () => {
     const a = accountById($("#accountForm").dataset.id);
     if (!a) return;
