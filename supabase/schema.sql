@@ -195,6 +195,30 @@ create policy "delete own screenshots" on storage.objects
   for delete to authenticated using (
     bucket_id = 'screenshots' and (storage.foldername(name))[1] = auth.uid()::text);
 
+-- 4a. Profile pictures --------------------------------------------------------
+-- Private bucket, files at <user id>/<file>. Members can view all, change only their own.
+-- (Safe to run on an existing journal: it only adds what's missing.)
+alter table public.profiles add column if not exists avatar text
+  check (avatar is null or (char_length(avatar) <= 120 and split_part(avatar, '/', 1) = id::text));
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', false, 524288, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "members view avatars" on storage.objects;
+drop policy if exists "upload own avatar" on storage.objects;
+drop policy if exists "delete own avatar" on storage.objects;
+create policy "members view avatars" on storage.objects
+  for select to authenticated using (bucket_id = 'avatars' and public.is_member());
+create policy "upload own avatar" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'avatars' and public.is_member()
+    and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "delete own avatar" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
 -- 4b. Privacy hardening ---------------------------------------------------------
 -- A trade can only point at a screenshot in its owner's own folder, so nobody can
 -- attach (and keep alive) someone else's image.

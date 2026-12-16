@@ -11,6 +11,8 @@ const state = {
   me: null,            // { id, email }
   profile: null,       // { id, display_name }
   names: new Map(),    // user id -> display name
+  avatarPaths: new Map(), // user id -> stored picture path
+  avatars: new Map(),  // user id -> picture URL ready to show
   trades: [],          // everyone's trades the database lets us see
   accounts: [],        // everyone's prop accounts
   payouts: [],         // everyone's payouts
@@ -52,6 +54,12 @@ const fmtR = (r) => (r === null || r === undefined ? "–" : (r > 0 ? "+" : "") 
 const fmtPrice = (p) => (p === null || p === undefined ? "–" : NF.price.format(Number(p)));
 const today = () => new Date().toLocaleDateString("en-CA");
 const nameOf = (id) => state.names.get(id) || "Trader";
+// A round avatar: the person's picture, or the first letter of their name.
+function avatarEl(id, extra = "") {
+  const url = state.avatars.get(id);
+  return el("span", { class: `avatar ${extra}`.trim() },
+    url ? el("img", { src: url, alt: "", decoding: "async", onerror: (e) => e.target.replaceWith(nameOf(id).slice(0, 1).toUpperCase()) }) : nameOf(id).slice(0, 1).toUpperCase());
+}
 const isMine = (t) => t.user_id === state.me.id;
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 const accountById = (id) => state.accounts.find((a) => a.id === id);
@@ -168,7 +176,7 @@ function handoff() {
 
 // ---------------------------------------------------------------- render: home
 function renderShareCard() {
-  const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts });
+  const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts, avatar: state.viewing === "all" ? null : state.avatars.get(state.viewing) });
   ShareCard.renderCard($("#shareCard"), m);
   return m;
 }
@@ -427,7 +435,7 @@ function renderCrew() {
   $("#crewGrid").replaceChildren(...rows.map(({ id, st }, i) => {
     const card = el("button", { class: `crew-card glass ${pnlClass(st.netPnl)}`, onclick: () => { setViewing(id); showPage("home"); } },
       el("span", { class: "rank" }, i + 1),
-      el("span", { class: "avatar" }, nameOf(id).slice(0, 1).toUpperCase()),
+      avatarEl(id),
       el("span", { class: "crew-name" }, nameOf(id), id === state.me.id ? el("small", {}, " (you)") : null),
       el("span", { class: `crew-pnl ${pnlClass(st.netPnl)}` }, state.settings.hideAmounts ? fmtR(S.round2(S.tradesInRange(S.collapseCopies(state.trades.filter((t) => t.user_id === id)), st.range).map(S.rMultiple).filter((r) => r !== null).reduce((a, b) => a + b, 0))) : signedMoney(st.netPnl)),
       el("span", { class: "crew-meta" }, `${st.totalTrades} trades · ${st.wins + st.losses ? Math.round(st.winRate) + "% wins" : "no results"}`),
@@ -533,6 +541,7 @@ function renderCalendar() {
 function renderSettings() {
   renderAccountList();
   $("#displayName").value = state.profile.display_name;
+  renderAvatarSetting();
   $("#startingBalance").value = state.settings.startingBalance;
   const zones = [...new Set([browserTz(), "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Toronto", "Europe/London", "Europe/Berlin", "Europe/Paris", "Africa/Lagos", "Asia/Dubai", "Asia/Singapore", "Australia/Sydney", ...(state.settings.timeZone ? [state.settings.timeZone] : [])])];
   $("#timeZone").replaceChildren(...zones.map((z) => el("option", { value: z }, z.replace(/_/g, " ") + (z === browserTz() ? " (this device)" : ""))));
@@ -541,7 +550,7 @@ function renderSettings() {
 
 function renderViewing() {
   $("#viewingName").textContent = state.viewing === "all" ? "Everyone" : viewingMe() && state.names.size > 1 ? `${nameOf(state.me.id)} (you)` : nameOf(state.viewing);
-  $("#viewingAvatar").textContent = state.viewing === "all" ? "★" : nameOf(state.viewing).slice(0, 1).toUpperCase();
+  $("#viewingAvatar").replaceWith(state.viewing === "all" ? el("span", { class: "avatar", id: "viewingAvatar" }, "★") : Object.assign(avatarEl(state.viewing), { id: "viewingAvatar" }));
   $("#viewingBtn").classList.toggle("single", state.names.size < 2);
 }
 
@@ -1175,10 +1184,59 @@ async function reload() {
   state.payouts = payouts;
   state.names = new Map(profiles.map((p) => [p.id, p.display_name]));
   state.names.set(state.me.id, state.profile.display_name);
+  state.avatarPaths = new Map(profiles.filter((p) => p.avatar).map((p) => [p.id, p.avatar]));
   state.trades = trades;
   if (state.viewing !== "all" && !state.names.has(state.viewing)) state.viewing = state.me.id;
   state.loadedAt = Date.now();
   renderAll();
+  loadAvatars(); // pictures fill in a moment later, so they never hold up the journal
+}
+
+async function loadAvatars() {
+  try {
+    const urls = await Store.avatarUrls([...state.avatarPaths.values()]);
+    const next = new Map([...state.avatarPaths].filter(([, p]) => urls[p]).map(([id, p]) => [id, urls[p]]));
+    const same = next.size === state.avatars.size && [...next].every(([id, u]) => state.avatars.get(id) === u);
+    state.avatars = next;
+    if (!same) renderAll();
+  } catch (e) { console.warn("Profile pictures not loaded:", e.message); }
+}
+
+// Square, 256 px, JPEG: a few KB, sharp on any screen at avatar size.
+async function squareImage(file) {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error("Use a PNG, JPG or WebP image.");
+  if (file.size > 20_000_000) throw new Error("That image is over 20 MB.");
+  const bmp = await createImageBitmap(file);
+  const side = Math.min(bmp.width, bmp.height), out = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = out;
+  c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
+  return await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+}
+
+function renderAvatarSetting() {
+  const has = state.avatars.has(state.me.id);
+  $("#avatarPreview").replaceWith(Object.assign(avatarEl(state.me.id, "avatar-lg"), { id: "avatarPreview" }));
+  $("#avatarRemove").classList.toggle("hidden", !has);
+  $("#avatarPickLabel").textContent = has ? "Change picture" : "Add a picture";
+}
+
+async function pickAvatar(file) {
+  if (!file) return;
+  const btn = $("#avatarPick");
+  try {
+    btn.classList.add("busy");
+    const blob = await squareImage(file);
+    const path = await Store.setAvatar(blob);
+    state.avatarPaths.set(state.me.id, path);
+    state.avatars.set(state.me.id, Store.mode === "solo" ? path : URL.createObjectURL(blob));
+    renderAll(); renderAvatarSetting();
+    FX.pulse(btn, "ok");
+    toast("Profile picture updated.", "ok");
+  } catch (err) {
+    FX.pulse(btn, "bad");
+    toast("Couldn't update your picture: " + err.message, "bad");
+  } finally { btn.classList.remove("busy"); }
 }
 
 // ---------------------------------------------------------------- landing / auth
@@ -1266,7 +1324,7 @@ function wire() {
     const ids = [state.me.id, ...[...state.names.keys()].filter((id) => id !== state.me.id).sort((a, b) => nameOf(a).localeCompare(nameOf(b)))];
     $("#viewingMenu").replaceChildren(
       ...ids.map((id) => el("button", { role: "menuitem", class: id === state.viewing ? "current" : "", onclick: () => { FX.closeMenu(); setViewing(id); } },
-        el("span", { class: "avatar" }, nameOf(id).slice(0, 1).toUpperCase()), id === state.me.id ? `${nameOf(id)} (you)` : nameOf(id))),
+        avatarEl(id), id === state.me.id ? `${nameOf(id)} (you)` : nameOf(id))),
       el("button", { role: "menuitem", class: state.viewing === "all" ? "current" : "", onclick: () => { FX.closeMenu(); setViewing("all"); } },
         el("span", { class: "avatar" }, "★"), "Everyone"));
     FX.menu($("#viewingMenu"), e.currentTarget);
@@ -1288,7 +1346,7 @@ function wire() {
   $("#hideAmounts").addEventListener("change", (e) => { state.settings.hideAmounts = e.target.checked; saveSettings(); renderShareCard(); });
   const doExport = async (share, btn) => {
     try {
-      const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts });
+      const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts, avatar: state.viewing === "all" ? null : state.avatars.get(state.viewing) });
       const res = await ShareCard.exportCard(m, { share });
       if (res !== "cancelled") { FX.pulse(btn, "ok"); toast(res === "shared" ? "Shared." : "Image saved."); }
     } catch (err) { FX.pulse(btn, "bad"); toast("Couldn't make the image: " + err.message, "bad"); }
@@ -1415,6 +1473,16 @@ function wire() {
     catch (err) { toast("Couldn't delete: " + err.message, "bad"); }
   });
   $("#themeToggle").addEventListener("click", toggleTheme);
+  $("#avatarInput").addEventListener("change", (e) => { pickAvatar(e.target.files[0]); e.target.value = ""; });
+  $("#avatarRemove").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    try {
+      await Store.removeAvatar();
+      state.avatarPaths.delete(state.me.id); state.avatars.delete(state.me.id);
+      renderAll(); renderAvatarSetting();
+      toast("Profile picture removed.");
+    } catch (err) { FX.pulse(btn, "bad"); toast("Couldn't remove it: " + err.message, "bad"); }
+  });
   $("#timeZone").addEventListener("change", (e) => { state.settings.timeZone = e.target.value === browserTz() ? "" : e.target.value; saveSettings(); renderAll(); toast("Time zone saved."); });
   $("#replayIntro").addEventListener("click", () => showIntro("#soloStart"));
 

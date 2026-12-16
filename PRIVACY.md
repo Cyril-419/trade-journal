@@ -13,6 +13,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 | Your email address | To sign you in and check you are on the invite list | The organizer (in the Supabase dashboard). Other members don't see it. |
 | Your password | To sign you in. It is stored hashed by Supabase; nobody, including the organizer, can read it. | Nobody |
 | Display name | Shown next to your trades and on the Crew board. It starts as the part of your email before the "@"; you can change it in Settings. | All members |
+| Profile picture (optional) | Shown on the Crew board, the people menu and your P&L card. It's cropped to a small square in your browser before upload, and replacing or removing it deletes the old file. | All members, through short-lived private links. The storage bucket is not public. |
 | Your trades: date, instrument, side, contracts, entry, exit, stop, target, fees, setup, notes | The point of the journal | All members can view them. Only you can add, edit or delete yours. |
 | Your prop and personal accounts: name, firm, type, size, drawdown and profit target rules, and the platform account ID from your imports | To track each account's balance and limits, and to match imported trades to the right account | All members can view them. Only you can change yours. |
 | Trade times and import IDs from platform exports (Tradovate, NinjaTrader, Rithmic, TopstepX) | So imported trades aren't added twice | All members |
@@ -49,7 +50,7 @@ Nothing is shared outside the group by the journal. If you save or share a P&L c
 - **Delete a trade:** deleting it also deletes its screenshot from storage.
 - **Delete all your trades:** Settings → "Hold to delete all my trades" removes every trade of yours and every screenshot in your storage folder.
 - **Export your data:** Settings → Export my CSV downloads your trades at any time.
-- **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts and payouts, and then delete your screenshot folder. See "To remove someone" in [SETUP.md](SETUP.md).
+- **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts and payouts, and then delete your screenshot and profile picture folders. See "To remove someone" in [SETUP.md](SETUP.md).
 - If you are removed from the invite list, you lose access straight away; your data stays until you ask for it to be deleted.
 
 ## Security
