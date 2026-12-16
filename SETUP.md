@@ -32,6 +32,7 @@ To add someone later, run just the `insert` lines again with their email. To rem
 ```sql
 delete from public.allowed_emails where email = 'their@email.com';
 ```
+That blocks them right away but keeps their trades. If they ask for their data to be deleted, also open **Authentication → Users**, find them, and **Delete user**: their trades and profile are removed with the account. Then open **Storage → screenshots** and delete the folder named with their user id, since storage files aren't removed automatically. The commented query at the end of section 4b in `schema.sql` lists any screenshots no trade points to.
 
 ## 3. Make sign-up invite only
 

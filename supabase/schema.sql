@@ -153,6 +153,36 @@ create policy "delete own screenshots" on storage.objects
   for delete to authenticated using (
     bucket_id = 'screenshots' and (storage.foldername(name))[1] = auth.uid()::text);
 
+-- 4b. Privacy hardening ---------------------------------------------------------
+-- A trade can only point at a screenshot in its owner's own folder, so nobody can
+-- attach (and keep alive) someone else's image.
+create or replace function public.check_trade_screenshot() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.screenshot is not null and split_part(new.screenshot, '/', 1) <> new.user_id::text then
+    raise exception 'Screenshot must be in your own folder';
+  end if;
+  return new;
+end $$;
+drop trigger if exists trades_screenshot_owner on public.trades;
+create trigger trades_screenshot_owner before insert or update on public.trades
+  for each row execute function public.check_trade_screenshot();
+
+-- Only signed-in members get any access. Strip the default grants from anonymous
+-- visitors so the tables can't be read or written without logging in, even if a
+-- policy is ever loosened by mistake.
+revoke all on public.allowed_emails from anon, authenticated;
+revoke all on public.profiles from anon;
+revoke all on public.trades from anon;
+revoke all on public.accounts from anon;
+
+-- Screenshots left behind with no trade pointing at them (for example after a
+-- removed member's trades were deleted). Run this to see them, then delete them in
+-- Storage > screenshots. SQL can't delete storage files itself.
+--   select o.name, o.created_at from storage.objects o
+--   where o.bucket_id = 'screenshots'
+--     and not exists (select 1 from public.trades t where t.screenshot = o.name);
+
 -- 5. YOUR CREW -----------------------------------------------------------------
 -- Replace these with real emails (lowercase), one line each, then Run again any time
 -- you add someone. To remove someone: delete from public.allowed_emails where email = '...';

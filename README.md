@@ -48,3 +48,8 @@ tests/          unit tests for the math and the importers
 ```bash
 node --test
 ```
+
+## Privacy and terms
+
+- **[PRIVACY.md](PRIVACY.md)**: what the journal stores, who can see it, which services it runs on, and how to get your data deleted.
+- **[TERMS.md](TERMS.md)**: the ground rules for the group, including that nothing here is financial advice.
