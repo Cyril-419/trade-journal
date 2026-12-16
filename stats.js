@@ -236,19 +236,99 @@
     return out;
   }
 
+  // ---- Sessions ---------------------------------------------------------------
+  // Futures sessions by New York clock time. The day rolls at 18:00 New York.
+  const SESSIONS = [
+    { id: "asia", name: "Asia", from: "18:00", to: "03:00" },
+    { id: "london", name: "London", from: "03:00", to: "09:30" },
+    { id: "nyam", name: "NY AM", from: "09:30", to: "12:00" },
+    { id: "nypm", name: "NY PM", from: "12:00", to: "18:00" },
+  ];
+  const SESSION_IDS = SESSIONS.map((x) => x.id);
+  const sessionName = (id) => SESSIONS.find((x) => x.id === id)?.name || "";
+
+  // Milliseconds a time zone is ahead of UTC at a moment.
+  function tzOffset(tz, ms) {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(new Date(ms)).reduce((o, p) => ((o[p.type] = p.value), o), {});
+    return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute, +parts.second) - Math.floor(ms / 1000) * 1000;
+  }
+
+  // Which session a clock time (in the trader's own time zone) falls in.
+  function sessionAt(date, time, tz) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "") || !/^\d{2}:\d{2}/.test(time || "")) return null;
+    let minutes;
+    try {
+      const wall = Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), +time.slice(0, 2), +time.slice(3, 5));
+      const zone = tz || "America/New_York";
+      const utc = wall - tzOffset(zone, wall - tzOffset(zone, wall));
+      const ny = new Date(utc + tzOffset("America/New_York", utc));
+      minutes = ny.getUTCHours() * 60 + ny.getUTCMinutes();
+    } catch { return null; } // unknown time zone
+    const m = (hhmm) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5);
+    for (const x of SESSIONS) {
+      const a = m(x.from), b = m(x.to);
+      if (a < b ? minutes >= a && minutes < b : minutes >= a || minutes < b) return x.id;
+    }
+    return null;
+  }
+
+  // The session saved on the trade, or worked out from its entry time.
+  const sessionOf = (t, tz) => t.session || sessionAt(t.date, t.entry_time, tz);
+
+  // ---- Payouts ----------------------------------------------------------------
+  function normalizePayout(rec) {
+    return {
+      id: rec.id || newId(),
+      user_id: rec.user_id || null,
+      account_id: rec.account_id || null,
+      date: String(rec.date || "").slice(0, 10),
+      amount: round2(Number(rec.amount)),
+      note: String(rec.note || "").trim().slice(0, 200),
+      created_at: rec.created_at || null,
+    };
+  }
+  function validatePayout(p) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.date) || isNaN(new Date(p.date).getTime())) return "date must be YYYY-MM-DD";
+    if (!(p.amount > 0)) return "amount must be more than 0";
+    if (p.amount > 10000000) return "amount looks too big";
+    return null;
+  }
+  const sumPayouts = (list) => round2(list.reduce((a, p) => a + Number(p.amount || 0), 0));
+  // { "2026-11-16": { amount: 2000, count: 1 }, ... }
+  function dailyPayouts(list) {
+    const days = {};
+    for (const p of list) {
+      const d = (days[p.date] ||= { amount: 0, count: 0 });
+      d.amount = round2(d.amount + Number(p.amount)); d.count += 1;
+    }
+    return days;
+  }
+
   // ---- Prop accounts --------------------------------------------------------
   // account: { size, daily_loss, max_dd, dd_type: "eod" | "intraday" | "static", dd_locks, profit_target }
   // Returns where the account stands against its rules, from closed trades only.
-  function accountStatus(account, trades, today) {
+  // Payouts come off the balance at the end of their day; the drawdown floor doesn't move down with them.
+  function accountStatus(account, trades, today, payouts = []) {
     const size = Number(account.size) || 0;
     const mine = sortByDate(trades.filter((t) => t.account_id === account.id));
-    let balance = size, intradayPeak = size;
+    const paid = payouts.filter((p) => p.account_id === account.id).sort((a, b) => a.date.localeCompare(b.date));
+    let balance = size, intradayPeak = size, pi = 0, tradingNet = 0;
     const eod = new Map(); // date -> balance at end of that day
+    const payUntil = (date, inclusive) => {
+      while (pi < paid.length && (inclusive ? paid[pi].date <= date : paid[pi].date < date)) {
+        balance = round2(balance - Number(paid[pi].amount)); pi++;
+      }
+    };
     for (const t of mine) {
+      payUntil(t.date, false);
       balance = round2(balance + tradePnl(t));
+      tradingNet = round2(tradingNet + tradePnl(t));
       intradayPeak = Math.max(intradayPeak, balance);
       eod.set(t.date, balance);
     }
+    payUntil("9999-12-31", true);
+    const paidOut = sumPayouts(paid);
     // Trailing end-of-day only moves up when a day closes, so today's open gains don't count yet.
     let eodPeak = size;
     for (const [d, b] of eod) if (d < today) eodPeak = Math.max(eodPeak, b);
@@ -264,7 +344,7 @@
     }
     const todayPnl = round2(mine.filter((t) => t.date === today).reduce((a, t) => a + tradePnl(t), 0));
     const daily = Number(account.daily_loss) > 0 ? Number(account.daily_loss) : null;
-    const net = round2(balance - size);
+    const net = tradingNet;
     const target = Number(account.profit_target) > 0 ? Number(account.profit_target) : null;
 
     const ddRoom = floor === null ? null : round2(balance - floor);
@@ -272,7 +352,7 @@
     const breached = (ddRoom !== null && ddRoom <= 0) || (dailyRoom !== null && dailyRoom <= 0);
     const tight = (ddRoom !== null && ddRoom < dd * 0.25) || (dailyRoom !== null && dailyRoom < daily * 0.25);
     return {
-      balance, net, todayPnl, trades: mine.length,
+      balance, net, todayPnl, trades: mine.length, paidOut, payouts: paid.length,
       floor, ddRoom, ddUsedPct: dd ? Math.max(0, Math.min(100, round2(((dd - ddRoom) / dd) * 100))) : null,
       dailyRoom, dailyUsedPct: daily ? Math.max(0, Math.min(100, round2((-Math.min(0, todayPnl) / daily) * 100))) : null,
       target, targetPct: target ? Math.max(0, Math.min(100, round2((net / target) * 100))) : null,
@@ -281,7 +361,7 @@
   }
 
   // ---- CSV -----------------------------------------------------------------
-  const CSV_FIELDS = ["date", "entry_time", "exit_time", "symbol", "side", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"];
+  const CSV_FIELDS = ["date", "entry_time", "exit_time", "session", "symbol", "side", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"];
 
   function csvEscape(value) {
     let s = String(value ?? "");
@@ -363,6 +443,7 @@
       exit_time: /^\d{2}:\d{2}/.test(rec.exit_time || "") ? String(rec.exit_time).slice(0, 5) : null,
       import_key: rec.import_key || null,
       copy_group: rec.copy_group || null,
+      session: SESSION_IDS.includes(rec.session) ? rec.session : null,
       created_at: rec.created_at || null,
     };
   }
@@ -391,6 +472,7 @@
     INSTRUMENTS, canonicalSymbol, pointValue, tickSize,
     tradePnl, tradePoints, tradeTicks, plannedRisk, plannedReward, rMultiple, levelWarnings, outcome,
     summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, dailyPnl,
+    SESSIONS, sessionAt, sessionOf, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
     periodRange, tradesInRange, periodStats, accountStatus, collapseCopies,
     toCsv, fromCsv, parseCsvRows, normalizeTrade, validateTrade, sortByDate, newId, round2,
   };

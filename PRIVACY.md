@@ -16,6 +16,8 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 | Your trades: date, instrument, side, contracts, entry, exit, stop, target, fees, setup, notes | The point of the journal | All members can view them. Only you can add, edit or delete yours. |
 | Your prop and personal accounts: name, firm, type, size, drawdown and profit target rules, and the platform account ID from your imports | To track each account's balance and limits, and to match imported trades to the right account | All members can view them. Only you can change yours. |
 | Trade times and import IDs from platform exports (Tradovate, NinjaTrader, Rithmic, TopstepX) | So imported trades aren't added twice | All members |
+| Each trade's session (Asia, London, NY AM, NY PM) | To show P&L by session | All members |
+| Payouts you log: date, amount, account and an optional note | Shown on the calendar, your account balances and the Crew board | All members can view them. Only you can add, edit or delete yours. |
 | Chart screenshots you attach | Shown with the trade | All members, through short-lived private links. The storage bucket is not public. |
 
 **In your own browser only:**
@@ -47,7 +49,7 @@ Nothing is shared outside the group by the journal. If you save or share a P&L c
 - **Delete a trade:** deleting it also deletes its screenshot from storage.
 - **Delete all your trades:** Settings → "Hold to delete all my trades" removes every trade of yours and every screenshot in your storage folder.
 - **Export your data:** Settings → Export my CSV downloads your trades at any time.
-- **Delete your account:** ask the organizer. They delete your login, which removes your profile and trades, and then delete your screenshot folder. See "To remove someone" in [SETUP.md](SETUP.md).
+- **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts and payouts, and then delete your screenshot folder. See "To remove someone" in [SETUP.md](SETUP.md).
 - If you are removed from the invite list, you lose access straight away; your data stays until you ask for it to be deleted.
 
 ## Security

@@ -71,7 +71,7 @@ The publishable key is designed to be public, so it's fine in a public repo: the
 
 ## Updating the database later
 
-When a new version of the journal needs new tables or columns (for example, prop accounts were added after the first release), just run `supabase/schema.sql` again in the SQL Editor. It only adds what's missing and doesn't touch your data. Keep your real emails in the bottom section when you paste it.
+When a new version of the journal needs new tables or columns (for example, prop accounts, sessions and payouts were added after the first release), just run `supabase/schema.sql` again in the SQL Editor. It only adds what's missing and doesn't touch your data. Keep your real emails in the bottom section when you paste it.
 
 ## Moving solo trades over
 

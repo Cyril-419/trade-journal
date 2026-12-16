@@ -16,8 +16,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")
           || JSON.parse(localStorage.getItem(LEGACY_KEY) || "null") || {};
-        return { trades: saved.trades || [], accounts: saved.accounts || [], name: saved.name || "You" };
-      } catch { return { trades: [], accounts: [], name: "You" }; }
+        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], name: saved.name || "You" };
+      } catch { return { trades: [], accounts: [], payouts: [], name: "You" }; }
     };
     const write = (data) => localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
 
@@ -64,8 +64,19 @@
         const d = read();
         d.accounts = d.accounts.filter((x) => x.id !== a.id);
         d.trades.forEach((t) => { if (t.account_id === a.id) t.account_id = null; });
+        d.payouts.forEach((p) => { if (p.account_id === a.id) p.account_id = null; });
         write(d);
       },
+      async listPayouts() { return read().payouts.map((p) => S.normalizePayout({ ...p, user_id: "solo" })); },
+      async savePayout(p) {
+        const d = read();
+        const row = { ...p, id: p.id || S.newId(), user_id: "solo", created_at: p.created_at || new Date().toISOString() };
+        const i = d.payouts.findIndex((x) => x.id === row.id);
+        if (i >= 0) d.payouts[i] = row; else d.payouts.push(row);
+        write(d);
+        return S.normalizePayout(row);
+      },
+      async deletePayout(p) { const d = read(); d.payouts = d.payouts.filter((x) => x.id !== p.id); write(d); },
       async deleteTrade(t) { const d = read(); d.trades = d.trades.filter((x) => x.id !== t.id); write(d); },
       async deleteAllMine() { const d = read(); d.trades = []; write(d); },
       // Solo screenshots are stored inline as a (compressed) data URL.
@@ -102,12 +113,14 @@
     let user = null;
     const urlCache = new Map();
     const fail = (error) => { if (error) throw new Error(error.message || String(error)); };
-    const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,copy_group,created_at";
+    const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,copy_group,session,created_at";
+    const PCOLS = "id,user_id,account_id,date,amount,note,created_at";
     const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,created_at";
     const toRow = (t) => ({
       date: t.date, symbol: t.symbol, side: t.side, qty: t.qty, entry: t.entry, exit: t.exit,
       stop: t.stop, target: t.target, fees: t.fees, setup: t.setup, notes: t.notes, screenshot: t.screenshot,
       account_id: t.account_id, entry_time: t.entry_time, exit_time: t.exit_time, import_key: t.import_key, copy_group: t.copy_group,
+      session: t.session,
     });
     const toAccountRow = (a) => ({
       name: a.name, firm: a.firm, kind: a.kind, size: a.size, daily_loss: a.daily_loss, max_dd: a.max_dd, dd_type: a.dd_type,
@@ -214,6 +227,24 @@
       },
       async deleteAccount(a) {
         const { error } = await sb.from("accounts").delete().eq("id", a.id).eq("user_id", user.id);
+        fail(error);
+      },
+      async listPayouts() {
+        const { data, error } = await sb.from("payouts").select(PCOLS).order("date");
+        fail(error);
+        return data.map(S.normalizePayout);
+      },
+      async savePayout(p) {
+        const row = { account_id: p.account_id, date: p.date, amount: p.amount, note: p.note };
+        const q = p.created_at
+          ? sb.from("payouts").update(row).eq("id", p.id).eq("user_id", user.id)
+          : sb.from("payouts").insert({ id: p.id, ...row });
+        const { data, error } = await q.select(PCOLS).single();
+        fail(error);
+        return S.normalizePayout(data);
+      },
+      async deletePayout(p) {
+        const { error } = await sb.from("payouts").delete().eq("id", p.id).eq("user_id", user.id);
         fail(error);
       },
       async deleteTrade(t, { keepShot = false } = {}) {

@@ -133,6 +133,48 @@ drop trigger if exists trades_account_owner on public.trades;
 create trigger trades_account_owner before insert or update on public.trades
   for each row execute function public.check_trade_account();
 
+-- 3c. Sessions + payouts --------------------------------------------------------
+-- (Safe to run on an existing journal: it only adds what's missing.)
+alter table public.trades add column if not exists session text check (session in ('asia', 'london', 'nyam', 'nypm'));
+
+create table if not exists public.payouts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  account_id uuid references public.accounts (id) on delete set null,
+  date date not null,
+  amount numeric not null check (amount > 0 and amount <= 10000000),
+  note text not null default '' check (char_length(note) <= 200),
+  created_at timestamptz not null default now()
+);
+create index if not exists payouts_user_date on public.payouts (user_id, date);
+alter table public.payouts enable row level security;
+drop policy if exists "members read payouts" on public.payouts;
+drop policy if exists "insert own payouts" on public.payouts;
+drop policy if exists "update own payouts" on public.payouts;
+drop policy if exists "delete own payouts" on public.payouts;
+create policy "members read payouts" on public.payouts
+  for select to authenticated using (public.is_member());
+create policy "insert own payouts" on public.payouts
+  for insert to authenticated with check (user_id = auth.uid() and public.is_member());
+create policy "update own payouts" on public.payouts
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member());
+create policy "delete own payouts" on public.payouts
+  for delete to authenticated using (user_id = auth.uid() and public.is_member());
+
+-- A payout can only be put on an account its owner owns.
+create or replace function public.check_payout_account() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.account_id is not null and not exists (
+    select 1 from public.accounts where id = new.account_id and user_id = new.user_id) then
+    raise exception 'That account belongs to someone else';
+  end if;
+  return new;
+end $$;
+drop trigger if exists payouts_account_owner on public.payouts;
+create trigger payouts_account_owner before insert or update on public.payouts
+  for each row execute function public.check_payout_account();
+
 -- 4. Screenshot storage --------------------------------------------------------
 -- Private bucket. Files live at <user id>/<file>. Members can view all, upload/delete only their own.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -175,6 +217,7 @@ revoke all on public.allowed_emails from anon, authenticated;
 revoke all on public.profiles from anon;
 revoke all on public.trades from anon;
 revoke all on public.accounts from anon;
+revoke all on public.payouts from anon;
 
 -- Screenshots left behind with no trade pointing at them (for example after a
 -- removed member's trades were deleted). Run this to see them, then delete them in
