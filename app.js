@@ -1212,9 +1212,26 @@ async function loadDemo() {
 }
 
 // ---------------------------------------------------------------- data loading
-async function reload() {
-  const [profiles, trades, accounts, payouts] = await Promise.all([Store.listProfiles(), Store.listTrades(), Store.listAccounts(),
+function fetchData() {
+  return Promise.all([Store.listProfiles(), Store.listTrades(), Store.listAccounts(),
     Store.listPayouts().catch((e) => { console.warn("Payouts not loaded (run the latest schema.sql):", e.message); return []; })]);
+}
+
+// Start loading the journal while the start screen is still showing (and while the book
+// opens), so it's ready the moment you go in. The result is used once, then thrown away.
+let preloaded = null;
+function preload() {
+  if (!Store || !state.me || preloaded) return preloaded;
+  preloaded = (async () => {
+    const profile = await Store.ensureProfile();
+    return { profile, data: profile ? await fetchData() : null, at: Date.now() };
+  })();
+  preloaded.catch(() => { preloaded = null; });
+  return preloaded;
+}
+
+async function reload(data) {
+  const [profiles, trades, accounts, payouts] = data || await fetchData();
   state.accounts = accounts;
   state.payouts = payouts;
   state.names = new Map(profiles.map((p) => [p.id, p.display_name]));
@@ -1282,6 +1299,7 @@ function showIntro(which) {
   if (which) $(which).classList.remove("hidden");
   $("#intro").classList.remove("opening", "opened");
   window.Book3D?.start();
+  if (which === "#soloStart") preload();
   document.body.classList.remove("booting");
 }
 
@@ -1292,12 +1310,16 @@ async function enterApp() {
   document.body.classList.remove("booting");
   showSkeletons();
   try {
-    state.profile = await Store.ensureProfile();
+    // Use what was loaded behind the start screen, if it's fresh; otherwise load now.
+    const pre = preloaded && await preloaded.catch(() => null);
+    preloaded = null;
+    const fresh = pre && Date.now() - pre.at < 5 * 60_000;
+    state.profile = fresh ? pre.profile : await Store.ensureProfile();
     if (!state.profile) return showIntro("#notMember");
     loadSettings();
     state.viewing = state.me.id;
     document.body.dataset.theme = state.settings.theme;
-    await reload();
+    await reload(fresh ? pre.data : undefined);
     handoff();
     const page = location.hash.slice(1);
     showPage(document.getElementById(`${page}-page`) ? page : "home");
@@ -1336,6 +1358,7 @@ function wire() {
       if (!f.classList.contains("hidden")) { FX.pulse(f, "bad"); f.elements.email.focus(); toast("Sign in first, then open the book."); }
       return false;
     }
+    preload();
     return true;
   }, () => enterApp());
   $("#loginForm").addEventListener("submit", async (e) => {

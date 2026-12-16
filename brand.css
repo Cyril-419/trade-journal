@@ -192,6 +192,13 @@ input[type="number"], .payout-amount input, .chip-s b, .paid-text, #monthSummary
 .b-page small { display: block; margin-top: 0.6em; font-size: 0.45em; letter-spacing: 0.22em; text-transform: uppercase; color: #a8823e; font-weight: 600; }
 .b-page > span { opacity: 0; transition: opacity 0.3s 0.35s; } /* hidden under the glass until the cover opens */
 .book-stage.opening .b-page > span { opacity: 1; }
+/* The page behind the glass is dark so the cover reads as gold; it turns white as the cover opens. */
+.b-page::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 0.35s 0.2s;
+  background: linear-gradient(90deg, #ece5d6, #fffdf8 10%, #fffdf8); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+.b-page > span { position: relative; }
+.book-stage.opening .b-page::before { opacity: 1; }
+.book-stage.opening .b-page { color: #15110b; }
+.book-stage.opening .b-page small { color: #8a6420; }
 .b-page-back { transform: translateZ(calc(var(--bd) / -2 + 2px)) rotateY(180deg); }
 .b-cover { inset: 0; transform-style: preserve-3d; transform-origin: left center; backface-visibility: visible; -webkit-backface-visibility: visible;
   transform: translateZ(calc(var(--bd) / 2)) rotateY(var(--open, 0deg)); transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1); }
