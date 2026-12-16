@@ -23,7 +23,7 @@
   }
 
   // Everything both renderers need, computed once.
-  function model({ trades, period, name, hideAmounts, now = new Date() }) {
+  function model({ trades, period, name, hideAmounts, payouts = [], now = new Date() }) {
     const st = S.periodStats(trades, period, now);
     const inRange = S.tradesInRange(trades, st.range);
     const rs = inRange.map(S.rMultiple).filter((r) => r !== null);
@@ -40,7 +40,10 @@
       fourth,
       { k: hideAmounts ? "Avg R" : "Profit factor", v: hideAmounts ? (st.avgR === null ? "—" : st.avgR.toFixed(2) + "R") : (st.profitFactor === Infinity ? "∞" : st.totalTrades ? st.profitFactor.toFixed(2) : "—") },
     ];
-    return { ...labels(period, st.range), name, tone, big, stats, symbols, curve: st.curve, empty: !st.totalTrades };
+    const paidList = payouts.filter((p) => p.date >= st.range.start && p.date <= st.range.end);
+    const paidSum = S.sumPayouts(paidList);
+    const paid = paidList.length ? (hideAmounts ? (paidList.length > 1 ? `${paidList.length} payouts` : "Got paid") : `Paid out ${fmtMoney(paidSum, false)}`) : null;
+    return { ...labels(period, st.range), name, tone, big, stats, symbols, paid, curve: st.curve, empty: !st.totalTrades && !paid };
   }
 
   // ---------------------------------------------------------------- DOM card
@@ -89,6 +92,7 @@
 
     const foot = h("div", "sc-foot");
     const chips = h("div", "sc-chips");
+    if (m.paid) chips.append(h("span", "paid", "💸 " + m.paid));
     (m.symbols.length ? m.symbols : ["No trades yet"]).forEach((s) => chips.append(h("span", "", s)));
     foot.append(chips, h("span", "sc-brand", "WDT Trade Journal"));
 
@@ -203,12 +207,17 @@
     ctx.font = `600 26px ${FAM}`;
     const brandW = ctx.measureText("WDT Trade Journal").width + 30;
     ctx.font = `600 28px ${FAM}`;
-    (m.symbols.length ? m.symbols : ["No trades yet"]).forEach((s) => {
+    const chipList = [...(m.paid ? [m.paid] : []), ...(m.symbols.length ? m.symbols : m.paid ? [] : ["No trades yet"])];
+    chipList.forEach((s, i) => {
+      const isPaid = m.paid && i === 0;
       const tw = ctx.measureText(s).width + 44;
       if (cx + tw > R - brandW) return; // keep chips clear of the brand mark
-      roundRect(ctx, cx, cy, tw, 54, 27); ctx.fillStyle = "rgba(255,255,255,0.1)"; ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.fillText(s, cx + 22, cy + 37);
+      roundRect(ctx, cx, cy, tw, 54, 27);
+      if (isPaid) { const gg = ctx.createLinearGradient(cx, cy, cx + tw, cy + 54); gg.addColorStop(0, "#ffd66b"); gg.addColorStop(1, "#ffb020"); ctx.fillStyle = gg; }
+      else ctx.fillStyle = "rgba(255,255,255,0.1)";
+      ctx.fill();
+      ctx.strokeStyle = isPaid ? "rgba(255,214,107,0.9)" : "rgba(255,255,255,0.18)"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = isPaid ? "#2a1a00" : "#fff"; ctx.fillText(s, cx + 22, cy + 37);
       cx += tw + 14;
     });
     ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.font = `600 26px ${FAM}`;

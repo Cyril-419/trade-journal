@@ -179,3 +179,33 @@ test("firm presets are complete and sane", () => {
   const t = P.byId("tradeify|growtheval|50000");
   assert.deepEqual([t.profit_target, t.max_dd, t.daily_loss, t.dd_locks], [3000, 2000, 1250, false]);
 });
+
+test("sessions come from the New York clock, whatever time zone you trade in", () => {
+  assert.equal(S.sessionAt("2026-12-15", "09:45", "America/New_York"), "nyam");
+  assert.equal(S.sessionAt("2026-12-15", "08:45", "America/Chicago"), "nyam");
+  assert.equal(S.sessionAt("2026-12-15", "15:45", "Europe/Berlin"), "nyam");
+  assert.equal(S.sessionAt("2026-12-15", "13:00", "America/New_York"), "nypm");
+  assert.equal(S.sessionAt("2026-12-15", "09:00", "Europe/London"), "london");
+  assert.equal(S.sessionAt("2026-12-15", "20:30", "America/New_York"), "asia");
+  assert.equal(S.sessionAt("2026-12-15", "01:00", "America/New_York"), "asia");
+  // Summer time: New York is UTC-4 in July, London UTC+1.
+  assert.equal(S.sessionAt("2026-07-15", "14:31", "Europe/London"), "nyam");
+  assert.equal(S.sessionAt("2026-12-15", "", "America/New_York"), null);
+  assert.equal(S.sessionOf({ session: "london", date: "2026-12-15", entry_time: "10:00" }, "America/New_York"), "london");
+  assert.equal(S.normalizeTrade({ session: "bogus" }).session, null);
+});
+
+test("payouts come off the account balance but not its trading P&L", () => {
+  const acct = { id: "a", size: 50000, max_dd: 2000, dd_type: "eod", dd_locks: true, lock_buffer: 100 };
+  const t = (date, exit) => S.normalizeTrade({ date, symbol: "NQ", side: "long", qty: 1, entry: 20000, exit, account_id: "a" });
+  const trades = [t("2026-12-01", 20100), t("2026-12-02", 20050)]; // +2000, +1000
+  const payouts = [S.normalizePayout({ account_id: "a", date: "2026-12-03", amount: 1500 }), S.normalizePayout({ account_id: "b", date: "2026-12-03", amount: 99 })];
+  const st = S.accountStatus(acct, trades, "2026-12-10", payouts);
+  assert.equal(st.net, 3000);
+  assert.equal(st.paidOut, 1500);
+  assert.equal(st.balance, 51500);
+  assert.equal(st.floor, 50100); // locked at start + buffer
+  assert.equal(st.ddRoom, 1400);
+  assert.equal(S.validatePayout(S.normalizePayout({ date: "2026-12-03", amount: 0 })), "amount must be more than 0");
+  assert.deepEqual(S.dailyPayouts(payouts)["2026-12-03"], { amount: 1599, count: 2 });
+});

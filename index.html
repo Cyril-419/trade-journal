@@ -9,18 +9,18 @@
   <meta name="theme-color" content="#0b0d14" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261216k" />
-  <script src="boot.js?v=20261216k"></script>
-  <script src="config.js?v=20261216k" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216m" />
+  <script src="boot.js?v=20261216m"></script>
+  <script src="config.js?v=20261216m" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261216k" defer></script>
-  <script src="store.js?v=20261216k" defer></script>
-  <script src="fx.js?v=20261216k" defer></script>
-  <script src="import.js?v=20261216k" defer></script>
-  <script src="presets.js?v=20261216k" defer></script>
-  <script src="share.js?v=20261216k" defer></script>
-  <script src="app.js?v=20261216k" defer></script>
+  <script src="stats.js?v=20261216m" defer></script>
+  <script src="store.js?v=20261216m" defer></script>
+  <script src="fx.js?v=20261216m" defer></script>
+  <script src="import.js?v=20261216m" defer></script>
+  <script src="presets.js?v=20261216m" defer></script>
+  <script src="share.js?v=20261216m" defer></script>
+  <script src="app.js?v=20261216m" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -116,6 +116,7 @@
               </div>
             </div>
             <div class="home-side">
+              <div id="payoutBanner" class="payout-banner glass hidden"></div>
               <div class="metrics" id="metrics"></div>
               <div class="panel glass">
                 <h3>Equity curve</h3>
@@ -137,6 +138,7 @@
             <select id="symbolFilter" aria-label="Instrument"><option value="">All instruments</option></select>
             <select id="sideFilter" aria-label="Side"><option value="">Long &amp; short</option><option value="long">Long</option><option value="short">Short</option></select>
             <label class="switch toolbar-switch"><input type="checkbox" id="groupCopies" checked /> <span>Group copies</span></label>
+            <select id="sessionFilter" aria-label="Session"><option value="">All sessions</option><option value="asia">Asia</option><option value="london">London</option><option value="nyam">NY AM</option><option value="nypm">NY PM</option><option value="none">No session</option></select>
             <select id="resultFilter" aria-label="Result"><option value="">All results</option><option value="win">Winners</option><option value="loss">Losers</option></select>
             <input id="fromFilter" type="date" aria-label="From date" />
             <input id="toFilter" type="date" aria-label="To date" />
@@ -156,6 +158,7 @@
                   <th data-sort="points" class="num">Pts</th>
                   <th data-sort="pnl" class="num">P&amp;L</th>
                   <th data-sort="r" class="num">R</th>
+                  <th data-sort="session" class="col-session">Session</th>
                   <th data-sort="setup">Setup</th>
                   <th aria-label="Screenshot"></th>
                 </tr>
@@ -165,6 +168,10 @@
           </div>
           <p id="journalSummary" class="muted small"></p>
           <p id="emptyJournal" class="empty hidden">No trades here yet. Tap <strong>+ Log trade</strong> to add one.</p>
+          <div id="payoutPanel" class="panel glass hidden">
+            <div class="panel-head"><h3>Payouts</h3><span id="payoutTotal" class="muted small"></span></div>
+            <div id="payoutList" class="payout-list"></div>
+          </div>
         </section>
 
         <!-- Crew -->
@@ -189,6 +196,8 @@
             <div class="panel glass"><h3>P&amp;L by setup</h3><div class="chart-box"><canvas id="setupChart"></canvas></div></div>
             <div class="panel glass"><h3>P&amp;L by weekday</h3><div class="chart-box"><canvas id="weekdayChart"></canvas></div></div>
             <div class="panel glass"><h3>Long vs short</h3><div class="chart-box"><canvas id="sideChart"></canvas></div></div>
+            <div class="panel glass"><h3>P&amp;L by session</h3><div class="chart-box"><canvas id="sessionChart"></canvas></div><p id="sessionNote" class="muted small"></p></div>
+            <div class="panel glass"><h3>Win rate by session</h3><div id="sessionTable" class="session-table"></div></div>
           </div>
           <div class="panel glass">
             <h3>By instrument</h3>
@@ -238,6 +247,9 @@
             </div>
             <div class="panel glass settings">
               <h3>Look</h3>
+              <label>Your time zone <small class="muted">(used to tag trades Asia, London, NY AM or NY PM from the entry time)</small>
+                <select id="timeZone"></select>
+              </label>
               <div class="settings-row">
                 <button id="themeToggle" class="btn">Light / dark</button>
                 <button id="replayIntro" class="btn">Replay intro</button>
@@ -252,6 +264,7 @@
   <!-- ============================================================ Menus -->
   <div id="viewingMenu" class="menu glass hidden" role="menu"></div>
   <div id="moreMenu" class="menu glass hidden" role="menu">
+    <button role="menuitem" data-action="payout">Log a payout</button>
     <button role="menuitem" data-action="import">Import trades</button>
     <button role="menuitem" data-action="export">Export my CSV</button>
     <button role="menuitem" data-action="theme">Light / dark</button>
@@ -264,6 +277,11 @@
     <form id="tradeForm" novalidate>
       <header class="sheet-head">
         <h3 id="modalTitle">Log trade</h3>
+        <div class="pill-group mode-pills" data-mode-pills>
+          <span class="pill-glider" aria-hidden="true"></span>
+          <button type="button" class="pill" data-value="trade">Trade</button>
+          <button type="button" class="pill" data-value="payout">Payout</button>
+        </div>
         <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
       </header>
 
@@ -300,6 +318,18 @@
             <button type="button" class="pill" data-value="be">B/E</button>
           </div>
         </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Session <small id="sessionHint" class="muted"></small></span>
+        <div class="pill-group" id="sessionPills">
+          <span class="pill-glider" aria-hidden="true"></span>
+          <button type="button" class="pill" data-value="asia">Asia</button>
+          <button type="button" class="pill" data-value="london">London</button>
+          <button type="button" class="pill" data-value="nyam">NY AM</button>
+          <button type="button" class="pill" data-value="nypm">NY PM</button>
+        </div>
+        <input type="hidden" name="session" />
       </div>
 
       <div class="field">
@@ -345,6 +375,39 @@
       <div class="sheet-actions">
         <button type="button" class="btn" data-close>Cancel</button>
         <button type="submit" id="saveTrade" class="btn primary pulse-btn">Save trade</button>
+      </div>
+    </form>
+
+    <form id="payoutForm" class="sheet-form hidden" novalidate>
+      <header class="sheet-head">
+        <h3 id="payoutTitle">Log payout</h3>
+        <div class="pill-group mode-pills" data-mode-pills>
+          <span class="pill-glider" aria-hidden="true"></span>
+          <button type="button" class="pill" data-value="trade">Trade</button>
+          <button type="button" class="pill" data-value="payout">Payout</button>
+        </div>
+        <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+      </header>
+      <div class="payout-hero">
+        <span class="payout-coin" aria-hidden="true">$</span>
+        <label class="payout-amount">Amount paid out
+          <input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required />
+        </label>
+      </div>
+      <div class="field">
+        <span class="field-label">From account</span>
+        <div id="payoutPicker" class="acct-picker"></div>
+      </div>
+      <div class="form-grid two">
+        <label>Date <input name="date" type="date" required /></label>
+        <label>Note <input name="note" maxlength="200" placeholder="First payout, 90% split…" /></label>
+      </div>
+      <p class="muted small" id="payoutPreview"></p>
+      <p id="payoutError" class="error" role="alert"></p>
+      <div class="sheet-actions">
+        <button type="button" id="deletePayout" class="btn danger hold hidden" data-hold="900"><span class="hold-fill"></span><span class="hold-label">Hold to delete</span></button>
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="submit" id="savePayout" class="btn primary pulse-btn">Save payout</button>
       </div>
     </form>
   </dialog>
