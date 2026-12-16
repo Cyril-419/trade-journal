@@ -1,6 +1,6 @@
-# Futures Trade Journal
+# WDT Trade Journal
 
-A shared trade journal for a small crew trading **NQ, MNQ, ES, MES, gold (GC) and micro gold (MGC)**, built for prop firm traders. Log a trade in a few taps, see everyone's trades, and post a clean P&L card.
+The WDT group's shared trade journal, for a small crew trading **NQ, MNQ, ES, MES, gold (GC) and micro gold (MGC)**, built for prop firm traders. Log a trade in a few taps, see everyone's trades, and post a clean P&L card.
 
 **Live:** `https://cyril-419.github.io/trade-journal/` (GitHub Pages).
 Without setup it runs in **solo mode** (saved in your browser). To share it with the crew, follow **[SETUP.md](SETUP.md)**.
