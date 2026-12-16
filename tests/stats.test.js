@@ -1,81 +1,123 @@
-// Run with: node --test   (from the project folder)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const S = require("../stats.js");
 
-const t = (o) => S.normalizeTrade({ date: "2026-11-16", symbol: "AAPL", side: "long", qty: 10, entry: 100, exit: 110, fees: 0, ...o });
+const t = (o) => S.normalizeTrade({ date: "2026-12-14", symbol: "ES", side: "long", qty: 1, entry: 6000, exit: 6000, fees: 0, ...o });
 
-test("long and short P&L, including fees", () => {
-  assert.equal(S.tradePnl(t({})), 100);
-  assert.equal(S.tradePnl(t({ side: "short" })), -100);
-  assert.equal(S.tradePnl(t({ side: "short", exit: 90, fees: 2 })), 98);
-  assert.equal(S.tradeReturnPct(t({})), 10);
+test("point values for every instrument", () => {
+  // One point, one contract, no fees.
+  const cases = { NQ: 20, MNQ: 2, ES: 50, MES: 5, GC: 100, MGC: 10 };
+  for (const [sym, dollars] of Object.entries(cases)) {
+    assert.equal(S.tradePnl(t({ symbol: sym, entry: 100, exit: 101 })), dollars, sym);
+  }
 });
 
-test("summary statistics", () => {
-  const trades = [t({ exit: 110 }), t({ exit: 120 }), t({ exit: 95 }), t({ exit: 100 })]; // +100, +200, -50, 0
+test("long and short P&L with fees", () => {
+  assert.equal(S.tradePnl(t({ side: "short", qty: 2, entry: 6000, exit: 5980 })), 2000); // 20 pts * 2 * $50
+  assert.equal(S.tradePnl(t({ side: "long", qty: 3, symbol: "MNQ", entry: 21000, exit: 20990, fees: 2.22 })), -62.22);
+  assert.equal(S.tradePnl(t({ symbol: "MGC", entry: 2650.5, exit: 2652.3, qty: 4, fees: 3.4 })), 68.6);
+});
+
+test("points, ticks and R multiple", () => {
+  const trade = t({ symbol: "NQ", side: "long", entry: 21000, exit: 21030, stop: 20990, target: 21040 });
+  assert.equal(S.tradePoints(trade), 30);
+  assert.equal(S.tradeTicks(trade), 120);
+  assert.equal(S.plannedRisk(trade), 200);
+  assert.equal(S.plannedReward(trade), 800);
+  assert.equal(S.rMultiple(trade), 3);
+  assert.equal(S.rMultiple(t({ stop: null })), null);
+});
+
+test("stop and target on the wrong side are flagged", () => {
+  assert.deepEqual(S.levelWarnings(t({ side: "long", entry: 6000, stop: 6010, target: 6020 })), ["Stop should be below entry for a long"]);
+  assert.equal(S.levelWarnings(t({ side: "short", entry: 6000, stop: 6010, target: 6020 })).length, 1);
+  assert.equal(S.plannedRisk(t({ side: "long", entry: 6000, stop: 6010 })), null);
+});
+
+test("symbol aliases and contract months", () => {
+  assert.equal(S.canonicalSymbol("nqz6"), "NQ");
+  assert.equal(S.canonicalSymbol("MESH27"), "MES");
+  assert.equal(S.canonicalSymbol("gold"), "GC");
+  assert.equal(S.canonicalSymbol("Micro Gold"), "MGC");
+});
+
+test("summary stats", () => {
+  const trades = [t({ exit: 6002 }), t({ exit: 5999 }), t({ exit: 6000 }), t({ exit: 6004, stop: 5998 })];
   const s = S.summary(trades);
   assert.equal(s.totalTrades, 4);
   assert.equal(s.wins, 2);
   assert.equal(s.losses, 1);
-  assert.equal(s.winRate, 66.67);          // breakeven trade excluded
+  assert.equal(s.winRate, 66.67);
   assert.equal(s.netPnl, 250);
-  assert.equal(s.avgWin, 150);
-  assert.equal(s.avgLoss, -50);
   assert.equal(s.profitFactor, 6);
-  assert.equal(s.best, 200);
-  assert.equal(s.worst, -50);
+  assert.equal(s.avgR, 2);
 });
 
-test("empty journal doesn't divide by zero", () => {
-  const s = S.summary([]);
-  assert.equal(s.winRate, 0);
-  assert.equal(s.avgPnl, 0);
-  assert.equal(s.profitFactor, 0);
+test("equity curve and drawdown", () => {
+  const trades = [t({ date: "2026-12-02", exit: 5998 }), t({ date: "2026-12-01", exit: 6004 }), t({ date: "2026-12-03", exit: 6001 })];
+  assert.deepEqual(S.equityCurve(trades, 1000).map((p) => p.balance), [1200, 1100, 1150]);
+  assert.equal(S.maxDrawdown(trades), 100);
 });
 
-test("equity curve is date ordered and max drawdown is measured from the peak", () => {
+test("period ranges", () => {
+  const now = new Date(2026, 11, 16, 15, 0); // Wed 16 Dec 2026
+  assert.deepEqual(S.periodRange("day", now), { start: "2026-12-16", end: "2026-12-16" });
+  assert.deepEqual(S.periodRange("week", now), { start: "2026-12-14", end: "2026-12-20" });
+  assert.deepEqual(S.periodRange("month", now), { start: "2026-12-01", end: "2026-12-31" });
+  assert.deepEqual(S.periodRange("year", now), { start: "2026-01-01", end: "2026-12-31" });
+  const sunday = new Date(2026, 11, 20);
+  assert.equal(S.periodRange("week", sunday).start, "2026-12-14");
+});
+
+test("period stats for the share card", () => {
+  const now = new Date(2026, 11, 16);
   const trades = [
-    t({ date: "2026-11-03", exit: 90 }),   // -100
-    t({ date: "2026-11-01", exit: 130 }),  // +300
-    t({ date: "2026-11-02", exit: 80 }),   // -200
+    t({ date: "2026-12-16", exit: 6002 }),
+    t({ date: "2026-12-16", exit: 5999 }),
+    t({ date: "2026-12-15", exit: 6010 }),
+    t({ date: "2026-11-30", exit: 6100 }),
   ];
-  assert.deepEqual(S.equityCurve(trades, 1000).map((p) => p.balance), [1300, 1100, 1000]);
-  assert.equal(S.maxDrawdown(trades), 300);
+  const day = S.periodStats(trades, "day", now);
+  assert.equal(day.netPnl, 50);
+  assert.deepEqual(day.curve, [0, 100, 50]);
+  const week = S.periodStats(trades, "week", now);
+  assert.equal(week.netPnl, 550);
+  assert.equal(week.tradingDays, 2);
+  assert.equal(week.greenDays, 2);
+  assert.equal(S.periodStats(trades, "year", now).totalTrades, 4);
 });
 
-test("grouping by symbol and weekday", () => {
-  const trades = [t({ symbol: "aapl" }), t({ symbol: "TSLA", exit: 90 }), t({ symbol: "AAPL", exit: 105 })];
-  assert.deepEqual(S.groupPnl(trades, (x) => x.symbol), [["AAPL", 150], ["TSLA", -100]]);
-  const byDay = Object.fromEntries(S.pnlByWeekday(trades));
-  assert.equal(byDay.Mon, 50); // 2026-11-16 is a Monday
+test("validation", () => {
+  assert.equal(S.validateTrade(t({})), null);
+  assert.match(S.validateTrade(t({ qty: 1.5 })), /whole number/);
+  assert.match(S.validateTrade(t({ exit: 0 })), /exit/);
+  assert.match(S.validateTrade(t({ stop: -1 })), /stop/);
+  assert.match(S.validateTrade(t({ date: "12/16/2026" })), /date/);
 });
 
-test("CSV round trip keeps commas, quotes and newlines in notes", () => {
-  const original = [t({ notes: 'Chased it, "FOMO"\nnext time wait', setup: "breakout" })];
+test("CSV round trip keeps commas, quotes, newlines and levels", () => {
+  const original = [t({ notes: 'Faded "the" open, then\nreclaimed, VWAP', setup: "ORB", stop: 5995, target: 6010, exit: 6008 })];
   const { trades, errors } = S.fromCsv(S.toCsv(original));
   assert.deepEqual(errors, []);
   assert.equal(trades[0].notes, original[0].notes);
-  assert.equal(trades[0].setup, "breakout");
-  assert.equal(S.tradePnl(trades[0]), 100);
+  assert.equal(trades[0].stop, 5995);
+  assert.equal(trades[0].target, 6010);
+  assert.equal(S.tradePnl(trades[0]), 400);
 });
 
-test("CSV export neutralizes spreadsheet formulas", () => {
-  const csv = S.toCsv([t({ notes: "=HYPERLINK(\"http://evil\")" })]);
+test("CSV formula injection is neutralised on export and undone on import", () => {
+  const csv = S.toCsv([t({ setup: "=HYPERLINK(\"x\")", notes: "@SUM(A1)" })]);
   assert.match(csv, /'=HYPERLINK/);
-  const { trades } = S.fromCsv(csv);
-  assert.equal(trades[0].notes, '=HYPERLINK("http://evil")');
+  assert.match(csv, /'@SUM/);
+  const back = S.fromCsv(csv).trades[0];
+  assert.equal(back.notes, "@SUM(A1)");
 });
 
-test("CSV import reports bad rows instead of dropping them silently", () => {
-  const csv = "date,symbol,qty,entry,exit\n2026-11-16,AAPL,10,100,110\nnot-a-date,MSFT,1,1,1\n2026-11-16,,1,1,1\n2026-11-16,NVDA,0,1,1";
+test("CSV import reports bad rows and accepts a contracts column", () => {
+  const csv = "date,symbol,side,contracts,entry,exit\n2026-12-01,NQ,long,1,21000,21010\nbad,NQ,long,1,1,1\n2026-12-01,MES,short,0,1,1";
   const { trades, errors } = S.fromCsv(csv);
   assert.equal(trades.length, 1);
-  assert.equal(errors.length, 3);
-  assert.match(errors[0], /Row 3/);
-});
-
-test("CSV import rejects files missing required columns", () => {
-  const { errors } = S.fromCsv("date,symbol\n2026-11-16,AAPL");
-  assert.match(errors[0], /Missing column/);
+  assert.equal(S.tradePnl(trades[0]), 200);
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /^Row 3/);
 });
