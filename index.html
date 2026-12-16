@@ -6,25 +6,32 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#0b0d14" />
-  <title>Futures Trade Journal</title>
-  <meta name="description" content="A shared futures trade journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css" />
-  <script src="config.js" defer></script>
+  <title>WDT Trade Journal</title>
+  <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
+  <link rel="stylesheet" href="styles.css?v=20261216c" />
+  <script src="boot.js?v=20261216c"></script>
+  <script src="config.js?v=20261216c" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js" defer></script>
-  <script src="store.js" defer></script>
-  <script src="fx.js" defer></script>
-  <script src="share.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="stats.js?v=20261216c" defer></script>
+  <script src="store.js?v=20261216c" defer></script>
+  <script src="fx.js?v=20261216c" defer></script>
+  <script src="share.js?v=20261216c" defer></script>
+  <script src="app.js?v=20261216c" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 
+  <div id="bootError" class="boot-error glass hidden" role="alert">
+    <p data-msg></p>
+    <p class="muted small">Try a hard refresh: hold Shift and click Reload (on a phone, close the tab and open the link again).</p>
+    <button class="btn primary" type="button" data-reload>Reload</button>
+  </div>
+
   <!-- ============================================================ Landing / login -->
   <section id="intro" class="intro hidden" aria-labelledby="introTitle">
     <div class="intro-copy">
-      <p class="eyebrow">Futures Trade Journal</p>
+      <p class="intro-brand"><span class="brand-dot"></span><span><b>WDT</b> Trade Journal</span></p>
       <h1 id="introTitle">Every trade, in one place.<br /><span class="grad">Pulled apart.</span></h1>
       <p class="lede">Setup, levels, chart and notes together in one entry. Log NQ, ES and gold in seconds, see the whole crew's trades, and post your P&amp;L.</p>
 
@@ -37,7 +44,7 @@
       </form>
       <div id="soloStart" class="hidden">
         <button id="startBtn" class="btn primary">Open my journal</button>
-        <p class="muted small">Solo mode: trades are saved in this browser until the shared journal is connected.</p>
+        <p class="muted small solo-only">Solo mode: trades are saved in this browser until the shared journal is connected.</p>
       </div>
       <div id="notMember" class="glass login hidden">
         <p><strong>You're signed in, but this email isn't on the invite list yet.</strong></p>
@@ -61,7 +68,7 @@
   <!-- ============================================================ App -->
   <div id="app" class="app hidden">
     <aside class="sidebar glass">
-      <div class="brand"><span class="brand-dot"></span>Journal</div>
+      <div class="brand"><span class="brand-dot"></span>WDT Journal</div>
       <nav class="pill-group vertical" id="nav" aria-label="Pages">
         <span class="pill-glider" aria-hidden="true"></span>
         <button class="pill active" data-page="home">Home</button>

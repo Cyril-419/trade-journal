@@ -90,7 +90,7 @@
     const foot = h("div", "sc-foot");
     const chips = h("div", "sc-chips");
     (m.symbols.length ? m.symbols : ["No trades yet"]).forEach((s) => chips.append(h("span", "", s)));
-    foot.append(chips, h("span", "sc-brand", "Futures Trade Journal"));
+    foot.append(chips, h("span", "sc-brand", "WDT Trade Journal"));
 
     container.replaceChildren(top, period, big, svg, stats, foot);
   }
@@ -201,7 +201,7 @@
     ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(L, top + 100, R - L, 2);
     let cx = L; const cy = top + 150;
     ctx.font = `600 26px ${FAM}`;
-    const brandW = ctx.measureText("Futures Trade Journal").width + 30;
+    const brandW = ctx.measureText("WDT Trade Journal").width + 30;
     ctx.font = `600 28px ${FAM}`;
     (m.symbols.length ? m.symbols : ["No trades yet"]).forEach((s) => {
       const tw = ctx.measureText(s).width + 44;
@@ -212,7 +212,7 @@
       cx += tw + 14;
     });
     ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.font = `600 26px ${FAM}`;
-    ctx.fillText("Futures Trade Journal", R, cy + 37);
+    ctx.fillText("WDT Trade Journal", R, cy + 37);
     return c;
   }
 
