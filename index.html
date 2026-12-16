@@ -10,20 +10,20 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261216u" />
-  <link rel="stylesheet" href="brand.css?v=20261216u" />
-  <script src="boot.js?v=20261216u"></script>
-  <script src="config.js?v=20261216u" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261216v" />
+  <link rel="stylesheet" href="brand.css?v=20261216v" />
+  <script src="boot.js?v=20261216v"></script>
+  <script src="config.js?v=20261216v" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261216u" defer></script>
-  <script src="store.js?v=20261216u" defer></script>
-  <script src="fx.js?v=20261216u" defer></script>
-  <script src="logo3d.js?v=20261216u" defer></script>
-  <script src="import.js?v=20261216u" defer></script>
-  <script src="presets.js?v=20261216u" defer></script>
-  <script src="share.js?v=20261216u" defer></script>
-  <script src="app.js?v=20261216u" defer></script>
+  <script src="stats.js?v=20261216v" defer></script>
+  <script src="store.js?v=20261216v" defer></script>
+  <script src="fx.js?v=20261216v" defer></script>
+  <script src="logo3d.js?v=20261216v" defer></script>
+  <script src="import.js?v=20261216v" defer></script>
+  <script src="presets.js?v=20261216v" defer></script>
+  <script src="share.js?v=20261216v" defer></script>
+  <script src="app.js?v=20261216v" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -63,7 +63,7 @@
   <section id="intro" class="intro hidden" aria-labelledby="introTitle">
     <div class="intro-copy">
       <p class="intro-brand"><span><b>WDT</b> Trade Journal</span></p>
-      <h1 id="introTitle">Log it or it<br /><span class="grad">didn't happen.</span></h1>
+      <h1 id="introTitle" class="shimmer">Log it or it<br /><span class="grad">didn't happen.</span></h1>
       <p class="lede">The crew's book. Every NQ, ES and gold trade with the levels, the chart and the excuse. Payouts on the calendar. Losses too.</p>
 
       <form id="loginForm" class="glass login hidden" novalidate>
@@ -202,7 +202,7 @@
         <!-- Crew -->
         <section id="crew-page" class="page">
           <div class="crew-head">
-            <h2>Crew leaderboard</h2>
+            <h2 class="shimmer">Crew leaderboard</h2>
             <div class="pill-group" id="crewPeriodPills" role="tablist" aria-label="Period">
               <span class="pill-glider" aria-hidden="true"></span>
               <button class="pill" data-period="day">Day</button>
@@ -234,7 +234,7 @@
         <section id="calendar-page" class="page">
           <div class="calendar-head">
             <button id="prevMonth" class="icon-btn" aria-label="Previous month">‹</button>
-            <h2 id="calendarTitle">Month</h2>
+            <h2 id="calendarTitle" class="shimmer">Month</h2>
             <button id="nextMonth" class="icon-btn" aria-label="Next month">›</button>
           </div>
           <div id="calendarGrid" class="calendar-grid glass"></div>
@@ -255,7 +255,7 @@
                 </div>
               </div>
               <label>Display name <input id="displayName" maxlength="30" required /></label>
-              <label>Starting balance ($) <input id="startingBalance" type="number" min="0" step="0.01" /></label>
+              <label class="hidden">Starting balance ($) <input id="startingBalance" type="number" min="0" step="0.01" /></label>
               <button class="btn" type="submit">Save profile</button>
             </form>
             <form class="panel glass settings cloud-only" id="passwordForm">
