@@ -96,16 +96,20 @@
     const chips = h("div", "sc-chips");
     if (m.paid) chips.append(h("span", "paid", "💸 " + m.paid));
     (m.symbols.length ? m.symbols : ["No trades yet"]).forEach((s) => chips.append(h("span", "", s)));
-    foot.append(chips, h("span", "sc-brand", "WDT Trade Journal"));
+    const brand = h("span", "sc-brand");
+    const NS2 = "http://www.w3.org/2000/svg", mk = document.createElementNS(NS2, "svg"), use = document.createElementNS(NS2, "use");
+    mk.setAttribute("class", "mark"); mk.setAttribute("aria-hidden", "true"); use.setAttribute("href", "#i-wdt"); mk.append(use);
+    brand.append(mk, document.createTextNode("WDT Trade Journal"));
+    foot.append(chips, brand);
 
     container.replaceChildren(top, period, big, svg, stats, foot);
   }
 
   // ---------------------------------------------------------------- canvas export
   const TONES = {
-    up:   { a: "#19e58f", b: "#00b3ff", glow: "rgba(25,229,143,0.55)", text: "#5dffb8" },
-    down: { a: "#ff4d6d", b: "#ff9a3d", glow: "rgba(255,77,109,0.5)", text: "#ff8095" },
-    flat: { a: "#7c8cff", b: "#b26bff", glow: "rgba(124,140,255,0.45)", text: "#c3cbff" },
+    up:   { a: "#4cc38a", b: "#4cc38a", glow: "rgba(0,0,0,0)", text: "#4cc38a" },
+    down: { a: "#e5534b", b: "#e5534b", glow: "rgba(0,0,0,0)", text: "#e5534b" },
+    flat: { a: "#c9a86a", b: "#c9a86a", glow: "rgba(0,0,0,0)", text: "#c9a86a" },
   };
 
   function roundRect(ctx, x, y, w, hh, r) {
@@ -118,11 +122,33 @@
     ctx.closePath();
   }
 
-  function fitFont(ctx, text, weight, maxSize, maxWidth) {
+  function fitFont(ctx, text, weight, maxSize, maxWidth, family) {
     let size = maxSize;
-    const fam = '-apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif';
+    const fam = family || '-apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif';
     do { ctx.font = `${weight} ${size}px ${fam}`; size -= 4; } while (ctx.measureText(text).width > maxWidth && size > 40);
     return ctx.font;
+  }
+
+  const MONO = 'ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace';
+  const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
+
+  // The WDT mark (same shapes as #i-wdt in index.html), drawn into a size x size box.
+  function drawMark(ctx, x, y, size) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(size / 64, size / 64);
+    ctx.lineJoin = "miter"; ctx.miterLimit = 3; ctx.lineCap = "butt";
+    ctx.beginPath(); ctx.arc(32, 32, 29.5, 0, Math.PI * 2); ctx.strokeStyle = "#c9a86a"; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(11.5, 11.5); ctx.lineTo(52.5, 52.5); ctx.strokeStyle = "#a32b3b"; ctx.lineWidth = 3.4; ctx.stroke();
+    const letters = () => {
+      ctx.beginPath(); ctx.moveTo(12.5, 24.5); ctx.lineTo(16.4, 39.5); ctx.lineTo(20.5, 29.5); ctx.lineTo(24.6, 39.5); ctx.lineTo(28.5, 24.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(32, 24.5); ctx.lineTo(32, 39.5); ctx.lineTo(34.5, 39.5); ctx.arc(34.5, 32, 7.5, Math.PI / 2, -Math.PI / 2, true); ctx.closePath(); ctx.stroke();
+      return () => ctx.fill();
+    };
+    ctx.lineCap = "square";
+    ctx.strokeStyle = ctx.fillStyle = "#0e0c0b"; ctx.lineWidth = 7; letters()();
+    ctx.beginPath(); ctx.moveTo(44.5, 24.5); ctx.lineTo(53.5, 24.5); ctx.moveTo(49, 24.5); ctx.lineTo(49, 39.5); ctx.stroke();
+    ctx.strokeStyle = "#ece4d4"; ctx.lineWidth = 2.8; letters();
+    ctx.beginPath(); ctx.moveTo(44.5, 24.5); ctx.lineTo(53.5, 24.5); ctx.moveTo(49, 24.5); ctx.lineTo(49, 39.5); ctx.stroke();
+    ctx.restore();
   }
 
   function drawCard(m) {
@@ -133,60 +159,49 @@
     const t = TONES[m.tone];
     const FAM = '-apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif';
 
-    // Background with soft colour blooms.
-    ctx.fillStyle = "#07080d";
+    // Flat obsidian with one thin champagne frame.
+    ctx.fillStyle = "#0b0a09";
     ctx.fillRect(0, 0, W, H);
-    const bloom = (x, y, r, col) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
-    bloom(180, 220, 700, t.glow);
-    bloom(980, 1180, 760, t.b + "55");
-    bloom(900, 160, 420, "rgba(120,90,255,0.25)");
-
-    // Glass card.
     const x = 70, y = 90, w = W - 140, hh = H - 180;
-    ctx.save();
-    roundRect(ctx, x, y, w, hh, 64);
-    ctx.fillStyle = "rgba(255,255,255,0.07)";
-    ctx.fill();
-    const edge = ctx.createLinearGradient(x, y, x + w, y + hh);
-    edge.addColorStop(0, "rgba(255,255,255,0.45)");
-    edge.addColorStop(0.5, "rgba(255,255,255,0.08)");
-    edge.addColorStop(1, "rgba(255,255,255,0.25)");
-    ctx.strokeStyle = edge; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.restore();
+    roundRect(ctx, x, y, w, hh, 36);
+    ctx.fillStyle = "#0e0c0b"; ctx.fill();
+    ctx.strokeStyle = "rgba(201,168,106,0.35)"; ctx.lineWidth = 2; ctx.stroke();
+    roundRect(ctx, x + 22, y + 22, w - 44, hh - 44, 20);
+    ctx.strokeStyle = "rgba(236,228,212,0.07)"; ctx.lineWidth = 2; ctx.stroke();
 
     const L = x + 70, R = x + w - 70;
 
     // Avatar + name.
     ctx.beginPath(); ctx.arc(L + 34, y + 110, 34, 0, Math.PI * 2);
-    const av = ctx.createLinearGradient(L, y + 76, L + 68, y + 144); av.addColorStop(0, t.a); av.addColorStop(1, t.b);
-    ctx.fillStyle = av; ctx.fill();
+    ctx.fillStyle = "#1a1714"; ctx.fill();
+    ctx.strokeStyle = "rgba(236,228,212,0.16)"; ctx.lineWidth = 2; ctx.stroke();
     if (m.avatarBitmap) {
       ctx.save(); ctx.beginPath(); ctx.arc(L + 34, y + 110, 33, 0, Math.PI * 2); ctx.clip();
       const b = m.avatarBitmap, side = Math.min(b.width, b.height);
       ctx.drawImage(b, (b.width - side) / 2, (b.height - side) / 2, side, side, L, y + 76, 68, 68);
       ctx.restore();
     } else {
-      ctx.fillStyle = "#06120c"; ctx.font = `700 34px ${FAM}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ece4d4"; ctx.font = `600 34px ${SERIF}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText((m.name || "?").slice(0, 1).toUpperCase(), L + 34, y + 112);
     }
     ctx.textBaseline = "middle";
-    ctx.textAlign = "left"; ctx.fillStyle = "#fff"; ctx.font = `600 38px ${FAM}`;
+    ctx.textAlign = "left"; ctx.fillStyle = "#ece4d4"; ctx.font = `600 38px ${FAM}`;
     ctx.fillText(m.name, L + 88, y + 112);
-    ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = `700 28px ${FAM}`;
+    ctx.textAlign = "right"; ctx.fillStyle = "rgba(236,228,212,0.6)"; ctx.font = `600 32px ${SERIF}`;
     ctx.fillText("P&L", R, y + 112);
 
     // Period.
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = `700 52px ${FAM}`;
+    ctx.fillStyle = "#ece4d4"; ctx.font = `600 56px ${SERIF}`;
     ctx.fillText(m.title, L, y + 260);
-    ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = `500 34px ${FAM}`;
+    ctx.fillStyle = "rgba(236,228,212,0.5)"; ctx.font = `500 34px ${FAM}`;
     ctx.fillText(m.sub, L, y + 310);
 
-    // The big number, with gradient + glow.
-    ctx.font = fitFont(ctx, m.big, 800, 190, R - L);
-    const g = ctx.createLinearGradient(L, 0, R, 0); g.addColorStop(0, t.a); g.addColorStop(1, t.b);
-    ctx.save(); ctx.shadowColor = t.glow; ctx.shadowBlur = 60; ctx.fillStyle = g;
-    ctx.fillText(m.big, L - 6, y + 510); ctx.restore();
+    // The big number, solid colour, monospace.
+    ctx.font = fitFont(ctx, m.big, 600, 170, R - L, MONO);
+    const g = t.a;
+    ctx.fillStyle = g;
+    ctx.fillText(m.big, L - 4, y + 505);
 
     // Sparkline.
     const sx = L, sy = y + 570, sw = R - L, sh = 230;
@@ -195,45 +210,46 @@
     const P = pts.map((v, i) => [sx + (i / (pts.length - 1)) * sw, sy + 10 + (1 - (v - min) / span) * (sh - 20)]);
     ctx.beginPath(); P.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
     ctx.lineTo(P.at(-1)[0], sy + sh); ctx.lineTo(P[0][0], sy + sh); ctx.closePath();
-    const fill = ctx.createLinearGradient(0, sy, 0, sy + sh); fill.addColorStop(0, t.a + "66"); fill.addColorStop(1, t.a + "00");
+    const fill = ctx.createLinearGradient(0, sy, 0, sy + sh); fill.addColorStop(0, t.a + "33"); fill.addColorStop(1, t.a + "00");
     ctx.fillStyle = fill; ctx.fill();
     ctx.beginPath(); P.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
-    ctx.strokeStyle = g; ctx.lineWidth = 6; ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.save(); ctx.shadowColor = t.glow; ctx.shadowBlur = 24; ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.stroke();
     const last = P.at(-1);
-    ctx.beginPath(); ctx.arc(last[0], last[1], 11, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.beginPath(); ctx.arc(last[0], last[1], 8, 0, Math.PI * 2); ctx.fillStyle = "#ece4d4"; ctx.fill();
 
     // Stats row.
     const top = y + 880, colW = (R - L) / 4;
     m.stats.forEach((s, i) => {
       const cx = L + colW * i;
-      let size = 54; ctx.font = `700 ${size}px ${FAM}`;
-      while (size > 30 && ctx.measureText(s.v).width > colW - 20) ctx.font = `700 ${(size -= 2)}px ${FAM}`; // long values shrink instead of overlapping
-      ctx.fillStyle = "#fff"; ctx.fillText(s.v, cx, top);
-      ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = `500 28px ${FAM}`; ctx.fillText(s.k, cx, top + 46);
+      let size = 48; ctx.font = `600 ${size}px ${MONO}`;
+      while (size > 28 && ctx.measureText(s.v).width > colW - 20) ctx.font = `600 ${(size -= 2)}px ${MONO}`; // long values shrink instead of overlapping
+      ctx.fillStyle = "#ece4d4"; ctx.fillText(s.v, cx, top);
+      ctx.fillStyle = "rgba(236,228,212,0.5)"; ctx.font = `500 28px ${FAM}`; ctx.fillText(s.k, cx, top + 46);
     });
 
     // Divider + chips + brand.
-    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(L, top + 100, R - L, 2);
+    ctx.fillStyle = "rgba(236,228,212,0.1)"; ctx.fillRect(L, top + 100, R - L, 2);
     let cx = L; const cy = top + 150;
-    ctx.font = `600 26px ${FAM}`;
-    const brandW = ctx.measureText("WDT Trade Journal").width + 30;
-    ctx.font = `600 28px ${FAM}`;
+    ctx.font = `600 28px ${SERIF}`;
+    const brandW = ctx.measureText("WDT Trade Journal").width + 80;
+    ctx.font = `500 28px ${MONO}`;
     const chipList = [...(m.paid ? [m.paid] : []), ...(m.symbols.length ? m.symbols : m.paid ? [] : ["No trades yet"])];
     chipList.forEach((s, i) => {
       const isPaid = m.paid && i === 0;
       const tw = ctx.measureText(s).width + 44;
       if (cx + tw > R - brandW) return; // keep chips clear of the brand mark
-      roundRect(ctx, cx, cy, tw, 54, 27);
+      roundRect(ctx, cx, cy, tw, 54, 10);
       if (isPaid) { const gg = ctx.createLinearGradient(cx, cy, cx + tw, cy + 54); gg.addColorStop(0, "#ffd66b"); gg.addColorStop(1, "#ffb020"); ctx.fillStyle = gg; }
-      else ctx.fillStyle = "rgba(255,255,255,0.1)";
+      else ctx.fillStyle = "rgba(236,228,212,0.04)";
       ctx.fill();
-      ctx.strokeStyle = isPaid ? "rgba(255,214,107,0.9)" : "rgba(255,255,255,0.18)"; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = isPaid ? "#2a1a00" : "#fff"; ctx.fillText(s, cx + 22, cy + 37);
+      ctx.strokeStyle = isPaid ? "rgba(255,214,107,0.9)" : "rgba(236,228,212,0.18)"; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = isPaid ? "#2a1a00" : "#ece4d4"; ctx.fillText(s, cx + 22, cy + 37);
       cx += tw + 14;
     });
-    ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.font = `600 26px ${FAM}`;
+    ctx.textAlign = "right"; ctx.fillStyle = "rgba(236,228,212,0.7)"; ctx.font = `600 28px ${SERIF}`;
     ctx.fillText("WDT Trade Journal", R, cy + 37);
+    drawMark(ctx, R - ctx.measureText("WDT Trade Journal").width - 52, cy + 6, 42);
     return c;
   }
 
