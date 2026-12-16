@@ -14,6 +14,8 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 | Your password | To sign you in. It is stored hashed by Supabase; nobody, including the organizer, can read it. | Nobody |
 | Display name | Shown next to your trades and on the Crew board. It starts as the part of your email before the "@"; you can change it in Settings. | All members |
 | Your trades: date, instrument, side, contracts, entry, exit, stop, target, fees, setup, notes | The point of the journal | All members can view them. Only you can add, edit or delete yours. |
+| Your prop and personal accounts: name, firm, type, size, drawdown and profit target rules, and the platform account ID from your imports | To track each account's balance and limits, and to match imported trades to the right account | All members can view them. Only you can change yours. |
+| Trade times and import IDs from platform exports (Tradovate, NinjaTrader, Rithmic, TopstepX) | So imported trades aren't added twice | All members |
 | Chart screenshots you attach | Shown with the trade | All members, through short-lived private links. The storage bucket is not public. |
 
 **In your own browser only:**
@@ -27,7 +29,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 - No cookies for tracking, no analytics, no ads, no tracking pixels, no third-party embeds.
 - No fonts, scripts or libraries are loaded from other sites. Everything is served from the journal's own site, and the page's security policy blocks anything else except Supabase.
 - Your data is not sold, shared with advertisers, or sent to any AI service.
-- The journal doesn't ask for your real name, phone number, location, broker logins or account numbers. Please don't put them in notes or screenshots.
+- The journal doesn't ask for your real name, phone number, location or broker logins. Imported files are read inside your browser and only the trade fields above are saved, never the file itself. Platform account IDs are visible to the group, so leave that field empty if you'd rather keep them private.
 
 ## Services the journal runs on
 

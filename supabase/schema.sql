@@ -174,6 +174,7 @@ create trigger trades_screenshot_owner before insert or update on public.trades
 revoke all on public.allowed_emails from anon, authenticated;
 revoke all on public.profiles from anon;
 revoke all on public.trades from anon;
+revoke all on public.accounts from anon;
 
 -- Screenshots left behind with no trade pointing at them (for example after a
 -- removed member's trades were deleted). Run this to see them, then delete them in
