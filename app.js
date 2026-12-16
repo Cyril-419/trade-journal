@@ -85,6 +85,17 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+// Icons come from the SVG sprite at the top of index.html.
+function icon(name, cls = "ic") {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", cls); svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(NS, "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
+}
+
 let toastTimer;
 function toast(msg, kind) {
   const t = $("#toast");
@@ -245,7 +256,7 @@ function renderAccountStrip() {
       bar(100 - st.dailyUsedPct, st.dailyUsedPct > 75 ? "danger" : st.dailyUsedPct > 50 ? "warn" : "ok"),
       el("small", { class: "muted" }, `${st.todayPnl >= 0 ? "Up " + money(st.todayPnl) : "Down " + money(-st.todayPnl)} today · ${money(Number(a.daily_loss))} daily limit`)));
     if (st.target !== null && a.kind === "eval") rows.push(el("div", { class: "acc-row" },
-      el("span", {}, st.net >= st.target ? "Target reached" : "To target"), el("b", { class: st.net >= st.target ? "pos" : "" }, st.net >= st.target ? "✓" : money(st.target - st.net)),
+      el("span", {}, st.net >= st.target ? "Target reached" : "To target"), el("b", { class: st.net >= st.target ? "pos" : "" }, st.net >= st.target ? icon("check") : money(st.target - st.net)),
       bar(st.targetPct, "target"), el("small", { class: "muted" }, `${Math.round(st.targetPct)}% of ${money(st.target)}`)));
     if (st.paidOut) rows.push(el("div", { class: "acc-row paid-row" },
       el("span", {}, "Paid out"), el("b", { class: "paid-text" }, money(st.paidOut)),
@@ -330,7 +341,7 @@ function tradeItem(t) {
     el("span", { class: "ti-main" },
       el("b", {}, `${t.symbol} · ${capital(t.side)} · ${t.qty}`),
       el("small", {}, [t.date, state.viewing === "all" ? nameOf(t.user_id) : null, t.setup || null].filter(Boolean).join(" · "))),
-    t.screenshot ? el("span", { class: "ti-shot", title: "Has screenshot" }, "▣") : null,
+    t.screenshot ? el("span", { class: "ti-shot", title: "Has screenshot" }, icon("image")) : null,
     el("span", { class: `ti-pnl ${pnlClass(p)}` }, signedMoney(p), el("small", {}, fmtR(S.rMultiple(t)))));
 }
 
@@ -397,7 +408,7 @@ function renderJournal() {
       el("td", { class: `num ${r === null ? "muted" : pnlClass(r)}` }, fmtR(r)),
       el("td", { class: "col-session" }, sessionLabel(t) ? el("span", { class: `tag sess ${S.sessionOf(t, myTz())}` }, sessionLabel(t)) : el("span", { class: "muted" }, "–")),
       el("td", { class: "setup" }, t.setup),
-      el("td", { class: "muted" }, t.screenshot ? "▣" : ""));
+      el("td", { class: "muted" }, t.screenshot ? icon("image") : ""));
   }));
 
   const s = S.summary(rows);
@@ -550,7 +561,7 @@ function renderSettings() {
 
 function renderViewing() {
   $("#viewingName").textContent = state.viewing === "all" ? "Everyone" : viewingMe() && state.names.size > 1 ? `${nameOf(state.me.id)} (you)` : nameOf(state.viewing);
-  $("#viewingAvatar").replaceWith(state.viewing === "all" ? el("span", { class: "avatar", id: "viewingAvatar" }, "★") : Object.assign(avatarEl(state.viewing), { id: "viewingAvatar" }));
+  $("#viewingAvatar").replaceWith(state.viewing === "all" ? el("span", { class: "avatar", id: "viewingAvatar" }, icon("crew")) : Object.assign(avatarEl(state.viewing), { id: "viewingAvatar" }));
   $("#viewingBtn").classList.toggle("single", state.names.size < 2);
 }
 
@@ -604,7 +615,7 @@ async function openDetail(t, origin) {
       el("div", {},
         el("h3", {}, `${t.symbol} · ${capital(t.side)} · ${t.qty} ${inst?.micro ? "micro" : "mini"}${t.qty > 1 ? "s" : ""}`),
         el("p", { class: "muted small" }, `${[nameOf(t.user_id), new Date(t.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + (t.entry_time ? " " + t.entry_time + (t.exit_time ? "–" + t.exit_time : "") : ""), sessionLabel(t), accountLabel(t.account_id), t.setup].filter(Boolean).join(" · ")}`)),
-      el("button", { class: "icon-btn", "data-close": "", "aria-label": "Close" }, "✕")),
+      el("button", { class: "icon-btn", "data-close": "", "aria-label": "Close" }, icon("x"))),
     el("div", { class: `detail-pnl ${pnlClass(p)}` }, signedMoney(p), el("small", {}, `${S.tradePoints(t)} pts · ${S.tradeTicks(t)} ticks${r !== null ? " · " + fmtR(r) : ""}${copies.length > 1 ? ` · ${signedMoney(S.round2(copies.reduce((x, c) => x + S.tradePnl(c), 0)))} across ${copies.length} accounts` : ""}`)),
     copies.length > 1 ? el("div", { class: "copy-list" }, ...copies.map((c) => el("span", { class: "chip-s" }, accountLabel(c.account_id) || "No account", el("b", { class: pnlClass(S.tradePnl(c)) }, " " + signedMoney(S.tradePnl(c)))))) : null,
     el("div", { class: "kv-grid" },
@@ -772,7 +783,7 @@ async function submitPayout(e) {
     FX.pulse(btn, "ok");
     setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
     renderAll();
-    toast(i >= 0 ? `Payout updated: ${money(saved.amount)}` : `Payout logged: ${money(saved.amount)}. Nice work.`, "ok");
+    toast(i >= 0 ? `Payout updated: ${money(saved.amount)}` : `💸 ${money(saved.amount)} paid out. Logged.`, "ok");
   } catch (err) {
     btn.disabled = false;
     FX.pulse(btn, "bad");
@@ -1245,14 +1256,12 @@ function showIntro(which) {
   $("#intro").classList.remove("hidden");
   ["#loginForm", "#soloStart", "#notMember", "#configError"].forEach((s) => $(s).classList.add("hidden"));
   if (which) $(which).classList.remove("hidden");
-  const ex = $("#explode");
-  ex.classList.remove("exploded");
-  $("#explodeToggle").textContent = "Collapse view";
-  setTimeout(() => ex.classList.add("exploded"), FX.reduced() ? 0 : 450);
+  window.Logo3D?.start();
   document.body.classList.remove("booting");
 }
 
 async function enterApp() {
+  window.Logo3D?.stop();
   $("#intro").classList.add("hidden");
   $("#app").classList.remove("hidden");
   document.body.classList.remove("booting");
@@ -1292,13 +1301,8 @@ function wire() {
     else openForm(null);
   }));
   FX.tilt($("#shareCard"));
-  FX.tilt($("#explode"), 14);
 
   // Landing
-  $("#explodeToggle").addEventListener("click", () => {
-    const on = $("#explode").classList.toggle("exploded");
-    $("#explodeToggle").textContent = on ? "Collapse view" : "Explode view";
-  });
   $("#startBtn").addEventListener("click", () => enterApp());
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1326,7 +1330,7 @@ function wire() {
       ...ids.map((id) => el("button", { role: "menuitem", class: id === state.viewing ? "current" : "", onclick: () => { FX.closeMenu(); setViewing(id); } },
         avatarEl(id), id === state.me.id ? `${nameOf(id)} (you)` : nameOf(id))),
       el("button", { role: "menuitem", class: state.viewing === "all" ? "current" : "", onclick: () => { FX.closeMenu(); setViewing("all"); } },
-        el("span", { class: "avatar" }, "★"), "Everyone"));
+        el("span", { class: "avatar" }, icon("crew")), "Everyone"));
     FX.menu($("#viewingMenu"), e.currentTarget);
   });
   $("#moreBtn").addEventListener("click", (e) => FX.menu($("#moreMenu"), e.currentTarget));

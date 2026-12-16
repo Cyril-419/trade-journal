@@ -1,0 +1,157 @@
+/* ==================================================================================
+   WDT additions on top of the glass theme in styles.css:
+   the WDT mark, line icons, and monospace numbers. Colours and glass stay as they are.
+   ================================================================================== */
+:root, [data-theme="dark"] {
+  /* Obsidian, bone and champagne, on the glass theme. */
+  --bg: #0b0a09;
+  --glass: rgba(236, 228, 212, 0.055);
+  --glass-strong: rgba(24, 21, 18, 0.74);
+  --glass-edge: rgba(236, 228, 212, 0.12);
+  --glass-hi: rgba(236, 228, 212, 0.2);
+  --hairline: rgba(236, 228, 212, 0.08);
+  --text: #ece4d4;
+  --muted: #9a907f;
+  --accent: #c9a86a;
+  --accent-2: #e8d3a2;
+  --on-accent: #16120b;
+  --pos: #4cc38a;
+  --neg: #e5534b;
+  --pos-soft: rgba(76, 195, 138, 0.13);
+  --neg-soft: rgba(229, 83, 75, 0.13);
+  --blob-1: #8a6a2e; --blob-2: #6b1a26; --blob-3: #4a3a1c;
+  --gold: #e0b75a; --gold-2: #c9902e; --gold-soft: rgba(224, 183, 90, 0.13); --gold-text: #e3c27a;
+}
+[data-theme="light"] {
+  --bg: #efe9df;
+  --glass: rgba(255, 252, 246, 0.74);
+  --glass-strong: rgba(255, 252, 246, 0.92);
+  --glass-edge: rgba(26, 22, 18, 0.09);
+  --glass-hi: rgba(255, 255, 255, 0.95);
+  --hairline: rgba(26, 22, 18, 0.08);
+  --text: #1a1612;
+  --muted: #6e6458;
+  --accent: #8a6a2e;
+  --accent-2: #b8914a;
+  --on-accent: #fbf7ef;
+  --pos: #1d7f51;
+  --neg: #b8352b;
+  --pos-soft: rgba(29, 127, 81, 0.1);
+  --neg-soft: rgba(184, 53, 43, 0.09);
+  --shadow: 0 1px 2px rgba(40, 30, 15, 0.05), 0 6px 16px -4px rgba(40, 30, 15, 0.07), 0 22px 44px -18px rgba(60, 40, 10, 0.16);
+  --blob-1: #e3cfa3; --blob-2: #e8c3c3; --blob-3: #d9cbb0;
+  --gold: #d9a43a; --gold-2: #b07a1c; --gold-soft: rgba(201, 144, 46, 0.14); --gold-text: #8a5d10;
+}
+/* Champagne instead of the purple-pink gradients. */
+.grad, .intro-brand b { background: linear-gradient(120deg, #b8914a, #f0dcae 45%, #c9a86a 75%, #9c7a3c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme="light"] .grad, [data-theme="light"] .intro-brand b { background: linear-gradient(120deg, #6e521f, #a8823e 50%, #7d6230); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.btn.primary { color: var(--on-accent); }
+.share-card[data-tone="flat"] { --a: #c9a86a; --b: #f0dcae; --glow: rgba(201, 168, 106, 0.35); }
+.tag.sess.nypm { background: color-mix(in srgb, #c9a86a 18%, transparent); color: color-mix(in srgb, #a88446 85%, var(--text)); }
+
+:root {
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --mark-ring: rgba(255, 255, 255, 0.75);
+
+  --oxblood: #e5484d;
+}
+[data-theme="light"] { --mark-ring: rgba(20, 22, 32, 0.7); --oxblood: #d1343a; }
+
+/* ---------------------------------------------------------------- numbers */
+.num, .value, .acc-bal, .acc-row b, .crew-pnl, .cal-pnl, .cal-paid, .sc-big, .sc-stat span, .detail-pnl, .pv-big, .pv-meta,
+.ti-pnl, .pr-amt, .pb-main b, .acc-summary b, .acc-tr, .st-row, .kv b, .metrics .value, .trades-table td.num, .ip-row,
+input[type="number"], .payout-amount input, .chip-s b, .paid-text, #monthSummary, #journalSummary, .layer b {
+  font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+}
+/* Mono digits are wider: keep big numbers from clipping. */
+.card .value { font-size: clamp(0.95rem, 1.35vw, 1.2rem); letter-spacing: -0.035em; }
+.sc-big { letter-spacing: -0.05em; }
+
+/* ---------------------------------------------------------------- brand mark */
+.mark { width: 30px; height: 30px; color: var(--text); flex: none; }
+.mark-lg { width: 54px; height: 54px; }
+.brand-name small { font-size: 0.66rem; color: var(--muted); letter-spacing: 0.14em; text-transform: uppercase; display: block; font-weight: 600; margin-top: 0.1rem; }
+.sc-brand { display: inline-flex; align-items: center; gap: 0.4rem; --mark-bg: #16171d; --mark-ring: rgba(255, 255, 255, 0.75); color: #fff; }
+.sc-brand .mark { width: 18px; height: 18px; color: #fff; }
+@media (max-width: 720px) { .brand-name small { display: none; } }
+
+/* ---------------------------------------------------------------- icons */
+.ic { width: 1em; height: 1em; display: inline-block; vertical-align: -0.125em; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn .ic { width: 16px; height: 16px; }
+#moreBtn .ic { width: 18px; height: 18px; }
+.caret .ic { width: 12px; height: 12px; }
+
+@media (max-width: 860px) {
+  /* Headline first on phones, the exploded cards after it. */
+  .explode-wrap { order: 1; }
+  .pill-group:not(.vertical) .pill { padding-left: 0.7rem; padding-right: 0.7rem; }
+}
+.share-card[data-tone="up"] { --a: #4cc38a; --b: #c9e8a8; --glow: rgba(76, 195, 138, 0.4); }
+.share-card[data-tone="down"] { --a: #e5534b; --b: #e8a86a; --glow: rgba(229, 83, 75, 0.4); }
+.mark { --mark-bg: var(--bg); }
+
+/* Intro layers: bronze, champagne and oxblood glass instead of blue and purple. */
+.layer { border-color: rgba(236, 228, 212, 0.3); color: #f6efe1; }
+.l-setup  { background: linear-gradient(135deg, rgba(74, 58, 30, 0.88), rgba(40, 32, 20, 0.88)); }
+.l-levels { background: linear-gradient(135deg, rgba(110, 86, 44, 0.86), rgba(58, 45, 24, 0.86)); }
+.l-chart  { background: linear-gradient(135deg, rgba(201, 168, 106, 0.82), rgba(140, 108, 52, 0.84)); color: #1a140a; }
+.l-chart polyline { stroke: #1a140a; }
+.l-notes  { background: linear-gradient(135deg, rgba(122, 32, 44, 0.88), rgba(70, 18, 26, 0.9)); }
+[data-theme="light"] .layer { border-color: rgba(255, 255, 255, 0.55); }
+
+/* P&L card: obsidian with a champagne bloom. */
+.share-card {
+  background:
+    radial-gradient(120% 70% at 0% 0%, var(--glow), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, color-mix(in srgb, var(--b) 30%, transparent), transparent 70%),
+    radial-gradient(60% 40% at 90% 10%, rgba(201, 168, 106, 0.18), transparent 70%),
+    #0b0a09;
+  border-color: rgba(236, 228, 212, 0.18);
+}
+.share-card::before { background: rgba(236, 228, 212, 0.04); border-color: rgba(236, 228, 212, 0.12); }
+[data-theme="light"] .share-card { box-shadow: 0 30px 60px -24px rgba(60, 40, 10, 0.45), 0 8px 20px -8px rgba(60, 40, 10, 0.25); }
+
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  :root, [data-theme="dark"] { --bar: rgba(22, 19, 16, 0.95); --sheet: #161310; }
+  [data-theme="light"] { --bar: rgba(255, 252, 246, 0.96); --sheet: #fffcf6; }
+  dialog.sheet::backdrop { background: rgba(8, 7, 6, 0.6); }
+  [data-theme="light"] dialog.sheet::backdrop { background: rgba(40, 30, 15, 0.35); }
+  .l-setup, .l-levels, .l-notes, .l-chart { background-color: transparent; }
+}
+
+/* ---------------------------------------------------------------- monogram "the cut" */
+.mark { width: 40px; height: 20px; color: var(--accent); }
+.brand .mark { --mk: url(#gold-s); }
+.sc-brand .mark { width: 30px; height: 15px; --mk: url(#gold-s); }
+
+/* ---------------------------------------------------------------- start screen: gold 3D logo */
+.intro { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 0.5rem; max-width: 900px; align-content: center; }
+.intro-copy { display: flex; flex-direction: column; align-items: center; }
+.intro .lede { margin-left: auto; margin-right: auto; }
+.intro-brand { justify-content: center; font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-bottom: 0.9rem; }
+.intro-brand b { font-weight: 700; }
+.intro .login { text-align: left; }
+.logo3d-wrap { order: -1; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; }
+.logo3d { width: min(440px, 82vw); aspect-ratio: 96 / 46; perspective: 1100px; cursor: grab; touch-action: pan-y; outline: none; position: relative; }
+.logo3d.grab { cursor: grabbing; }
+.logo3d::after { /* soft floor shadow */
+  content: ""; position: absolute; left: 18%; right: 18%; bottom: -16%; height: 14%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent); pointer-events: none;
+}
+[data-theme="light"] .logo3d::after { background: radial-gradient(closest-side, rgba(60, 40, 10, 0.28), transparent); }
+.logo3d-obj { position: absolute; inset: 0; transform-style: preserve-3d; }
+.l3d { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateZ(calc(var(--z) * 1.4px - 6px)); --mk: rgba(214, 178, 98, 0.07); }
+.l3d.front { transform: translateZ(5.6px); --mk: url(#gold-3d); --sw: 8.5px; }
+.l3d.rim { transform: translateZ(5.7px); --mk: url(#gold-s); filter: drop-shadow(0 0 3px rgba(255, 226, 160, 0.35)); }
+.logo3d::before { /* warm light behind the glass */
+  content: ""; position: absolute; inset: -20% 5%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(201, 168, 106, 0.22), transparent 70%);
+}
+[data-theme="light"] .l3d { --mk: rgba(138, 100, 32, 0.07); }
+[data-theme="light"] .l3d.front { --mk: rgba(214, 178, 98, 0.22); }
+[data-theme="light"] .l3d.rim { --mk: #8a6420; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 2px 4px rgba(90, 60, 15, 0.25)); }
+.logo3d-hint { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.68rem !important; opacity: 0.6; margin: 1.6rem 0 0.4rem; }
+@media (max-width: 860px) {
+  .logo3d-wrap { order: -1; }
+  .intro { padding-top: 1.5rem; }
+}
