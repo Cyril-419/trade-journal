@@ -16,8 +16,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")
           || JSON.parse(localStorage.getItem(LEGACY_KEY) || "null") || {};
-        return { trades: saved.trades || [], name: saved.name || "You" };
-      } catch { return { trades: [], name: "You" }; }
+        return { trades: saved.trades || [], accounts: saved.accounts || [], name: saved.name || "You" };
+      } catch { return { trades: [], accounts: [], name: "You" }; }
     };
     const write = (data) => localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
 
@@ -45,7 +45,25 @@
       async saveMany(trades) {
         const d = read();
         const now = Date.now();
-        d.trades.push(...trades.map((t, i) => ({ ...t, user_id: "solo", created_at: new Date(now + i).toISOString() })));
+        const seen = new Set(d.trades.map((t) => t.import_key).filter(Boolean));
+        const fresh = trades.filter((t) => !t.import_key || !seen.has(t.import_key));
+        d.trades.push(...fresh.map((t, i) => ({ ...t, user_id: "solo", created_at: new Date(now + i).toISOString() })));
+        write(d);
+        return fresh.length;
+      },
+      async listAccounts() { return read().accounts.map((a) => ({ ...a, user_id: "solo" })); },
+      async saveAccount(a) {
+        const d = read();
+        const row = { ...a, id: a.id || S.newId(), user_id: "solo", created_at: a.created_at || new Date().toISOString() };
+        const i = d.accounts.findIndex((x) => x.id === row.id);
+        if (i >= 0) d.accounts[i] = row; else d.accounts.push(row);
+        write(d);
+        return row;
+      },
+      async deleteAccount(a) {
+        const d = read();
+        d.accounts = d.accounts.filter((x) => x.id !== a.id);
+        d.trades.forEach((t) => { if (t.account_id === a.id) t.account_id = null; });
         write(d);
       },
       async deleteTrade(t) { const d = read(); d.trades = d.trades.filter((x) => x.id !== t.id); write(d); },
@@ -84,10 +102,16 @@
     let user = null;
     const urlCache = new Map();
     const fail = (error) => { if (error) throw new Error(error.message || String(error)); };
-    const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,created_at";
+    const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,copy_group,created_at";
+    const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,created_at";
     const toRow = (t) => ({
       date: t.date, symbol: t.symbol, side: t.side, qty: t.qty, entry: t.entry, exit: t.exit,
       stop: t.stop, target: t.target, fees: t.fees, setup: t.setup, notes: t.notes, screenshot: t.screenshot,
+      account_id: t.account_id, entry_time: t.entry_time, exit_time: t.exit_time, import_key: t.import_key, copy_group: t.copy_group,
+    });
+    const toAccountRow = (a) => ({
+      name: a.name, firm: a.firm, kind: a.kind, size: a.size, daily_loss: a.daily_loss, max_dd: a.max_dd, dd_type: a.dd_type,
+      dd_locks: a.dd_locks, lock_buffer: a.lock_buffer || 0, profit_target: a.profit_target, platform_account: a.platform_account, active: a.active,
     });
 
     return {
@@ -157,16 +181,45 @@
         fail(error);
         return S.normalizeTrade(data);
       },
+      // Imported rows carry an import_key; the database skips any it already has.
       async saveMany(trades) {
-        for (let i = 0; i < trades.length; i += 500) {
-          const { error } = await sb.from("trades").insert(trades.slice(i, i + 500).map((t) => ({ id: t.id, ...toRow(t) })));
+        let added = 0;
+        const keyed = trades.filter((t) => t.import_key), plain = trades.filter((t) => !t.import_key);
+        for (let i = 0; i < keyed.length; i += 500) {
+          const { data, error } = await sb.from("trades")
+            .upsert(keyed.slice(i, i + 500).map((t) => ({ id: t.id, ...toRow(t) })), { onConflict: "user_id,import_key", ignoreDuplicates: true })
+            .select("id");
           fail(error);
+          added += data.length;
         }
+        for (let i = 0; i < plain.length; i += 500) {
+          const { error } = await sb.from("trades").insert(plain.slice(i, i + 500).map((t) => ({ id: t.id, ...toRow(t) })));
+          fail(error);
+          added += Math.min(500, plain.length - i);
+        }
+        return added;
       },
-      async deleteTrade(t) {
+      async listAccounts() {
+        const { data, error } = await sb.from("accounts").select(ACOLS).order("created_at");
+        fail(error);
+        return data;
+      },
+      async saveAccount(a) {
+        const q = a.id
+          ? sb.from("accounts").update(toAccountRow(a)).eq("id", a.id).eq("user_id", user.id)
+          : sb.from("accounts").insert(toAccountRow(a));
+        const { data, error } = await q.select(ACOLS).single();
+        fail(error);
+        return data;
+      },
+      async deleteAccount(a) {
+        const { error } = await sb.from("accounts").delete().eq("id", a.id).eq("user_id", user.id);
+        fail(error);
+      },
+      async deleteTrade(t, { keepShot = false } = {}) {
         const { error } = await sb.from("trades").delete().eq("id", t.id).eq("user_id", user.id);
         fail(error);
-        if (t.screenshot) await this.removeScreenshot(t.screenshot);
+        if (t.screenshot && !keepShot) await this.removeScreenshot(t.screenshot);
       },
       async deleteAllMine() {
         const { error } = await sb.from("trades").delete().eq("user_id", user.id);
