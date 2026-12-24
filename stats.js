@@ -83,7 +83,9 @@
     return out;
   }
 
+  // Out at your entry price is break even, even though fees leave it slightly negative.
   function outcome(t) {
+    if (tradePoints(t) === 0) return "be";
     const p = tradePnl(t);
     return p > 0 ? "win" : p < 0 ? "loss" : "be";
   }
@@ -97,11 +99,12 @@
   // ---- Many trades ----------------------------------------------------------
   function summary(trades) {
     const pnls = trades.map(tradePnl);
-    const wins = pnls.filter((p) => p > 0);
-    const losses = pnls.filter((p) => p < 0);
+    const results = trades.map(outcome);
+    const wins = pnls.filter((_, i) => results[i] === "win");
+    const losses = pnls.filter((_, i) => results[i] === "loss");
     const sum = (arr) => arr.reduce((a, b) => a + b, 0);
     const grossWin = sum(wins);
-    const grossLoss = Math.abs(sum(losses));
+    const grossLoss = Math.abs(sum(pnls.filter((p) => p < 0))); // includes fees paid on break-even trades
     const decided = wins.length + losses.length; // breakeven trades don't count toward win rate
     const rs = trades.map(rMultiple).filter((r) => r !== null);
 
@@ -113,7 +116,7 @@
       netPnl: round2(sum(pnls)),
       avgPnl: trades.length ? round2(sum(pnls) / trades.length) : 0,
       avgWin: wins.length ? round2(grossWin / wins.length) : 0,
-      avgLoss: losses.length ? round2(-grossLoss / losses.length) : 0,
+      avgLoss: losses.length ? round2(sum(losses) / losses.length) : 0,
       // Profit factor = gross profit / gross loss. Above 1 means the strategy makes money.
       profitFactor: grossLoss ? round2(grossWin / grossLoss) : (grossWin ? Infinity : 0),
       best: pnls.length ? Math.max(...pnls) : 0,
@@ -164,6 +167,12 @@
       totals[day] = round2(totals[day] + tradePnl(t));
     }
     return WEEKDAYS.map((d, i) => [d, totals[i]]);
+  }
+
+  // Monday to Friday, plus Sunday (futures open Sunday evening) or Saturday when there are trades on them.
+  function weekdayBars(trades) {
+    const days = new Set(trades.map((t) => new Date(t.date + "T12:00:00").getDay()));
+    return pnlByWeekday(trades).filter((_, i) => (i >= 1 && i <= 5) || days.has(i));
   }
 
   // { "2026-11-16": { pnl: 120.5, count: 3 }, ... }
@@ -257,32 +266,59 @@
     return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute, +parts.second) - Math.floor(ms / 1000) * 1000;
   }
 
-  // Which session a clock time (in the trader's own time zone) falls in.
-  const sessionMemo = new Map();
-  function sessionAt(date, time, tz) {
+  // A clock time in the trader's own time zone, as New York sees it: { date, minutes, ms }.
+  // Remembered per date + time + zone, because the time zone maths is slow on phones.
+  const clockMemo = new Map();
+  function nyClock(date, time, tz) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "") || !/^\d{2}:\d{2}/.test(time || "")) return null;
     const key = `${date} ${time.slice(0, 5)} ${tz || ""}`;
-    if (sessionMemo.has(key)) return sessionMemo.get(key);
-    if (sessionMemo.size > 20000) sessionMemo.clear();
-    const id = sessionAtUncached(date, time, tz);
-    sessionMemo.set(key, id);
-    return id;
-  }
-  function sessionAtUncached(date, time, tz) {
-    let minutes;
+    if (clockMemo.has(key)) return clockMemo.get(key);
+    if (clockMemo.size > 20000) clockMemo.clear();
+    let out = null;
     try {
       const wall = Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10), +time.slice(0, 2), +time.slice(3, 5));
       const zone = tz || "America/New_York";
-      const utc = wall - tzOffset(zone, wall - tzOffset(zone, wall));
-      const ny = new Date(utc + tzOffset("America/New_York", utc));
-      minutes = ny.getUTCHours() * 60 + ny.getUTCMinutes();
-    } catch { return null; } // unknown time zone
+      out = nyAt(wall - tzOffset(zone, wall - tzOffset(zone, wall)));
+    } catch { /* unknown time zone */ }
+    clockMemo.set(key, out);
+    return out;
+  }
+  function nyAt(ms) {
+    const ny = new Date(ms + tzOffset("America/New_York", ms));
+    return { date: ny.toISOString().slice(0, 10), minutes: ny.getUTCHours() * 60 + ny.getUTCMinutes(), ms };
+  }
+
+  // Which session a clock time (in the trader's own time zone) falls in.
+  function sessionAt(date, time, tz) {
+    const at = nyClock(date, time, tz);
+    if (!at) return null;
     const m = (hhmm) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5);
     for (const x of SESSIONS) {
       const a = m(x.from), b = m(x.to);
-      if (a < b ? minutes >= a && minutes < b : minutes >= a || minutes < b) return x.id;
+      if (a < b ? at.minutes >= a && at.minutes < b : at.minutes >= a || at.minutes < b) return x.id;
     }
     return null;
+  }
+
+  // ---- Trading days -----------------------------------------------------------
+  // Prop firms start a new day when futures reopen at 18:00 New York, not at midnight,
+  // so an evening trade belongs to the next day. Weekend dates belong to Monday.
+  const ROLL = 18 * 60;
+  const addDays = (date, n) => new Date(Date.parse(date + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+  function rollDay(date, minutes) {
+    let d = minutes >= ROLL ? addDays(date, 1) : date;
+    const wd = new Date(d + "T00:00:00Z").getUTCDay();
+    if (wd === 6) d = addDays(d, 2); else if (wd === 0) d = addDays(d, 1);
+    return d;
+  }
+  // Without an entry time, the date on the trade is the best we know.
+  function tradingDay(t, tz) {
+    const at = nyClock(t.date, t.entry_time, tz);
+    return at ? rollDay(at.date, at.minutes) : rollDay(t.date, 0);
+  }
+  function tradingToday(now = Date.now()) {
+    const at = nyAt(now);
+    return rollDay(at.date, at.minutes);
   }
 
   // The session saved on the trade, or worked out from its entry time.
@@ -318,61 +354,78 @@
   }
 
   // ---- Prop accounts --------------------------------------------------------
+  // Trades with their trading day, oldest first. Within a day they go by entry time when every
+  // trade that day has one, otherwise in the order they were logged.
+  function byTradingDay(trades, tz) {
+    const rows = sortByDate(trades).map((t, i) => ({ t, i, day: tradingDay(t, tz), ms: nyClock(t.date, t.entry_time, tz)?.ms ?? null }));
+    const untimed = new Set(rows.filter((r) => r.ms === null).map((r) => r.day));
+    return rows.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : untimed.has(a.day) ? a.i - b.i : a.ms - b.ms || a.i - b.i));
+  }
+
   // account: { size, daily_loss, max_dd, dd_type: "eod" | "intraday" | "static", dd_locks, profit_target }
   // Returns where the account stands against its rules, from closed trades only.
+  // `today` is a trading day (see tradingToday). `tz` is the time zone trade times are written in.
   // Payouts come off the balance at the end of their day; the drawdown floor doesn't move down with them.
-  function accountStatus(account, trades, today, payouts = []) {
+  // Touching the drawdown floor ends an account for good, so later wins don't bring it back.
+  // The daily limit only lasts until the next trading day.
+  function accountStatus(account, trades, today, payouts = [], tz) {
     const size = Number(account.size) || 0;
-    const mine = sortByDate(trades.filter((t) => t.account_id === account.id));
+    const mine = byTradingDay(trades.filter((t) => t.account_id === account.id), tz);
     const paid = payouts.filter((p) => p.account_id === account.id).sort((a, b) => a.date.localeCompare(b.date));
-    let balance = size, intradayPeak = size, pi = 0, tradingNet = 0;
-    const eod = new Map(); // date -> balance at end of that day
-    const payUntil = (date, inclusive) => {
-      while (pi < paid.length && (inclusive ? paid[pi].date <= date : paid[pi].date < date)) {
-        balance = round2(balance - Number(paid[pi].amount)); pi++;
-      }
-    };
-    for (const t of mine) {
-      payUntil(t.date, false);
-      balance = round2(balance + tradePnl(t));
-      tradingNet = round2(tradingNet + tradePnl(t));
-      intradayPeak = Math.max(intradayPeak, balance);
-      eod.set(t.date, balance);
-    }
-    payUntil("9999-12-31", true);
-    const paidOut = sumPayouts(paid);
-    // Trailing end-of-day only moves up when a day closes, so today's open gains don't count yet.
-    let eodPeak = size;
-    for (const [d, b] of eod) if (d < today) eodPeak = Math.max(eodPeak, b);
-
     const dd = Number(account.max_dd) > 0 ? Number(account.max_dd) : null;
-    let floor = null;
-    if (dd !== null) {
-      const type = account.dd_type || "eod";
-      const peak = type === "static" ? size : type === "intraday" ? intradayPeak : eodPeak;
-      floor = round2(peak - dd);
-      // Most firms stop trailing once the floor reaches the starting balance (+ a small buffer, often $100).
-      if (type !== "static" && account.dd_locks !== false) floor = Math.min(floor, size + (Number(account.lock_buffer) || 0));
-    }
-    const todayPnl = round2(mine.filter((t) => t.date === today).reduce((a, t) => a + tradePnl(t), 0));
     const daily = Number(account.daily_loss) > 0 ? Number(account.daily_loss) : null;
+    const type = account.dd_type || "eod";
+    const floorFrom = (peak) => {
+      const f = round2((type === "static" ? size : peak) - dd);
+      // Most firms stop trailing once the floor reaches the starting balance (+ a small buffer, often $100).
+      return type !== "static" && account.dd_locks !== false ? Math.min(f, size + (Number(account.lock_buffer) || 0)) : f;
+    };
+
+    let balance = size, peak = size, pi = 0, tradingNet = 0, day = null, dayPnl = 0, blownOn = null, dailyHit = false;
+    const payUntil = (date) => {
+      while (pi < paid.length && paid[pi].date < date) { balance = round2(balance - Number(paid[pi].amount)); pi++; }
+    };
+    for (const { t, day: d } of mine) {
+      if (d !== day) {
+        // End-of-day trailing only moves up when a day closes, so today's gains don't count yet.
+        if (type !== "intraday") peak = Math.max(peak, balance);
+        day = d; dayPnl = 0;
+        payUntil(d);
+      }
+      const pnl = tradePnl(t);
+      balance = round2(balance + pnl);
+      tradingNet = round2(tradingNet + pnl);
+      dayPnl = round2(dayPnl + pnl);
+      if (type === "intraday") peak = Math.max(peak, balance);
+      if (dd !== null && !blownOn && balance <= floorFrom(peak)) blownOn = d;
+      if (daily !== null && d === today && dayPnl <= -daily) dailyHit = true;
+    }
+    if (type !== "intraday" && day !== null && day < today) peak = Math.max(peak, balance);
+    payUntil("9999-12-31");
+    const paidOut = sumPayouts(paid);
+    const floor = dd === null ? null : floorFrom(peak);
+    const todayPnl = day === today ? dayPnl : 0;
     const net = tradingNet;
     const target = Number(account.profit_target) > 0 ? Number(account.profit_target) : null;
 
-    const ddRoom = floor === null ? null : round2(balance - floor);
-    const dailyRoom = daily === null ? null : round2(daily + todayPnl);
-    const breached = (ddRoom !== null && ddRoom <= 0) || (dailyRoom !== null && dailyRoom <= 0);
+    let ddRoom = floor === null ? null : round2(balance - floor);
+    if (blownOn) ddRoom = Math.min(0, ddRoom);
+    let dailyRoom = daily === null ? null : round2(daily + todayPnl);
+    if (dailyHit) dailyRoom = Math.min(0, dailyRoom);
+    const breached = dailyHit || blownOn !== null || (ddRoom !== null && ddRoom <= 0);
     const tight = (ddRoom !== null && ddRoom < dd * 0.25) || (dailyRoom !== null && dailyRoom < daily * 0.25);
     return {
       balance, net, todayPnl, trades: mine.length, paidOut, payouts: paid.length,
       floor, ddRoom, ddUsedPct: dd ? Math.max(0, Math.min(100, round2(((dd - ddRoom) / dd) * 100))) : null,
-      dailyRoom, dailyUsedPct: daily ? Math.max(0, Math.min(100, round2((-Math.min(0, todayPnl) / daily) * 100))) : null,
+      dailyRoom, dailyUsedPct: daily ? Math.max(0, Math.min(100, round2(((daily - Math.min(daily, dailyRoom)) / daily) * 100))) : null,
       target, targetPct: target ? Math.max(0, Math.min(100, round2((net / target) * 100))) : null,
+      blownOn, dailyHit,
       level: breached ? "breached" : tight ? "tight" : "ok",
     };
   }
 
   // ---- CSV -----------------------------------------------------------------
+  // id, account and copy_group let a file come back in without duplicating or unlinking trades.
   const CSV_FIELDS = ["date", "entry_time", "exit_time", "session", "symbol", "side", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"];
 
   function csvEscape(value) {
@@ -382,11 +435,30 @@
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 
-  function toCsv(trades) {
-    const header = [...CSV_FIELDS, "pnl"].join(",");
+  function toCsv(trades, accountName = () => "") {
+    const header = [...CSV_FIELDS, "pnl", "account", "copy_group", "id"].join(",");
     const rows = sortByDate(trades).map((t) =>
-      [...CSV_FIELDS.map((f) => csvEscape(t[f] ?? "")), tradePnl(t)].join(","));
+      [...CSV_FIELDS.map((f) => csvEscape(t[f] ?? "")), tradePnl(t), csvEscape(accountName(t.account_id)), t.copy_group || "", t.id].join(","));
     return [header, ...rows].join("\n");
+  }
+
+  // Everything typed into a trade, as one string: two trades that match are the same trade.
+  const tradeSignature = (t) => JSON.stringify([t.date, t.entry_time || "", t.symbol, t.side, Number(t.qty), Number(t.entry), Number(t.exit),
+    t.stop ?? null, t.target ?? null, Number(t.fees || 0), t.setup || "", String(t.notes || "").replace(/\s+/g, " ").trim()]);
+
+  // Rows from this journal's own CSV that aren't in the journal yet. Matches on the trade's id first
+  // (so an edited trade isn't added again), then on its contents for older exports without ids.
+  function newFromOwnCsv(rows, existing) {
+    const ids = new Set(existing.map((t) => t.id));
+    const used = new Set(rows.map((r) => r.source_id).filter((id) => ids.has(id)));
+    const left = new Map();
+    for (const t of existing) if (!used.has(t.id)) { const k = tradeSignature(t); left.set(k, (left.get(k) || 0) + 1); }
+    return rows.filter((r) => {
+      if (used.has(r.source_id)) return false;
+      const k = tradeSignature(r), n = left.get(k) || 0;
+      if (n) left.set(k, n - 1);
+      return !n;
+    });
   }
 
   // Minimal CSV parser that handles quoted fields with commas, quotes and newlines.
@@ -423,8 +495,12 @@
     rows.slice(1).forEach((cells, i) => {
       const rec = {};
       header.forEach((h, j) => (rec[h] = (cells[j] ?? "").trim().replace(/^'(?=[=+\-@])/, "")));
+      const uuid = (v) => (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v || "") ? v.toLowerCase() : null);
+      const source_id = uuid(rec.id), account = rec.account || "";
       delete rec.id; // imported rows always get fresh ids
+      rec.copy_group = uuid(rec.copy_group);
       const t = normalizeTrade(rec);
+      t.source_id = source_id; t.platform_account = account;
       const problem = validateTrade(t);
       if (problem) errors.push(`Row ${i + 2}: ${problem}`);
       else trades.push(t);
@@ -472,6 +548,21 @@
     return null;
   }
 
+  // Things that are allowed but are nearly always a typo. The form asks before saving these.
+  function typoWarnings(t, recent = [], todayStr = "") {
+    const out = [], e = Number(t.entry), x = Number(t.exit);
+    const off = (a, b) => Math.abs(a - b) / b;
+    const pct = (n) => Math.round(n * 100) + "%";
+    if (e > 0 && x > 0 && off(x, e) > 0.05) out.push(`Exit ${x} is ${pct(off(x, e))} away from your entry ${e}`);
+    for (const [k, v] of [["Stop", t.stop], ["Target", t.target]]) if (e > 0 && v > 0 && off(v, e) > 0.1) out.push(`${k} ${v} is ${pct(off(v, e))} away from your entry ${e}`);
+    // Compare with this instrument's last trade, if it was within a month.
+    const last = sortByDate(recent.filter((r) => r.id !== t.id && r.symbol === t.symbol && r.date <= t.date)).at(-1);
+    if (e > 0 && last && Date.parse(t.date) - Date.parse(last.date) < 31 * 86400000 && off(e, last.entry) > 0.2)
+      out.push(`Entry ${e} is far from your last ${t.symbol} trade at ${last.entry}`);
+    if (todayStr && t.date > todayStr) out.push("The date is in the future");
+    return out;
+  }
+
   function newId() {
     if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
     return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
@@ -483,10 +574,10 @@
   const api = {
     INSTRUMENTS, canonicalSymbol, pointValue, tickSize,
     tradePnl, tradePoints, tradeTicks, plannedRisk, plannedReward, rMultiple, levelWarnings, outcome,
-    summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, dailyPnl,
-    SESSIONS, sessionAt, sessionOf, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
+    summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, weekdayBars, dailyPnl,
+    SESSIONS, tradingDay, tradingToday, sessionAt, sessionOf, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
     periodRange, tradesInRange, periodStats, accountStatus, collapseCopies,
-    toCsv, fromCsv, parseCsvRows, normalizeTrade, validateTrade, sortByDate, newId, round2,
+    typoWarnings, newFromOwnCsv, toCsv, fromCsv, parseCsvRows, normalizeTrade, validateTrade, sortByDate, newId, round2,
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api; // Node (tests)

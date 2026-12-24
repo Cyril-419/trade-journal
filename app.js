@@ -102,6 +102,8 @@ function toast(msg, kind) {
   t.textContent = msg;
   t.dataset.kind = kind || "";
   t.classList.remove("hide", "show");
+  // Top layer, so it isn't hidden behind an open sheet.
+  if (t.showPopover) { if (t.matches(":popover-open")) t.hidePopover(); t.showPopover(); }
   void t.offsetWidth; // replay the open animation when a new toast replaces an old one
   t.classList.add("show");
   clearTimeout(toastTimer);
@@ -130,7 +132,11 @@ function saveSettings() {
 // Copies of one trade on several accounts count once for win rate and trade counts.
 const statsTrades = () => S.collapseCopies(viewTrades());
 const viewPayouts = () => (state.viewing === "all" ? state.payouts : state.payouts.filter((p) => p.user_id === state.viewing));
-const acctStatus = (a) => S.accountStatus(a, state.trades, today(), state.payouts);
+const acctStatus = (a) => S.accountStatus(a, state.trades, S.tradingToday(), state.payouts, accountTz(a));
+// Trade times are written in their owner's time zone. We only know our own setting; use this device's for others.
+const accountTz = (a) => (a.user_id === state.me.id ? myTz() : browserTz());
+const shortDay = (d) => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const statusText = (st) => (st.blownOn ? `Blown ${shortDay(st.blownOn)}` : st.dailyHit ? "Daily limit hit" : { ok: null, tight: "Close to a limit", breached: "Limit hit" }[st.level]);
 const viewTrades = () => (state.viewing === "all" ? state.trades : state.trades.filter((t) => t.user_id === state.viewing));
 const viewName = () => (state.viewing === "all" ? "The crew" : nameOf(state.viewing));
 const viewingMe = () => state.viewing === state.me.id;
@@ -233,13 +239,14 @@ function renderAccountStrip() {
         ...accts.map((a) => {
           const st = stats.get(a.id);
           return el("button", { class: `acc-tr lvl-${st.level}`, type: "button", onclick: (e) => mine(a) ? openAccountForm(a, e.currentTarget) : null },
-            el("span", { class: "acc-name" }, a.name, el("small", { class: "muted" }, ` ${{ eval: "Eval", funded: "Funded", personal: "Personal" }[a.kind]}${state.viewing === "all" ? " · " + nameOf(a.user_id) : ""}`)),
+            el("span", { class: "acc-name" }, a.name, el("small", { class: "muted" }, ` ${{ eval: "Eval", funded: "Funded", personal: "Personal" }[a.kind]}${state.viewing === "all" ? " · " + nameOf(a.user_id) : ""}`),
+              st.level === "breached" ? el("small", { class: "neg" }, ` ${statusText(st)}`) : null),
             el("span", {}, money(st.balance)),
             el("span", { class: pnlClass(st.net) }, signedMoney(st.net)),
             st.ddRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell" }, el("span", { class: st.ddRoom <= 0 ? "neg" : "" }, money(st.ddRoom)), bar(100 - st.ddUsedPct, st.ddUsedPct > 75 ? "danger" : st.ddUsedPct > 50 ? "warn" : "ok")),
             st.dailyRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell" }, el("span", { class: st.dailyRoom <= 0 ? "neg" : "" }, money(st.dailyRoom)), bar(100 - st.dailyUsedPct, st.dailyUsedPct > 75 ? "danger" : st.dailyUsedPct > 50 ? "warn" : "ok")),
             st.paidOut ? el("span", { class: "paid-text" }, money(st.paidOut)) : el("span", { class: "muted" }, "–"),
-            el("span", { class: `dot ${st.level}`, title: { ok: "OK", tight: "Close to a limit", breached: "Limit hit" }[st.level] }));
+            el("span", { class: `dot ${st.level}`, title: statusText(st) || "OK" }));
         }),
       ];
     });
@@ -263,7 +270,7 @@ function renderAccountStrip() {
     if (st.paidOut) rows.push(el("div", { class: "acc-row paid-row" },
       el("span", {}, "Paid out"), el("b", { class: "paid-text" }, money(st.paidOut)),
       el("small", { class: "muted" }, `${st.payouts} payout${st.payouts > 1 ? "s" : ""}`)));
-    const status = { ok: null, tight: "Close to a limit", breached: "Limit hit" }[st.level];
+    const status = statusText(st);
     return el("button", { class: `account-card glass lvl-${st.level}`, onclick: (e) => mine(a) ? openAccountForm(a, e.currentTarget) : null },
       el("div", { class: "acc-head" },
         el("span", { class: "acc-name" }, a.name),
@@ -354,13 +361,11 @@ function filteredTrades() {
   const sym = $("#symbolFilter").value, side = $("#sideFilter").value, result = $("#resultFilter").value, sess = $("#sessionFilter").value;
   const from = $("#fromFilter").value, to = $("#toFilter").value;
   return viewTrades().filter((t) => {
-    const p = S.tradePnl(t);
     if (acct === "none" ? t.account_id : acct.startsWith("firm:") ? accountById(t.account_id)?.firm !== acct.slice(5) : acct && t.account_id !== acct) return false;
     if (sym && t.symbol !== sym) return false;
     if (side && t.side !== side) return false;
     if (sess && (S.sessionOf(t, myTz()) || "none") !== sess) return false;
-    if (result === "win" && p <= 0) return false;
-    if (result === "loss" && p >= 0) return false;
+    if (result && S.outcome(t) !== result) return false;
     if (from && t.date < from) return false;
     if (to && t.date > to) return false;
     return !q || `${t.symbol} ${t.setup} ${t.notes} ${nameOf(t.user_id)} ${accountLabel(t.account_id)}`.toLowerCase().includes(q);
@@ -397,20 +402,20 @@ function renderJournal() {
   $("#tradesBody").replaceChildren(...rows.map((t) => {
     const p = S.tradePnl(t), r = S.rMultiple(t), pts = S.tradePoints(t);
     return el("tr", { tabindex: "0", onclick: (e) => openDetail(t, e.currentTarget), onkeydown: (e) => { if (e.key === "Enter") openDetail(t, e.currentTarget); } },
-      el("td", {}, t.date),
+      el("td", { class: "c-date" }, t.date),
       el("td", { class: "col-trader" }, nameOf(t.user_id)),
       el("td", { class: "col-account" }, t.copies > 1 ? el("span", { class: "tag copies" }, `×${t.copies} accounts`) : accountLabel(t.account_id) || "–"),
       el("td", { class: "symbol" }, t.symbol),
-      el("td", {}, el("span", { class: `tag ${t.side}` }, t.side)),
-      el("td", { class: "num" }, t.qty),
-      el("td", { class: "num" }, fmtPrice(t.entry)),
-      el("td", { class: "num" }, fmtPrice(t.exit)),
-      el("td", { class: `num ${pnlClass(pts)}` }, (pts > 0 ? "+" : "") + pts),
-      el("td", { class: `num strong ${pnlClass(p)}` }, signedMoney(p)),
-      el("td", { class: `num ${r === null ? "muted" : pnlClass(r)}` }, fmtR(r)),
+      el("td", { class: "c-side" }, el("span", { class: `tag ${t.side}` }, t.side)),
+      el("td", { class: "num c-qty" }, t.qty),
+      el("td", { class: "num c-entry" }, fmtPrice(t.entry)),
+      el("td", { class: "num c-exit" }, fmtPrice(t.exit)),
+      el("td", { class: `num c-pts ${pnlClass(pts)}` }, (pts > 0 ? "+" : "") + pts),
+      el("td", { class: `num strong c-pnl ${pnlClass(p)}` }, signedMoney(p)),
+      el("td", { class: `num c-r ${r === null ? "muted" : pnlClass(r)}` }, fmtR(r)),
       el("td", { class: "col-session" }, sessionLabel(t) ? el("span", { class: `tag sess ${S.sessionOf(t, myTz())}` }, sessionLabel(t)) : el("span", { class: "muted" }, "–")),
       el("td", { class: "setup" }, t.setup),
-      el("td", { class: "muted" }, t.screenshot ? icon("image") : ""));
+      el("td", { class: "muted c-shot" }, t.screenshot ? icon("image") : ""));
   }));
 
   const s = S.summary(rows);
@@ -422,6 +427,10 @@ function renderJournal() {
     th.dataset.dir = th.dataset.sort === key ? (dir > 0 ? "▲" : "▼") : "";
   });
   $("#emptyJournal").classList.toggle("hidden", rows.length > 0);
+  const on = ["#accountFilter", "#symbolFilter", "#sideFilter", "#sessionFilter", "#resultFilter", "#fromFilter", "#toFilter"].filter((x) => $(x).value).length;
+  $("#filterToggle").textContent = on ? `Filters · ${on}` : "Filters";
+  $("#filterToggle").classList.toggle("on", on > 0);
+  $("#sortSelect").value = [...$("#sortSelect").options].some((o) => o.value === `${key}:${dir}`) ? `${key}:${dir}` : "";
   renderPayoutList();
 }
 
@@ -484,7 +493,7 @@ function renderAnalytics() {
   const trades = statsTrades();
   barChart("symbolChart", S.groupPnl(trades, (t) => t.symbol));
   barChart("setupChart", S.groupPnl(trades, (t) => t.setup).slice(0, 12));
-  barChart("weekdayChart", S.pnlByWeekday(trades).slice(1, 6));
+  barChart("weekdayChart", S.weekdayBars(trades));
   barChart("sideChart", S.groupPnl(trades, (t) => capital(t.side)));
   const tz = myTz();
   const bySession = S.SESSIONS.map((x) => [x.name, trades.filter((t) => S.sessionOf(t, tz) === x.id)]);
@@ -562,7 +571,8 @@ function renderSettings() {
 }
 
 function renderViewing() {
-  $("#viewingName").textContent = state.viewing === "all" ? "Everyone" : viewingMe() && state.names.size > 1 ? `${nameOf(state.me.id)} (you)` : nameOf(state.viewing);
+  $("#viewingName").textContent = state.viewing === "all" ? "Everyone" : nameOf(state.viewing);
+  $("#viewingYou").classList.toggle("hidden", !(viewingMe() && state.names.size > 1));
   $("#viewingAvatar").replaceWith(state.viewing === "all" ? el("span", { class: "avatar", id: "viewingAvatar" }, icon("crew")) : Object.assign(avatarEl(state.viewing), { id: "viewingAvatar" }));
   $("#viewingBtn").classList.toggle("single", state.names.size < 2);
 }
@@ -679,8 +689,13 @@ function setForm(name, value) { $("#tradeForm").elements[name].value = value ?? 
 function openForm(trade, origin) {
   const form = $("#tradeForm");
   form.reset();
+  $("#tradeModal").dataset.dirty = "";
+  clearTypoCheck();
+  state.formReady = false; // don't save a draft while the form is being filled in
+  state.exitAuto = false;
   $("#formError").textContent = "";
   state.editing = trade || null;
+  const draft = trade ? null : loadDraft();
   state.resultPick = null;
   state.shot = null;
   state.feesTouched = Boolean(trade);
@@ -689,29 +704,75 @@ function openForm(trade, origin) {
   state.editingPayout = null;
   state.tradeFormNew = !trade;
   $("#setupList").replaceChildren(...[...new Set(state.trades.filter(isMine).map((t) => t.setup).filter(Boolean))].map((s) => el("option", { value: s })));
+  $("#draftNote").classList.toggle("hidden", !draft);
   const active = new Set(myAccounts(true).map((a) => a.id));
   const last = (state.settings.lastAccounts || []).filter((id) => active.has(id));
-  state.pick = new Set(trade ? [trade.account_id].filter(Boolean) : last.length ? last : active.size === 1 ? [...active] : []);
+  state.pick = new Set(trade ? [trade.account_id].filter(Boolean) : draft ? draft.pick.filter((id) => active.has(id)) : last.length ? last : active.size === 1 ? [...active] : []);
   state.copies = trade?.copy_group ? state.trades.filter((x) => x.copy_group === trade.copy_group && isMine(x)) : [];
   $("#applyAllWrap").classList.toggle("hidden", state.copies.length < 2);
   $("#applyAllLabel").textContent = `Apply changes to all ${state.copies.length} copies (each keeps its account)`;
   $("#applyAll").checked = true;
   renderPicker();
-  const v = trade || { date: today(), side: "long", qty: 1, symbol: state.settings.lastSymbol };
+  const v = trade || draft?.fields || { date: today(), side: "long", qty: 1, symbol: state.settings.lastSymbol };
   ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"].forEach((k) => setForm(k, v[k]));
   ui.symbolPills.set(v.symbol, { silent: true, animate: false });
   setForm("symbol", v.symbol);
   ui.sidePills.set(v.side, { silent: true, animate: false });
   setForm("side", v.side);
-  if (!trade) suggestFees();
-  setSession(trade?.session || null);
+  if (draft) { state.sessionTouched = Boolean(draft.sessionTouched); state.feesTouched = Boolean(draft.feesTouched); }
+  if (!trade && !draft) suggestFees();
+  setSession(trade?.session || draft?.fields.session || null);
   autoSession();
   showShot(trade?.screenshot ? "loading" : null);
   if (trade?.screenshot) Store.screenshotUrl(trade.screenshot).then(showShot).catch(() => showShot(null));
+  if (draft && state.draftShot) { state.shot = state.draftShot; showShot(state.shot.url); }
   updatePreview();
+  state.formReady = true;
   setMode("trade");
   if (!$("#tradeModal").open) FX.openSheet($("#tradeModal"), origin);
   ui.modePills.forEach((g) => g.refresh());
+}
+
+// ----- drafts: a half-finished new trade is kept on this device until it's saved or cancelled
+const DRAFT_KEY = "tradeJournal.draft.";
+const DRAFT_FIELDS = ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes", "symbol", "side", "session"];
+function loadDraft() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY + state.me.id) || "null");
+    return d?.fields && Array.isArray(d.pick) ? d : null;
+  } catch { return null; }
+}
+function saveDraft() {
+  if (!state.formReady || state.editing) return;
+  const f = $("#tradeForm").elements;
+  const fields = Object.fromEntries(DRAFT_FIELDS.map((k) => [k, f[k].value]));
+  const started = state.shot?.blob || ["entry_time", "entry", "exit", "stop", "target", "setup", "notes"].some((k) => fields[k].trim());
+  if (!started) return clearDraft(false);
+  state.draftShot = state.shot?.blob ? state.shot : null;
+  try { localStorage.setItem(DRAFT_KEY + state.me.id, JSON.stringify({ fields, pick: [...(state.pick || [])], sessionTouched: state.sessionTouched, feesTouched: state.feesTouched })); }
+  catch { /* storage full or off: the form still works, it just isn't kept */ }
+}
+function clearDraft(done = true) {
+  if (done) state.formReady = false;
+  state.draftShot = null;
+  try { localStorage.removeItem(DRAFT_KEY + state.me.id); } catch { /* nothing stored */ }
+}
+
+// ----- typo check: the first Save explains what looks wrong, a second one keeps it
+function clearTypoCheck() {
+  state.typoAt = 0;
+  $("#formWarn").textContent = "";
+  $("#saveTrade").textContent = "Save trade";
+}
+function typoCheckPasses(t) {
+  if (state.typoAt) return Date.now() - state.typoAt > 1200; // a double tap isn't a second look
+  const warn = S.typoWarnings(t, state.trades.filter(isMine), today());
+  if (!warn.length) return true;
+  state.typoAt = Date.now();
+  $("#formWarn").textContent = `${warn.join(". ")}. That would log ${signedMoney(S.tradePnl(t))}. Fix it, or save anyway.`;
+  $("#saveTrade").textContent = "Save anyway";
+  FX.pulse($("#saveTrade"), "bad");
+  return false;
 }
 
 // ----- trade / payout toggle in the Log sheet
@@ -759,7 +820,7 @@ function openPayout(payout, origin) {
   $("#deletePayout").classList.toggle("hidden", !payout);
   renderPayoutPicker();
   updatePayoutPreview();
-  if (!$("#tradeModal").open) state.tradeFormNew = false;
+  if (!$("#tradeModal").open) { state.tradeFormNew = false; state.formReady = false; $("#tradeModal").dataset.dirty = ""; }
   setMode("payout");
   if (!$("#tradeModal").open) FX.openSheet($("#tradeModal"), origin);
   setTimeout(() => form.elements.amount.focus({ preventScroll: true }), 80);
@@ -780,8 +841,8 @@ function updatePayoutPreview() {
   const a = accountById(state.payoutAcct);
   if (!a) { $("#payoutPreview").textContent = amt > 0 ? `Shows on your calendar and adds ${money(amt)} to your paid out total.` : "Shows on your calendar, your account cards and the crew board."; return; }
   const others = state.payouts.filter((p) => p.id !== state.editingPayout?.id);
-  const before = S.accountStatus(a, state.trades, today(), others);
-  const after = S.accountStatus(a, state.trades, today(), amt > 0 ? [...others, { account_id: a.id, date: $("#payoutForm").elements.date.value || today(), amount: amt }] : others);
+  const before = S.accountStatus(a, state.trades, S.tradingToday(), others, accountTz(a));
+  const after = S.accountStatus(a, state.trades, S.tradingToday(), amt > 0 ? [...others, { account_id: a.id, date: $("#payoutForm").elements.date.value || today(), amount: amt }] : others, accountTz(a));
   $("#payoutPreview").textContent = amt > 0
     ? `${a.name}: balance ${money(before.balance)} → ${money(after.balance)}${after.ddRoom !== null ? ` · drawdown room ${money(after.ddRoom)}` : ""}`
     : `${a.name} balance is ${money(before.balance)}${before.paidOut ? `, ${money(before.paidOut)} paid out so far` : ""}.`;
@@ -872,6 +933,7 @@ function suggestFees() {
 
 function updatePreview() {
   const t = formTrade();
+  saveDraft();
   const box = $("#preview");
   const inst = S.INSTRUMENTS[t.symbol];
   $("#qtyLabel").textContent = inst ? (inst.micro ? "Micros" : "Minis") : "Contracts";
@@ -903,6 +965,9 @@ function onResultPick(result) {
   const f = $("#tradeForm").elements;
   state.resultPick = result; // keep the tapped pill lit even before the levels are filled in
   const pick = { win: f.target.value, loss: f.stop.value, be: f.entry.value }[result];
+  $("#tradeModal").dataset.dirty = "1";
+  clearTypoCheck();
+  state.exitAuto = Boolean(pick) || !f.exit.value;
   if (pick) setForm("exit", pick);
   else toast(result === "win" ? "Add your take profit (or type the exit) first." : result === "loss" ? "Add your stop loss (or type the exit) first." : "Add your entry first.");
   updatePreview();
@@ -939,6 +1004,8 @@ async function pickShot(file) {
     if (state.shot?.url) URL.revokeObjectURL(state.shot.url);
     state.shot = { blob, url: URL.createObjectURL(blob) };
     showShot(state.shot.url);
+    $("#tradeModal").dataset.dirty = "1";
+    saveDraft();
   } catch (e) { toast(e.message, "bad"); }
 }
 
@@ -950,8 +1017,12 @@ async function submitTrade(e) {
   if (problem) {
     $("#formError").textContent = capital(problem) + ".";
     FX.pulse(btn, "bad");
+    const field = { contracts: "qty", entry: "entry", exit: "exit", stop: "stop", take: "target", fees: "fees", date: "date" }[problem.split(" ")[0]];
+    if (field) $("#tradeForm").elements[field].focus();
     return;
   }
+  $("#formError").textContent = "";
+  if (!typoCheckPasses(t)) return;
   btn.disabled = true;
   const oldShot = state.editing?.screenshot || null;
   try {
@@ -966,6 +1037,7 @@ async function submitTrade(e) {
       state.settings.lastAccounts = picks;
       state.settings.feePerContract[t.symbol] = S.round2(t.fees / t.qty);
       saveSettings();
+      clearDraft();
       await reload();
       FX.pulse(btn, "ok");
       if (S.tradePnl(t) > 0) FX.confetti(btn);
@@ -988,6 +1060,7 @@ async function submitTrade(e) {
     if (!state.editing) state.settings.lastAccounts = saved.account_id ? [saved.account_id] : [];
     state.settings.feePerContract[saved.symbol] = S.round2(saved.fees / saved.qty);
     saveSettings();
+    if (!state.editing) clearDraft();
 
     FX.pulse(btn, "ok"); // pulse to confirm, then the sheet tucks away
     if (i < 0 && S.tradePnl(saved) > 0) FX.confetti(btn); // a new winning trade
@@ -1009,7 +1082,7 @@ async function submitTrade(e) {
 function exportCsv() {
   const mine = state.trades.filter(isMine);
   if (!mine.length) return toast("You have no trades to export yet.");
-  const blob = new Blob([S.toCsv(mine)], { type: "text/csv" });
+  const blob = new Blob([S.toCsv(mine, accountLabel)], { type: "text/csv" });
   const a = el("a", { href: URL.createObjectURL(blob), download: `my-trades-${today()}.csv` });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -1026,8 +1099,9 @@ async function readImport(file) {
   if (!file) return;
   if (file.size > 10_000_000) return toast("File is too large (10 MB max).", "bad");
   const res = Importer.parse(await file.text());
-  const have = new Set(state.trades.filter(isMine).map((t) => t.import_key).filter(Boolean));
-  const fresh = res.trades.filter((t) => !t.import_key || !have.has(t.import_key));
+  const mine = state.trades.filter(isMine);
+  const have = new Set(mine.map((t) => t.import_key).filter(Boolean));
+  const fresh = res.own ? S.newFromOwnCsv(res.trades, mine) : res.trades.filter((t) => !t.import_key || !have.has(t.import_key));
   state.importing = { ...res, fresh, dupes: res.trades.length - fresh.length, fileName: file.name };
   renderImportPreview();
 }
@@ -1052,9 +1126,9 @@ function renderImportPreview() {
   const mapRows = platformAccts.map((pa) => {
     const sel = el("select", { "data-pa": pa }, el("option", { value: "" }, "No account"), ...accts.map((a) => el("option", { value: a.id }, a.name)));
     sel.value = guess(pa);
-    return el("label", { class: "map-row" }, el("span", {}, pa ? `Platform account ${pa}` : "Put these trades on"), sel);
+    return el("label", { class: "map-row" }, el("span", {}, pa ? `${r.own ? "Account" : "Platform account"} ${pa}` : "Put these trades on"), sel);
   });
-  const unmatched = platformAccts.filter((pa) => pa && !guess(pa));
+  const unmatched = r.own ? [] : platformAccts.filter((pa) => pa && !guess(pa));
   let creator = null;
   if (unmatched.length) {
     const sel = el("select", {}, el("option", { value: "" }, "Pick a plan…"), ...Presets.firms().map((firm) => el("optgroup", { label: firm }, ...Presets.PRESETS.filter((x) => x.firm === firm).map((x) => el("option", { value: x.id }, x.label)))));
@@ -1103,12 +1177,12 @@ async function confirmImport(btn) {
   const mapping = Object.fromEntries([...$$("#importResult select[data-pa]")].map((s) => [s.dataset.pa, s.value]));
   btn.disabled = true;
   try {
-    const rows = r.fresh.map(({ platform_account, ...t }) => ({ ...t, account_id: mapping[platform_account || ""] || null, session: t.session || S.sessionAt(t.date, t.entry_time, myTz()) }));
+    const rows = r.fresh.map(({ platform_account, source_id, ...t }) => ({ ...t, account_id: mapping[platform_account || ""] || null, session: t.session || S.sessionAt(t.date, t.entry_time, myTz()) }));
     const added = await Store.saveMany(rows);
     // Remember platform IDs on accounts that didn't have one, so next time it's automatic.
     for (const [pa, id] of Object.entries(mapping)) {
       const a = accountById(id);
-      if (pa && a && !a.platform_account) await Store.saveAccount({ ...a, platform_account: pa.slice(0, 60) }).catch(() => {});
+      if (pa && a && !a.platform_account && !r.own) await Store.saveAccount({ ...a, platform_account: pa.slice(0, 60) }).catch(() => {});
     }
     FX.pulse(btn, "ok");
     await reload();
@@ -1125,6 +1199,7 @@ async function confirmImport(btn) {
 function openAccountForm(acct, origin) {
   const f = $("#accountForm");
   f.reset();
+  $("#accountModal").dataset.dirty = "";
   $("#accountError").textContent = "";
   f.dataset.id = acct?.id || "";
   $("#accountTitle").textContent = acct ? "Edit account" : "Add account";
@@ -1338,10 +1413,10 @@ function wire() {
   ui.nav = FX.pills($("#nav"), (page) => showPage(page));
   ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderShareCard(); });
   ui.crewPills = FX.pills($("#crewPeriodPills"), (p) => { state.crewPeriod = p; renderCrew(); });
-  ui.symbolPills = FX.pills($("#symbolPills"), (v) => { setForm("symbol", v); suggestFees(); updatePreview(); });
-  ui.sidePills = FX.pills($("#sidePills"), (v) => { setForm("side", v); updatePreview(); });
+  ui.symbolPills = FX.pills($("#symbolPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
+  ui.sidePills = FX.pills($("#sidePills"), (v) => { setForm("side", v); clearTypoCheck(); updatePreview(); });
   ui.resultPills = FX.pills($("#resultPills"), onResultPick);
-  ui.sessionPills = FX.pills($("#sessionPills"), (v) => { state.sessionTouched = true; setForm("session", v); autoSession(); });
+  ui.sessionPills = FX.pills($("#sessionPills"), (v) => { state.sessionTouched = true; setForm("session", v); autoSession(); saveDraft(); });
   ui.modePills = $$("[data-mode-pills]").map((g) => FX.pills(g, (mode) => {
     if (mode === "payout") openPayout(null);
     else if (state.tradeFormNew) { state.editingPayout = null; setMode("trade"); }
@@ -1400,7 +1475,7 @@ function wire() {
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
     if (action === "theme") toggleTheme();
     if (action === "settings") showPage("settings");
-    if (action === "signout") { await Store.signOut(); state.trades = []; showIntro("#loginForm"); }
+    if (action === "signout") { clearDraft(); await Store.signOut(); state.trades = []; showIntro("#loginForm"); }
   });
 
   // Share card
@@ -1422,13 +1497,22 @@ function wire() {
   const form = $("#tradeForm");
   form.addEventListener("submit", submitTrade);
   form.addEventListener("input", (e) => {
+    const f = form.elements, name = e.target.name;
+    $("#tradeModal").dataset.dirty = "1";
+    $("#formError").textContent = "";
+    clearTypoCheck();
+    if (name === "exit") state.exitAuto = false;
+    // Picked Win / Loss / B/E before typing the levels? Fill the exit as they come in.
+    if (state.exitAuto && name === { win: "target", loss: "stop", be: "entry" }[state.resultPick]) setForm("exit", f[name].value);
     if (e.target.name === "fees") state.feesTouched = true;
     if (e.target.name === "qty") suggestFees();
     if (e.target.name === "entry_time" || e.target.name === "date") autoSession();
     updatePreview();
   });
   $("#payoutForm").addEventListener("submit", submitPayout);
-  $("#payoutForm").addEventListener("input", updatePayoutPreview);
+  $("#payoutForm").addEventListener("input", () => { $("#tradeModal").dataset.dirty = "1"; updatePayoutPreview(); });
+  $("#accountForm").addEventListener("input", () => { $("#accountModal").dataset.dirty = "1"; });
+  $("#draftClear").addEventListener("click", () => { clearDraft(); openForm(null); });
   FX.hold($("#deletePayout"), deletePayout);
   form.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
     const q = form.elements.qty;
@@ -1437,7 +1521,7 @@ function wire() {
     updatePreview();
   }));
   $("#shotInput").addEventListener("change", (e) => { pickShot(e.target.files[0]); e.target.value = ""; });
-  $("#shotRemove").addEventListener("click", () => { state.shot = { removed: true }; showShot(null); });
+  $("#shotRemove").addEventListener("click", () => { state.shot = { removed: true }; showShot(null); saveDraft(); });
   const dz = $("#dropZone");
   dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("over"); });
   dz.addEventListener("dragleave", () => dz.classList.remove("over"));
@@ -1452,12 +1536,28 @@ function wire() {
   ["#tradeModal", "#detailModal", "#accountModal", "#importModal"].forEach((sel) => {
     const d = $(sel);
     d.addEventListener("click", (e) => {
-      if (e.target.closest("[data-close]") || e.target === d) d.close();
+      if (e.target.closest("[data-close]")) {
+        if (e.target.closest("[data-discard]") && !state.editing) clearDraft();
+        return d.close();
+      }
+      if (e.target !== d) return;
+      // Tapping outside closes a sheet, unless you've typed something in it.
+      if (d.dataset.dirty) FX.pulse(d.querySelector("form:not(.hidden) .btn.primary"), "bad");
+      else d.close();
     });
   });
 
   // Journal
   ["#groupCopies", "#searchInput", "#accountFilter", "#sessionFilter", "#symbolFilter", "#sideFilter", "#resultFilter", "#fromFilter", "#toFilter"].forEach((s) => $(s).addEventListener("input", renderJournal));
+  $("#filterToggle").addEventListener("click", (e) => {
+    const open = $(".toolbar").classList.toggle("open");
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+  });
+  $("#sortSelect").addEventListener("change", (e) => {
+    const [key, dir] = e.target.value.split(":");
+    state.sort = { key, dir: Number(dir) };
+    renderJournal();
+  });
   $$("th[data-sort]").forEach((th) => th.addEventListener("click", () => {
     const key = th.dataset.sort;
     state.sort = { key, dir: state.sort.key === key ? -state.sort.dir : -1 };
@@ -1546,6 +1646,10 @@ function wire() {
   });
   $("#timeZone").addEventListener("change", (e) => { state.settings.timeZone = e.target.value === browserTz() ? "" : e.target.value; saveSettings(); renderAll(); toast("Time zone saved."); });
   $("#replayIntro").addEventListener("click", () => showIntro("#soloStart"));
+
+  // The top controls get a backing once the page scrolls under them.
+  const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 8);
+  addEventListener("scroll", onScroll, { passive: true });
 
   // Pick up friends' new trades when you come back to the tab.
   document.addEventListener("visibilitychange", () => {

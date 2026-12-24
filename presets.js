@@ -52,6 +52,29 @@
   add("MyFundedFutures", "Rapid EOD eval", "eval", 50000, { profit_target: 3000, max_dd: 2000 });
   add("MyFundedFutures", "Builder eval", "eval", 50000, { profit_target: 3000, max_dd: 2000, daily_loss: 1000 });
 
+  // Apex (Rithmic / Tradovate / WealthCharts), plans sold since March 2026. Intraday
+  // evaluations have no daily loss limit. Evaluations keep trailing on Tradovate (Rithmic stops at the target); funded locks at start + $100.
+  // Funded daily limits grow with profit; these are the first level.
+  const A = { 25000: [1500, 1000, 500, 500], 50000: [3000, 2000, 1000, 1000], 100000: [6000, 3000, 1500, 1750], 150000: [9000, 4000, 2000, 2500] };
+  for (const size of [25000, 50000, 100000, 150000]) {
+    const [tgt, dd, dll, paDll] = A[size];
+    add("Apex", "EOD eval", "eval", size, { profit_target: tgt, max_dd: dd, daily_loss: dll, dd_locks: false, lock_buffer: 0 });
+    add("Apex", "Intraday eval", "eval", size, { profit_target: tgt, max_dd: dd, dd_type: "intraday", dd_locks: false, lock_buffer: 0 });
+    add("Apex", "EOD funded (PA)", "funded", size, { max_dd: dd, daily_loss: paDll });
+    add("Apex", "Intraday funded (PA)", "funded", size, { max_dd: dd, dd_type: "intraday", daily_loss: paDll });
+  }
+
+  // Topstep (TopstepX). Trails end of day and locks at the starting balance. The daily limit is an option
+  // you choose when you buy, so each plan comes with and without it.
+  const TS = { 50000: [3000, 2000, 1000], 100000: [6000, 3000, 2000], 150000: [9000, 4500, 3000] };
+  for (const size of [50000, 100000, 150000]) {
+    const [tgt, dd, dll] = TS[size];
+    add("Topstep", "Combine", "eval", size, { profit_target: tgt, max_dd: dd, lock_buffer: 0 });
+    add("Topstep", "Combine + daily limit", "eval", size, { profit_target: tgt, max_dd: dd, daily_loss: dll, lock_buffer: 0 });
+    add("Topstep", "Express Funded", "funded", size, { max_dd: dd, lock_buffer: 0 });
+    add("Topstep", "Express Funded + daily limit", "funded", size, { max_dd: dd, daily_loss: dll, lock_buffer: 0 });
+  }
+
   const api = { PRESETS: P, byId: (id) => P.find((p) => p.id === id) || null, firms: () => [...new Set(P.map((p) => p.firm))] };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Presets = api;

@@ -107,9 +107,9 @@
 
   // ---------------------------------------------------------------- canvas export
   const TONES = {
-    up:   { a: "#4cc38a", b: "#c9e8a8", glow: "rgba(76,195,138,0.45)", text: "#7fdcae" },
-    down: { a: "#e5534b", b: "#e8a86a", glow: "rgba(229,83,75,0.42)", text: "#f08a80" },
-    flat: { a: "#c9a86a", b: "#f0dcae", glow: "rgba(201,168,106,0.4)", text: "#e8d3a2" },
+    up:   { a: "#19e58f", b: "#00b3ff", glow: "rgba(25,229,143,0.55)", text: "#5dffb8" },
+    down: { a: "#ff4d6d", b: "#ff9a3d", glow: "rgba(255,77,109,0.5)", text: "#ff8095" },
+    flat: { a: "#7c8cff", b: "#b26bff", glow: "rgba(124,140,255,0.45)", text: "#c3cbff" },
   };
 
   function roundRect(ctx, x, y, w, hh, r) {
@@ -122,14 +122,12 @@
     ctx.closePath();
   }
 
-  function fitFont(ctx, text, weight, maxSize, maxWidth, family) {
+  function fitFont(ctx, text, weight, maxSize, maxWidth) {
     let size = maxSize;
-    const fam = family || '-apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif';
+    const fam = '-apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif';
     do { ctx.font = `${weight} ${size}px ${fam}`; size -= 4; } while (ctx.measureText(text).width > maxWidth && size > 40);
     return ctx.font;
   }
-
-  const MONO = 'ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace';
 
   // The WDT monogram (same shapes as #i-wdt in index.html), drawn w wide (height ~ w/2).
   function drawMark(ctx, x, y, w) {
@@ -138,7 +136,7 @@
     const g = c.getContext("2d");
     g.scale(k, k); g.translate(-2, -27);
     const gr = g.createLinearGradient(0, 27, 100, 73);
-    gr.addColorStop(0, "#9c7430"); gr.addColorStop(0.42, "#f3dfa6"); gr.addColorStop(0.62, "#c9a24e"); gr.addColorStop(1, "#8a6420");
+    gr.addColorStop(0, "#6e8bff"); gr.addColorStop(0.55, "#b26bff"); gr.addColorStop(1, "#ff5fa2");
     g.strokeStyle = gr; g.lineWidth = 8.5; g.lineJoin = "miter"; g.miterLimit = 1.5;
     g.beginPath(); g.moveTo(6, 34); g.lineTo(13, 66); g.lineTo(20, 44); g.lineTo(27, 66); g.lineTo(34, 34); g.stroke();
     g.beginPath(); g.moveTo(42, 34); g.lineTo(42, 66); g.lineTo(48, 66); g.ellipse(48, 50, 15, 16, 0, Math.PI / 2, -Math.PI / 2, true); g.closePath(); g.stroke();
@@ -157,12 +155,12 @@
     const FAM = '-apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif';
 
     // Background with soft colour blooms.
-    ctx.fillStyle = "#0b0a09";
+    ctx.fillStyle = "#07080d";
     ctx.fillRect(0, 0, W, H);
     const bloom = (x, y, r, col) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
     bloom(180, 220, 700, t.glow);
     bloom(980, 1180, 760, t.b + "55");
-    bloom(900, 160, 420, "rgba(201,168,106,0.16)");
+    bloom(900, 160, 420, "rgba(120,90,255,0.25)");
 
     // Glass card.
     const x = 70, y = 90, w = W - 140, hh = H - 180;
@@ -206,7 +204,7 @@
     ctx.fillText(m.sub, L, y + 310);
 
     // The big number, with gradient + glow.
-    ctx.font = fitFont(ctx, m.big, 700, 170, R - L, MONO);
+    ctx.font = fitFont(ctx, m.big, 800, 190, R - L);
     const g = ctx.createLinearGradient(L, 0, R, 0); g.addColorStop(0, t.a); g.addColorStop(1, t.b);
     ctx.save(); ctx.shadowColor = t.glow; ctx.shadowBlur = 60; ctx.fillStyle = g;
     ctx.fillText(m.big, L - 6, y + 510); ctx.restore();
@@ -230,8 +228,8 @@
     const top = y + 880, colW = (R - L) / 4;
     m.stats.forEach((s, i) => {
       const cx = L + colW * i;
-      let size = 50; ctx.font = `600 ${size}px ${MONO}`;
-      while (size > 28 && ctx.measureText(s.v).width > colW - 20) ctx.font = `600 ${(size -= 2)}px ${MONO}`; // long values shrink instead of overlapping
+      let size = 54; ctx.font = `700 ${size}px ${FAM}`;
+      while (size > 30 && ctx.measureText(s.v).width > colW - 20) ctx.font = `700 ${(size -= 2)}px ${FAM}`; // long values shrink instead of overlapping
       ctx.fillStyle = "#fff"; ctx.fillText(s.v, cx, top);
       ctx.fillStyle = "rgba(255,255,255,0.55)"; ctx.font = `500 28px ${FAM}`; ctx.fillText(s.k, cx, top + 46);
     });
