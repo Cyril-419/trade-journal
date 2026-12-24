@@ -1,4 +1,4 @@
-// The golden book on the start screen. Drag to spin it all the way round; it keeps
+// The glass book on the start screen. Drag to spin it all the way round; it keeps
 // turning slowly when left alone. Double-tap (or double-click, or Enter) opens it:
 // it turns to face you, the cover swings open, and the journal fades in (~1 s).
 // Only one transform changes per frame, and the loop runs only while it's on screen.

@@ -227,7 +227,7 @@
     c.className = "confetti"; c.width = W * dpr; c.height = H * dpr;
     document.body.append(c);
     const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
-    const colors = ["#f3dfa6", "#c9a86a", "#e0b75a", "#fff6d8", "#a8823e", "#4cc38a"];
+    const colors = ["#6e8bff", "#b26bff", "#ff5fa2", "#00c2a8", "#22e39a", "#ffffff"];
     const n = W < 600 ? 60 : 100;
     const bits = Array.from({ length: n }, () => {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 9 + Math.random() * 11;

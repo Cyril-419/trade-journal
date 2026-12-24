@@ -206,7 +206,7 @@
     // This journal's own export.
     if (n.includes("entry") && n.includes("exit") && n.includes("side") && n.includes("date")) {
       const { trades, errors } = S.fromCsv(text);
-      return { platform: "WDT Trade Journal CSV", trades, errors, open: [] };
+      return { platform: "WDT Trade Journal CSV", own: true, trades, errors, open: [] };
     }
     const hasRoundTrip = (col.entry !== undefined && col.exit !== undefined) || (col.buyPrice !== undefined && col.sellPrice !== undefined);
     if (hasRoundTrip && col.symbol !== undefined) {
