@@ -28,6 +28,8 @@ stats.js        all the trading math (futures P&L, R, periods, CSV), no DOM
 store.js        data: Supabase (shared) or localStorage (solo), same API
 fx.js           pill glide, hold/pulse to confirm, menus, sheets, tilt
 share.js        the P&L card and its PNG export
+voice.js        the butler's greetings
+wallpaper.webp  light mode background
 presets.js      prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
 import.js       platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)
 boot.js         shows an error instead of a blank page if startup fails

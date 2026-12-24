@@ -29,7 +29,7 @@ const state = {
   shot: null,          // { blob, url } new screenshot picked in the form, or { removed: true }
   feesTouched: false,
   loadedAt: 0,
-  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "" },
+  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "" },
 };
 const charts = {};
 const ui = {};
@@ -198,6 +198,17 @@ function renderShareCard() {
   const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts, avatar: state.viewing === "all" ? null : state.avatars.get(state.viewing) });
   ShareCard.renderCard($("#shareCard"), m);
   return m;
+}
+
+// The butler's line above each page. `turn` only moves on when you open a page, so it holds still while you read.
+let butlerTurn = Math.floor(Math.random() * 6);
+const myNames = () => Voice.names(state.profile?.display_name, state.settings.alsoCallMe);
+function renderButler(page) {
+  const mine = S.collapseCopies(state.trades.filter((t) => t.user_id === state.me.id));
+  const period = page === "home" ? "day" : "month";
+  const st = page === "home" || page === "calendar" ? S.periodStats(mine, period, new Date()) : null;
+  const key = Voice.mood(page, { hour: new Date().getHours(), pnl: st?.totalTrades ? st.netPnl : null });
+  $("#butler").textContent = Voice.line(key, myNames(), butlerTurn);
 }
 
 // Each active prop account: balance, room left before the drawdown, today's room before the daily limit.
@@ -563,6 +574,7 @@ function renderCalendar() {
 function renderSettings() {
   renderAccountList();
   $("#displayName").value = state.profile.display_name;
+  $("#alsoCallMe").value = state.settings.alsoCallMe;
   renderAvatarSetting();
   $("#startingBalance").value = state.settings.startingBalance;
   const zones = [...new Set([browserTz(), "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Toronto", "Europe/London", "Europe/Berlin", "Europe/Paris", "Africa/Lagos", "Asia/Dubai", "Asia/Singapore", "Australia/Sydney", ...(state.settings.timeZone ? [state.settings.timeZone] : [])])];
@@ -584,6 +596,7 @@ function renderAll() {
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
   ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics }[page] || renderHome)();
+  renderButler(page);
   popNumbers();
 }
 
@@ -612,6 +625,8 @@ function showPage(name) {
   if (!document.getElementById(`${name}-page`)) name = "home";
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${name}-page`));
   ui.nav.set(name, { silent: true });
+  butlerTurn++;
+  renderButler(name);
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
   if (name === "home") renderHome();
   requestAnimationFrame(popNumbers);
@@ -1374,7 +1389,14 @@ function showIntro(which) {
   if (which) $(which).classList.remove("hidden");
   $("#intro").classList.remove("opening", "opened");
   window.Book3D?.start();
-  if (which === "#soloStart") preload();
+  if (which === "#soloStart") {
+    // Signed in: the butler greets you by name as soon as we know it.
+    preload()?.then(({ profile }) => {
+      if (!profile) return;
+      loadSettings();
+      $("#introLine").textContent = Voice.line(Voice.partOfDay(new Date().getHours()), Voice.names(profile.display_name, state.settings.alsoCallMe), butlerTurn);
+    }).catch(() => {});
+  }
   document.body.classList.remove("booting");
 }
 
@@ -1577,6 +1599,7 @@ function wire() {
     try {
       if (!name) throw new Error("Name can't be empty.");
       if (name !== state.profile.display_name) { await Store.setDisplayName(name); state.profile.display_name = name; state.names.set(state.me.id, name); }
+      state.settings.alsoCallMe = $("#alsoCallMe").value.trim();
       if (bal >= 0) state.settings.startingBalance = bal;
       saveSettings();
       FX.pulse(btn, "ok");
