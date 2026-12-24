@@ -23,13 +23,14 @@ const state = {
   viewing: null,       // a user id, or "all"
   period: "day",
   crewPeriod: "week",
+  captionTurn: Math.floor(Math.random() * 6),
   sort: { key: "date", dir: -1 },
   calendarMonth: new Date(),
   editing: null,       // trade being edited, or null for a new one
   shot: null,          // { blob, url } new screenshot picked in the form, or { removed: true }
   feesTouched: false,
   loadedAt: 0,
-  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "" },
+  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", cardStyle: "penthouse", alsoCallMe: "" },
 };
 const charts = {};
 const ui = {};
@@ -196,8 +197,20 @@ function handoff() {
 // ---------------------------------------------------------------- render: home
 function renderShareCard() {
   const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts, avatar: state.viewing === "all" ? null : state.avatars.get(state.viewing) });
-  ShareCard.renderCard($("#shareCard"), m);
+  ShareCard.renderCard($("#shareCard"), m, { style: state.settings.cardStyle, turn: state.captionTurn });
+  ["#slidesBtn", "#captionBtn"].forEach((s) => $(s).classList.toggle("hidden", state.settings.cardStyle === "stats"));
   return m;
+}
+
+// The butler's line above each page. `turn` only moves on when you open a page, so it holds still while you read.
+let butlerTurn = Math.floor(Math.random() * 6);
+const myNames = () => Voice.names(state.profile?.display_name, state.settings.alsoCallMe);
+function renderButler(page) {
+  const mine = S.collapseCopies(state.trades.filter((t) => t.user_id === state.me.id));
+  const period = page === "home" ? "day" : "month";
+  const st = page === "home" || page === "calendar" ? S.periodStats(mine, period, new Date()) : null;
+  const key = Voice.mood(page, { hour: new Date().getHours(), pnl: st?.totalTrades ? st.netPnl : null });
+  $("#butler").textContent = Voice.line(key, myNames(), butlerTurn);
 }
 
 // Each active prop account: balance, room left before the drawdown, today's room before the daily limit.
@@ -563,6 +576,7 @@ function renderCalendar() {
 function renderSettings() {
   renderAccountList();
   $("#displayName").value = state.profile.display_name;
+  $("#alsoCallMe").value = state.settings.alsoCallMe;
   renderAvatarSetting();
   $("#startingBalance").value = state.settings.startingBalance;
   const zones = [...new Set([browserTz(), "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Toronto", "Europe/London", "Europe/Berlin", "Europe/Paris", "Africa/Lagos", "Asia/Dubai", "Asia/Singapore", "Australia/Sydney", ...(state.settings.timeZone ? [state.settings.timeZone] : [])])];
@@ -584,6 +598,7 @@ function renderAll() {
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
   ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics }[page] || renderHome)();
+  renderButler(page);
   popNumbers();
 }
 
@@ -612,6 +627,8 @@ function showPage(name) {
   if (!document.getElementById(`${name}-page`)) name = "home";
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${name}-page`));
   ui.nav.set(name, { silent: true });
+  butlerTurn++;
+  renderButler(name);
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
   if (name === "home") renderHome();
   requestAnimationFrame(popNumbers);
@@ -619,7 +636,7 @@ function showPage(name) {
   if (name === "journal") renderJournal();
   if (name === "calendar") renderCalendar();
   if (name === "settings") renderSettings();
-  if (name === "home") ui.periodPills.refresh();
+  if (name === "home") { ui.periodPills.refresh(); ui.scenePills.set(state.settings.cardStyle, { silent: true }); }
   history.replaceState(null, "", `#${name}`);
   window.scrollTo({ top: 0, behavior: FX.reduced() ? "auto" : "smooth" });
 }
@@ -1374,7 +1391,14 @@ function showIntro(which) {
   if (which) $(which).classList.remove("hidden");
   $("#intro").classList.remove("opening", "opened");
   window.Book3D?.start();
-  if (which === "#soloStart") preload();
+  if (which === "#soloStart") {
+    // Signed in: the butler greets you by name as soon as we know it.
+    preload()?.then(({ profile }) => {
+      if (!profile) return;
+      loadSettings();
+      $("#introLine").textContent = Voice.line(Voice.partOfDay(new Date().getHours()), Voice.names(profile.display_name, state.settings.alsoCallMe), butlerTurn);
+    }).catch(() => {});
+  }
   document.body.classList.remove("booting");
 }
 
@@ -1412,6 +1436,7 @@ async function enterApp() {
 function wire() {
   ui.nav = FX.pills($("#nav"), (page) => showPage(page));
   ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderShareCard(); });
+  ui.scenePills = FX.pills($("#scenePills"), (v) => { state.settings.cardStyle = v; saveSettings(); renderShareCard(); });
   ui.crewPills = FX.pills($("#crewPeriodPills"), (p) => { state.crewPeriod = p; renderCrew(); });
   ui.symbolPills = FX.pills($("#symbolPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
   ui.sidePills = FX.pills($("#sidePills"), (v) => { setForm("side", v); clearTypoCheck(); updatePreview(); });
@@ -1480,14 +1505,16 @@ function wire() {
 
   // Share card
   $("#hideAmounts").addEventListener("change", (e) => { state.settings.hideAmounts = e.target.checked; saveSettings(); renderShareCard(); });
-  const doExport = async (share, btn) => {
+  const doExport = async (share, btn, slides = false) => {
     try {
       const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts, avatar: state.viewing === "all" ? null : state.avatars.get(state.viewing) });
-      const res = await ShareCard.exportCard(m, { share });
-      if (res !== "cancelled") { FX.pulse(btn, "ok"); toast(res === "shared" ? "Shared." : "Image saved."); }
+      const res = await ShareCard.exportCard(m, { share, slides, style: state.settings.cardStyle, turn: state.captionTurn });
+      if (res !== "cancelled") { FX.pulse(btn, "ok"); toast(res === "shared" ? "Shared." : slides ? "Three slides saved." : "Image saved."); }
     } catch (err) { FX.pulse(btn, "bad"); toast("Couldn't make the image: " + err.message, "bad"); }
   };
   $("#saveCardBtn").addEventListener("click", (e) => doExport(false, e.currentTarget));
+  $("#slidesBtn").addEventListener("click", (e) => doExport(ShareCard.canShareFiles(), e.currentTarget, true));
+  $("#captionBtn").addEventListener("click", () => { state.captionTurn++; renderShareCard(); });
   if (ShareCard.canShareFiles()) {
     $("#shareCardBtn").classList.remove("hidden");
     $("#shareCardBtn").addEventListener("click", (e) => doExport(true, e.currentTarget));
@@ -1577,6 +1604,7 @@ function wire() {
     try {
       if (!name) throw new Error("Name can't be empty.");
       if (name !== state.profile.display_name) { await Store.setDisplayName(name); state.profile.display_name = name; state.names.set(state.me.id, name); }
+      state.settings.alsoCallMe = $("#alsoCallMe").value.trim();
       if (bal >= 0) state.settings.startingBalance = bal;
       saveSettings();
       FX.pulse(btn, "ok");
