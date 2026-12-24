@@ -333,8 +333,8 @@ body[data-theme] .switch input:checked { background: #30d158; }
 /* ================================================================ light mode: clear glass over a wallpaper */
 /* The wallpaper is one still image, so it costs phones nothing while scrolling. */
 [data-theme="light"] {
-  --wall: url("wallpaper.webp?v=20261224c") center / cover no-repeat;
-  --bg: #d3d6dd; --blob-opacity: 1;
+  --wall: url("wallpaper.webp?v=20261224d") center / cover no-repeat;
+  --bg: #c9d0da; --blob-opacity: 1;
   --text: #0b1020; --muted: #2a3247; --hairline: rgba(20, 24, 70, 0.12);
   --accent: #4034d6; --pos: #005a3f; --neg: #a30c34; --warn: #7d3f00; --gold-text: #6f3d00;
   --glass: rgba(255, 255, 255, 0.46); --glass-strong: rgba(255, 255, 255, 0.6); --glass-edge: rgba(255, 255, 255, 0.55);
