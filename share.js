@@ -1,4 +1,4 @@
-// The P&L share card: the quiet 1080x1920 scenes (penthouse, drive, blackout) and the detailed 1080x1350 "stats" card.
+// The P&L share card: rendered in the page, and drawn to a 1080x1350 PNG for posting.
 "use strict";
 
 (function () {
@@ -43,7 +43,7 @@
     const paidList = payouts.filter((p) => p.date >= st.range.start && p.date <= st.range.end);
     const paidSum = S.sumPayouts(paidList);
     const paid = paidList.length ? (hideAmounts ? (paidList.length > 1 ? `${paidList.length} payouts` : "Got paid") : `Paid out ${fmtMoney(paidSum, false)}`) : null;
-    return { ...labels(period, st.range), period, start: st.range.start, name, avatar, tone, big, stats, symbols, paid, curve: st.curve, empty: !st.totalTrades && !paid };
+    return { ...labels(period, st.range), name, avatar, tone, big, stats, symbols, paid, curve: st.curve, empty: !st.totalTrades && !paid };
   }
 
   // ---------------------------------------------------------------- DOM card
@@ -58,10 +58,8 @@
     return { line, area: `${line} L${xy.at(-1)[0].toFixed(1)} ${hgt} L${xy[0][0].toFixed(1)} ${hgt} Z`, zeroY: pad + (1 - (0 - min) / span) * (hgt - pad * 2) };
   }
 
-  function renderCard(container, m, { style = "stats", turn = 0 } = {}) {
+  function renderCard(container, m) {
     container.dataset.tone = m.tone;
-    container.classList.toggle("quiet", style !== "stats");
-    if (style !== "stats") return renderQuiet(container, m, style, turn);
     const top = h("div", "sc-top");
     const who = h("div", "sc-who");
     const av = h("span", "avatar", m.avatar ? undefined : (m.name || "?").slice(0, 1).toUpperCase());
@@ -132,14 +130,14 @@
   }
 
   // The WDT monogram (same shapes as #i-wdt in index.html), drawn w wide (height ~ w/2).
-  function drawMark(ctx, x, y, w, colour) {
+  function drawMark(ctx, x, y, w) {
     const k = w / 96, c = document.createElement("canvas");
     c.width = Math.ceil(w); c.height = Math.ceil(46 * k);
     const g = c.getContext("2d");
     g.scale(k, k); g.translate(-2, -27);
     const gr = g.createLinearGradient(0, 27, 100, 73);
     gr.addColorStop(0, "#6e8bff"); gr.addColorStop(0.55, "#b26bff"); gr.addColorStop(1, "#ff5fa2");
-    g.strokeStyle = colour || gr; g.lineWidth = 8.5; g.lineJoin = "miter"; g.miterLimit = 1.5;
+    g.strokeStyle = gr; g.lineWidth = 8.5; g.lineJoin = "miter"; g.miterLimit = 1.5;
     g.beginPath(); g.moveTo(6, 34); g.lineTo(13, 66); g.lineTo(20, 44); g.lineTo(27, 66); g.lineTo(34, 34); g.stroke();
     g.beginPath(); g.moveTo(42, 34); g.lineTo(42, 66); g.lineTo(48, 66); g.ellipse(48, 50, 15, 16, 0, Math.PI / 2, -Math.PI / 2, true); g.closePath(); g.stroke();
     g.beginPath(); g.moveTo(70, 37); g.lineTo(95, 37); g.moveTo(82.5, 37); g.lineTo(82.5, 66); g.stroke();
@@ -262,64 +260,6 @@
     return c;
   }
 
-  // ---------------------------------------------------------------- the quiet scenes
-  // Just the number, a few words and a view. One drawing for both the page and the saved image.
-  const SCENES = { penthouse: "scenes/penthouse.webp?v=1", drive: "scenes/drive.webp?v=1" };
-  const scenes = new Map();
-  function loadScene(style) {
-    if (!SCENES[style]) return Promise.resolve(null);
-    if (!scenes.has(style)) {
-      const img = new Image();
-      img.src = SCENES[style];
-      scenes.set(style, img.decode().then(() => img, () => { scenes.delete(style); return null; }));
-    }
-    return scenes.get(style);
-  }
-
-  // `text`: a line on its own (slideshow). Otherwise the number with a caption under it.
-  function drawQuiet(img, m, { turn = 0, text = null, mark = true } = {}) {
-    const W = 1080, H = 1920, mid = W / 2;
-    const c = document.createElement("canvas");
-    c.width = W; c.height = H;
-    const ctx = c.getContext("2d");
-    const FAM = '-apple-system, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif';
-    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-    if (img) ctx.drawImage(img, 0, 0, W, H);
-    else {
-      const g = ctx.createRadialGradient(mid, 760, 0, mid, 760, 900);
-      g.addColorStop(0, "#17181c"); g.addColorStop(1, "#000");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    }
-    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 28;
-    const write = (s, y, weight, size, colour, spacing = "0px") => {
-      ctx.fillStyle = colour;
-      if ("letterSpacing" in ctx) ctx.letterSpacing = spacing;
-      do { ctx.font = `${weight} ${size}px ${FAM}`; size -= 2; } while (ctx.measureText(s).width > W - 200 && size > 24);
-      ctx.fillText(s, mid, y);
-    };
-    if (text !== null) write(text, 770, 500, 58, "#fff");
-    else {
-      write((m.period === "day" ? m.sub : m.period === "week" ? `${m.title}, ${m.sub}` : m.title).toLowerCase(), 600, 500, 32, "rgba(255,255,255,0.62)", "1px");
-      write(m.big.replace(/^\+(?=\$)/, ""), 765, 700, 172, "#fff", "-5px");
-      write(Voice.caption(m.tone, turn, new Date((m.period === "day" ? m.start : new Date().toLocaleDateString("en-CA")) + "T12:00")), 860, 500, 42, "rgba(255,255,255,0.86)");
-      if (m.paid) write(m.paid.toLowerCase(), 930, 500, 32, "rgba(255,255,255,0.55)");
-    }
-    if (mark) { ctx.shadowBlur = 0; ctx.globalAlpha = 0.5; drawMark(ctx, mid - 34, 1500, 68, "#fff"); ctx.globalAlpha = 1; }
-    return c;
-  }
-
-  let quietJob = 0;
-  async function renderQuiet(container, m, style, turn) {
-    const job = ++quietJob;
-    container.setAttribute("aria-label", `${m.title} P&L ${m.big}`);
-    const img = await loadScene(style);
-    if (job !== quietJob || !container.classList.contains("quiet")) return; // a newer card replaced this one
-    const c = drawQuiet(img, m, { turn });
-    c.setAttribute("aria-hidden", "true");
-    container.replaceChildren(c);
-  }
-
   const toBlob = (canvas) => new Promise((res) => canvas.toBlob(res, "image/png"));
 
   // The picture is fetched as data (not drawn from an <img>) so the canvas can still be saved.
@@ -334,31 +274,20 @@
     } catch { return null; }
   }
 
-  // The pictures to post: one card, or three slides (a line, the number, a line).
-  async function pictures(m, { style, turn, slides }) {
-    if (style === "stats") return [drawCard({ ...m, avatarBitmap: m.avatar ? await loadBitmap(m.avatar) : null })];
-    const img = await loadScene(style);
-    if (!slides) return [drawQuiet(img, m, { turn })];
-    const [before, after] = Voice.story(m.tone, turn);
-    return [drawQuiet(img, m, { text: before, mark: false }), drawQuiet(img, m, { turn }), drawQuiet(null, m, { text: after })];
-  }
-
-  async function exportCard(m, { share = false, style = "stats", turn = 0, slides = false } = {}) {
-    const blobs = await Promise.all((await pictures(m, { style, turn, slides })).map(toBlob));
-    const base = `pnl-${m.title.toLowerCase().replace(/\s+/g, "-")}-${new Date().toLocaleDateString("en-CA")}`;
-    const files = blobs.map((b, i) => new File([b], blobs.length > 1 ? `${base}-${i + 1}.png` : `${base}.png`, { type: "image/png" }));
-    if (share && navigator.canShare?.({ files })) {
-      try { await navigator.share({ files }); return "shared"; }
+  async function exportCard(m, { share = false } = {}) {
+    const avatarBitmap = m.avatar ? await loadBitmap(m.avatar) : null;
+    const blob = await toBlob(drawCard({ ...m, avatarBitmap }));
+    const fileName = `pnl-${m.title.toLowerCase().replace(/\s+/g, "-")}-${new Date().toLocaleDateString("en-CA")}.png`;
+    const file = new File([blob], fileName, { type: "image/png" });
+    if (share && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return "shared"; }
       catch (e) { if (e.name === "AbortError") return "cancelled"; }
     }
-    for (const [i, file] of files.entries()) {
-      if (i) await new Promise((r) => setTimeout(r, 350)); // browsers drop downloads that start together
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(file);
-      a.download = file.name;
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     return "saved";
   }
 

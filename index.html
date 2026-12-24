@@ -10,21 +10,21 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261224e" />
-  <link rel="stylesheet" href="brand.css?v=20261224e" />
-  <script src="boot.js?v=20261224e"></script>
-  <script src="config.js?v=20261224e" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261224f" />
+  <link rel="stylesheet" href="brand.css?v=20261224f" />
+  <script src="boot.js?v=20261224f"></script>
+  <script src="config.js?v=20261224f" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261224e" defer></script>
-  <script src="store.js?v=20261224e" defer></script>
-  <script src="fx.js?v=20261224e" defer></script>
-  <script src="book3d.js?v=20261224e" defer></script>
-  <script src="import.js?v=20261224e" defer></script>
-  <script src="presets.js?v=20261224e" defer></script>
-  <script src="voice.js?v=20261224e" defer></script>
-  <script src="share.js?v=20261224e" defer></script>
-  <script src="app.js?v=20261224e" defer></script>
+  <script src="stats.js?v=20261224f" defer></script>
+  <script src="store.js?v=20261224f" defer></script>
+  <script src="fx.js?v=20261224f" defer></script>
+  <script src="book3d.js?v=20261224f" defer></script>
+  <script src="import.js?v=20261224f" defer></script>
+  <script src="presets.js?v=20261224f" defer></script>
+  <script src="voice.js?v=20261224f" defer></script>
+  <script src="share.js?v=20261224f" defer></script>
+  <script src="app.js?v=20261224f" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -158,18 +158,9 @@
                 <button class="pill" data-period="year" role="tab">Year</button>
               </div>
               <div id="shareCard" class="share-card tilt" aria-live="polite"></div>
-              <div class="pill-group" id="scenePills" role="tablist" aria-label="Card style">
-                <span class="pill-glider" aria-hidden="true"></span>
-                <button class="pill" data-value="penthouse" role="tab">Penthouse</button>
-                <button class="pill" data-value="drive" role="tab">Drive</button>
-                <button class="pill" data-value="blackout" role="tab">Blackout</button>
-                <button class="pill" data-value="stats" role="tab">Stats</button>
-              </div>
               <div class="share-actions">
                 <button id="saveCardBtn" class="btn">Save image</button>
                 <button id="shareCardBtn" class="btn hidden">Share</button>
-                <button id="slidesBtn" class="btn">Slideshow</button>
-                <button id="captionBtn" class="btn">New line</button>
                 <label class="switch"><input type="checkbox" id="hideAmounts" /> <span>Hide $ (show R)</span></label>
               </div>
             </div>

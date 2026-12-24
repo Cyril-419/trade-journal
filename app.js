@@ -23,14 +23,13 @@ const state = {
   viewing: null,       // a user id, or "all"
   period: "day",
   crewPeriod: "week",
-  captionTurn: Math.floor(Math.random() * 6),
   sort: { key: "date", dir: -1 },
   calendarMonth: new Date(),
   editing: null,       // trade being edited, or null for a new one
   shot: null,          // { blob, url } new screenshot picked in the form, or { removed: true }
   feesTouched: false,
   loadedAt: 0,
-  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", cardStyle: "penthouse", alsoCallMe: "" },
+  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "" },
 };
 const charts = {};
 const ui = {};
@@ -197,8 +196,7 @@ function handoff() {
 // ---------------------------------------------------------------- render: home
 function renderShareCard() {
   const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts, avatar: state.viewing === "all" ? null : state.avatars.get(state.viewing) });
-  ShareCard.renderCard($("#shareCard"), m, { style: state.settings.cardStyle, turn: state.captionTurn });
-  ["#slidesBtn", "#captionBtn"].forEach((s) => $(s).classList.toggle("hidden", state.settings.cardStyle === "stats"));
+  ShareCard.renderCard($("#shareCard"), m);
   return m;
 }
 
@@ -636,7 +634,7 @@ function showPage(name) {
   if (name === "journal") renderJournal();
   if (name === "calendar") renderCalendar();
   if (name === "settings") renderSettings();
-  if (name === "home") { ui.periodPills.refresh(); ui.scenePills.set(state.settings.cardStyle, { silent: true }); }
+  if (name === "home") ui.periodPills.refresh();
   history.replaceState(null, "", `#${name}`);
   window.scrollTo({ top: 0, behavior: FX.reduced() ? "auto" : "smooth" });
 }
@@ -1436,7 +1434,6 @@ async function enterApp() {
 function wire() {
   ui.nav = FX.pills($("#nav"), (page) => showPage(page));
   ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderShareCard(); });
-  ui.scenePills = FX.pills($("#scenePills"), (v) => { state.settings.cardStyle = v; saveSettings(); renderShareCard(); });
   ui.crewPills = FX.pills($("#crewPeriodPills"), (p) => { state.crewPeriod = p; renderCrew(); });
   ui.symbolPills = FX.pills($("#symbolPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
   ui.sidePills = FX.pills($("#sidePills"), (v) => { setForm("side", v); clearTypoCheck(); updatePreview(); });
@@ -1505,16 +1502,14 @@ function wire() {
 
   // Share card
   $("#hideAmounts").addEventListener("change", (e) => { state.settings.hideAmounts = e.target.checked; saveSettings(); renderShareCard(); });
-  const doExport = async (share, btn, slides = false) => {
+  const doExport = async (share, btn) => {
     try {
       const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts, avatar: state.viewing === "all" ? null : state.avatars.get(state.viewing) });
-      const res = await ShareCard.exportCard(m, { share, slides, style: state.settings.cardStyle, turn: state.captionTurn });
-      if (res !== "cancelled") { FX.pulse(btn, "ok"); toast(res === "shared" ? "Shared." : slides ? "Three slides saved." : "Image saved."); }
+      const res = await ShareCard.exportCard(m, { share });
+      if (res !== "cancelled") { FX.pulse(btn, "ok"); toast(res === "shared" ? "Shared." : "Image saved."); }
     } catch (err) { FX.pulse(btn, "bad"); toast("Couldn't make the image: " + err.message, "bad"); }
   };
   $("#saveCardBtn").addEventListener("click", (e) => doExport(false, e.currentTarget));
-  $("#slidesBtn").addEventListener("click", (e) => doExport(ShareCard.canShareFiles(), e.currentTarget, true));
-  $("#captionBtn").addEventListener("click", () => { state.captionTurn++; renderShareCard(); });
   if (ShareCard.canShareFiles()) {
     $("#shareCardBtn").classList.remove("hidden");
     $("#shareCardBtn").addEventListener("click", (e) => doExport(true, e.currentTarget));
