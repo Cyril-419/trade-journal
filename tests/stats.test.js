@@ -169,7 +169,7 @@ test("copies count once for stats but dollars add up", () => {
 
 test("firm presets are complete and sane", () => {
   const P = require("../presets.js");
-  assert.deepEqual(P.firms(), ["Lucid Trading", "Tradeify", "MyFundedFutures"]);
+  assert.deepEqual(P.firms(), ["Lucid Trading", "Tradeify", "MyFundedFutures", "Apex", "Topstep"]);
   for (const p of P.PRESETS) {
     assert.ok(p.size > 0 && p.max_dd > 0 && p.max_dd < p.size, p.id);
     assert.ok(["eval", "funded"].includes(p.kind), p.id);
@@ -208,4 +208,70 @@ test("payouts come off the account balance but not its trading P&L", () => {
   assert.equal(st.ddRoom, 1400);
   assert.equal(S.validatePayout(S.normalizePayout({ date: "2026-12-03", amount: 0 })), "amount must be more than 0");
   assert.deepEqual(S.dailyPayouts(payouts)["2026-12-03"], { amount: 1599, count: 2 });
+});
+
+const nq = (date, pnl, x = {}) => S.normalizeTrade({ date, symbol: "NQ", side: "long", qty: 1, entry: 20000, exit: 20000 + pnl / 20, account_id: "a", ...x });
+const prop = { id: "a", size: 50000, max_dd: 2000, dd_type: "eod", dd_locks: true, daily_loss: 1000 };
+
+test("a blown account stays blown, whatever is won afterwards", () => {
+  const s = S.accountStatus({ ...prop, daily_loss: null }, [nq("2026-12-14", -2100), nq("2026-12-15", 500), nq("2026-12-16", 5000)], "2026-12-16");
+  assert.equal(s.level, "breached");
+  assert.equal(s.blownOn, "2026-12-14");
+  assert.equal(s.ddRoom, 0);
+  // Close to the floor isn't blown.
+  assert.equal(S.accountStatus(prop, [nq("2026-12-14", -900), nq("2026-12-15", -900)], "2026-12-16").blownOn, null);
+  // Trailing: +1500 lifts the floor to 49,500, so a balance of 49,400 is blown.
+  assert.equal(S.accountStatus(prop, [nq("2026-12-11", 1500), nq("2026-12-14", -900), nq("2026-12-15", -1200), nq("2026-12-16", 900)], "2026-12-16").blownOn, "2026-12-15");
+});
+
+test("the daily loss limit runs from 6 PM New York, and holds until the next one", () => {
+  const evening = nq("2026-12-23", -900, { entry_time: "19:00" });
+  assert.equal(S.tradingDay(evening, "America/New_York"), "2026-12-24");
+  assert.equal(S.tradingDay(nq("2026-12-24", 1, { entry_time: "00:30" }), "Africa/Lagos"), "2026-12-24"); // 18:30 New York on the 23rd
+  assert.equal(S.tradingDay(nq("2026-12-23", 1, { entry_time: "23:30" }), "Africa/Lagos"), "2026-12-23"); // 17:30 New York
+  assert.equal(S.tradingDay(nq("2026-12-20", 1, { entry_time: "19:00" }), "America/New_York"), "2026-12-21"); // Sunday night is Monday
+  assert.equal(S.tradingToday(Date.parse("2026-12-23T22:59:00Z")), "2026-12-23");
+  assert.equal(S.tradingToday(Date.parse("2026-12-23T23:00:00Z")), "2026-12-24");
+  assert.equal(S.accountStatus(prop, [evening], "2026-12-24", [], "America/New_York").dailyRoom, 100);
+  // Hit it, then win it back: still done for the day, fine tomorrow.
+  const day = [nq("2026-12-23", -1100, { entry_time: "10:00" }), nq("2026-12-23", 600, { entry_time: "11:00" })];
+  const hit = S.accountStatus(prop, day, "2026-12-23", [], "America/New_York");
+  assert.deepEqual([hit.dailyHit, hit.dailyRoom, hit.level, hit.blownOn], [true, 0, "breached", null]);
+  assert.equal(S.accountStatus(prop, day, "2026-12-24", [], "America/New_York").level, "ok");
+  // Logged in the wrong order: the entry times still tell the real one.
+  assert.equal(S.accountStatus(prop, [day[1], day[0]], "2026-12-23", [], "America/New_York").dailyHit, true);
+});
+
+test("break even with fees is not a loss", () => {
+  const be = nq("2026-12-16", 0, { fees: 4.5 });
+  assert.equal(S.outcome(be), "be");
+  const s = S.summary([be, nq("2026-12-16", 500)]);
+  assert.deepEqual([s.winRate, s.wins, s.losses, s.netPnl, s.avgLoss], [100, 1, 0, 495.5, 0]);
+});
+
+test("weekday chart shows Sunday when there are Sunday trades", () => {
+  assert.deepEqual(S.weekdayBars([nq("2026-12-20", 500)]).map((x) => x[0]), ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri"]);
+  assert.deepEqual(S.weekdayBars([nq("2026-12-21", 500)]).map((x) => x[0]), ["Mon", "Tue", "Wed", "Thu", "Fri"]);
+});
+
+test("re-importing the journal's own CSV adds nothing twice", () => {
+  const a = nq("2026-12-16", 500, { notes: "line one\nline two", setup: "ORB" }), b = nq("2026-12-16", 500, { notes: "line one\nline two", setup: "ORB" }), c = nq("2026-12-17", -100);
+  const rows = S.fromCsv(S.toCsv([a, b, c], () => "Apex 50K")).trades;
+  assert.equal(rows[0].platform_account, "Apex 50K");
+  assert.equal(S.newFromOwnCsv(rows, [a, b, c]).length, 0);
+  assert.equal(S.newFromOwnCsv(rows, [{ ...a, notes: "edited since" }, b, c]).length, 0); // same id
+  assert.equal(S.newFromOwnCsv(rows, [a, c]).length, 1); // b was deleted, so it comes back
+  assert.equal(S.newFromOwnCsv(rows, []).length, 3);
+  // Exports from before ids were added.
+  const old = rows.map((r) => ({ ...r, source_id: null }));
+  assert.equal(S.newFromOwnCsv(old, [a, b, c]).length, 0);
+  assert.equal(S.newFromOwnCsv(old, [a, c]).length, 1);
+});
+
+test("likely typos are flagged, normal trades aren't", () => {
+  const ok = nq("2026-12-16", 2000);
+  assert.deepEqual(S.typoWarnings(ok, [ok], "2026-12-16"), []);
+  assert.match(S.typoWarnings({ ...ok, exit: 2000 }, [], "2026-12-16")[0], /90% away/);
+  assert.match(S.typoWarnings({ ...ok, entry: 2000, exit: 2001, id: "x" }, [ok], "2026-12-16")[0], /last NQ trade/);
+  assert.match(S.typoWarnings({ ...ok, date: "2027-12-16" }, [], "2026-12-16")[0], /future/);
 });
