@@ -333,16 +333,16 @@ body[data-theme] .switch input:checked { background: #30d158; }
 /* ================================================================ light mode: clear glass over a wallpaper */
 /* The wallpaper is one still image, so it costs phones nothing while scrolling. */
 [data-theme="light"] {
-  --wall: url("wallpaper.svg?v=20261224b") center / cover no-repeat;
-  --bg: #c9c4ff; --blob-opacity: 1;
-  --text: #0b1020; --muted: #37405a; --hairline: rgba(20, 24, 70, 0.12);
-  --accent: #4034d6; --pos: #006044; --neg: #ad0f39; --warn: #7d3f00; --gold-text: #6f3d00;
-  --glass: rgba(255, 255, 255, 0.4); --glass-strong: rgba(255, 255, 255, 0.55); --glass-edge: rgba(255, 255, 255, 0.55);
+  --wall: url("wallpaper.webp?v=20261224c") center / cover no-repeat;
+  --bg: #d3d6dd; --blob-opacity: 1;
+  --text: #0b1020; --muted: #2a3247; --hairline: rgba(20, 24, 70, 0.12);
+  --accent: #4034d6; --pos: #005a3f; --neg: #a30c34; --warn: #7d3f00; --gold-text: #6f3d00;
+  --glass: rgba(255, 255, 255, 0.46); --glass-strong: rgba(255, 255, 255, 0.6); --glass-edge: rgba(255, 255, 255, 0.55);
   --tabbar: rgba(255, 255, 255, 0.42); --field: rgba(255, 255, 255, 0.42);
-  --sheet-solid: #eceafc;
+  --sheet-solid: #eff0f3;
   --rim: 0 0 0 0.5px rgba(30, 30, 90, 0.16), inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 1px 0 1px rgba(255, 255, 255, 0.55),
     inset -1px 0 1px rgba(255, 255, 255, 0.35), inset 0 -1px 1px rgba(255, 255, 255, 0.6), inset 0 18px 30px -22px rgba(255, 255, 255, 0.9);
-  --drop: 0 18px 40px -16px rgba(40, 30, 120, 0.35);
+  --drop: 0 18px 40px -16px rgba(20, 26, 48, 0.4);
 }
 [data-theme="light"] .bg { background: var(--wall); }
 [data-theme="light"] .bg i { display: none; }
@@ -363,12 +363,12 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
 [data-theme="light"] .preview:not([data-tone="pos"]):not([data-tone="neg"]) { background: var(--field); }
 /* Sheets are frosted heavier: you type in them. The tint is baked in, so no live blur is needed. */
 [data-theme="light"] dialog.sheet { background: linear-gradient(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.68)), var(--wall); }
-[data-theme="light"] dialog.sheet::backdrop { background: rgba(40, 34, 110, 0.22); }
+[data-theme="light"] dialog.sheet::backdrop { background: rgba(20, 26, 48, 0.28); }
 /* Scrolled content dissolves into the wallpaper under the top controls. */
 [data-theme="light"] .topbar::before { background: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
-  [data-theme="light"] { --sheet: #eceafc; --glass: rgba(255, 255, 255, 0.46); }
+  [data-theme="light"] { --sheet: #eff0f3; --glass: rgba(255, 255, 255, 0.52); }
   [data-theme="light"] .topbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--wall); background-size: auto 100vh; background-position: top center; }
   [data-theme="light"] .topbar .chip, [data-theme="light"] .topbar .icon-btn { --glass-strong: rgba(255, 255, 255, 0.6); }
 }
