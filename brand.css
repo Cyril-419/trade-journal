@@ -329,3 +329,53 @@ body[data-theme] .switch input:checked { background: #30d158; }
   .shimmer, .grad, .brand-name, .pop, .toast.show, .toast.hide { animation: none !important; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* ================================================================ light mode: clear glass over a wallpaper */
+/* The wallpaper is one still image, so it costs phones nothing while scrolling. */
+[data-theme="light"] {
+  --wall: url("wallpaper.svg?v=20261224b") center / cover no-repeat;
+  --bg: #c9c4ff; --blob-opacity: 1;
+  --text: #0b1020; --muted: #37405a; --hairline: rgba(20, 24, 70, 0.12);
+  --accent: #4034d6; --pos: #006044; --neg: #ad0f39; --warn: #7d3f00; --gold-text: #6f3d00;
+  --glass: rgba(255, 255, 255, 0.4); --glass-strong: rgba(255, 255, 255, 0.55); --glass-edge: rgba(255, 255, 255, 0.55);
+  --tabbar: rgba(255, 255, 255, 0.42); --field: rgba(255, 255, 255, 0.42);
+  --sheet-solid: #eceafc;
+  --rim: 0 0 0 0.5px rgba(30, 30, 90, 0.16), inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 1px 0 1px rgba(255, 255, 255, 0.55),
+    inset -1px 0 1px rgba(255, 255, 255, 0.35), inset 0 -1px 1px rgba(255, 255, 255, 0.6), inset 0 18px 30px -22px rgba(255, 255, 255, 0.9);
+  --drop: 0 18px 40px -16px rgba(40, 30, 120, 0.35);
+}
+[data-theme="light"] .bg { background: var(--wall); }
+[data-theme="light"] .bg i { display: none; }
+[data-theme="light"] .glass, [data-theme="light"] .sidebar { background: var(--glass); }
+body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%); }
+[data-theme="light"] :is(.btn:not(.primary), .icon-btn, .chip) { --glass: rgba(255, 255, 255, 0.5); }
+[data-theme="light"] .btn:not(.primary):not(.ghost):hover, [data-theme="light"] .icon-btn:hover, [data-theme="light"] .chip:hover { background: rgba(255, 255, 255, 0.7); }
+[data-theme="light"] .pill-glider { background: rgba(255, 255, 255, 0.75); }
+[data-theme="light"] .vertical .pill { color: var(--text); }
+[data-theme="light"] .vertical .pill-glider { background: rgba(255, 255, 255, 0.55); }
+[data-theme="light"] :is(.cal-cell, .chip-s, .acc-kind) { background: rgba(255, 255, 255, 0.35); }
+[data-theme="light"] .cal-cell.blank { background: none; }
+[data-theme="light"] .cal-cell.pos-bg { background: rgba(190, 255, 226, 0.6); }
+[data-theme="light"] .cal-cell.neg-bg { background: rgba(255, 214, 222, 0.65); }
+[data-theme="light"] .tag.long { background: rgba(200, 255, 230, 0.75); color: var(--pos); }
+[data-theme="light"] .tag.short { background: rgba(255, 220, 227, 0.8); color: var(--neg); }
+[data-theme="light"] .trades-table tbody tr:hover { background: rgba(255, 255, 255, 0.3); }
+[data-theme="light"] .preview:not([data-tone="pos"]):not([data-tone="neg"]) { background: var(--field); }
+/* Sheets are frosted heavier: you type in them. The tint is baked in, so no live blur is needed. */
+[data-theme="light"] dialog.sheet { background: linear-gradient(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.68)), var(--wall); }
+[data-theme="light"] dialog.sheet::backdrop { background: rgba(40, 34, 110, 0.22); }
+/* Scrolled content dissolves into the wallpaper under the top controls. */
+[data-theme="light"] .topbar::before { background: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  [data-theme="light"] { --sheet: #eceafc; --glass: rgba(255, 255, 255, 0.46); }
+  [data-theme="light"] .topbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--wall); background-size: auto 100vh; background-position: top center; }
+  [data-theme="light"] .topbar .chip, [data-theme="light"] .topbar .icon-btn { --glass-strong: rgba(255, 255, 255, 0.6); }
+}
+/* Small coloured text needs deeper colours over the wallpaper. */
+[data-theme="light"] .grad { background-image: linear-gradient(120deg, #3a2bd0, #7a1fc4 50%, #b3126b); }
+[data-theme="light"] .tag.sess { background: rgba(255, 255, 255, 0.55); }
+[data-theme="light"] .tag.sess.asia { color: #9d1463; } [data-theme="light"] .tag.sess.london { color: #075985; } [data-theme="light"] .tag.sess.nypm { color: #6221b8; }
+[data-theme="light"] ::placeholder { color: #4a5370; opacity: 1; }
+[data-theme="light"] .book-hint { opacity: 1; }
+@media (max-width: 860px) { .calendar-head { justify-content: center; } }
