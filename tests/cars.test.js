@@ -31,5 +31,6 @@ test("every car has its picture, small enough for a phone", () => {
   for (const c of Cars.CARS) {
     const size = fs.statSync(path.join(__dirname, "..", c.src)).size;
     assert.ok(size < 90_000, `${c.src} is ${size} bytes`);
+    assert.ok(fs.statSync(path.join(__dirname, "..", c.ink)).size < 30_000, `${c.ink} is too big`);
   }
 });

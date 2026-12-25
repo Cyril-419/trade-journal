@@ -32,7 +32,7 @@ voice.js        the butler's greetings
 wallpaper.webp  light mode background
 cars.js         the cars on Home and which one shows each day
 cybertruck.webp the Cybertruck for the top of Home (our own 3D model and render)
-cars/           the other cars, same scene
+cars/           the other cars, same scene. cars/ink/ maps where each picture is bright, so P&L text crossing it gets darker
 presets.js      prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
 import.js       platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)
 boot.js         shows an error instead of a blank page if startup fails
