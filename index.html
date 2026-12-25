@@ -10,21 +10,21 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261225e" />
-  <link rel="stylesheet" href="brand.css?v=20261225e" />
-  <script src="boot.js?v=20261225e"></script>
-  <script src="config.js?v=20261225e" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261225f" />
+  <link rel="stylesheet" href="brand.css?v=20261225f" />
+  <script src="boot.js?v=20261225f"></script>
+  <script src="config.js?v=20261225f" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261225e" defer></script>
-  <script src="store.js?v=20261225e" defer></script>
-  <script src="fx.js?v=20261225e" defer></script>
-  <script src="holo.js?v=20261225e" defer></script>
-  <script src="import.js?v=20261225e" defer></script>
-  <script src="presets.js?v=20261225e" defer></script>
-  <script src="voice.js?v=20261225e" defer></script>
-  <script src="share.js?v=20261225e" defer></script>
-  <script src="app.js?v=20261225e" defer></script>
+  <script src="stats.js?v=20261225f" defer></script>
+  <script src="store.js?v=20261225f" defer></script>
+  <script src="fx.js?v=20261225f" defer></script>
+  <script src="holo.js?v=20261225f" defer></script>
+  <script src="import.js?v=20261225f" defer></script>
+  <script src="presets.js?v=20261225f" defer></script>
+  <script src="voice.js?v=20261225f" defer></script>
+  <script src="share.js?v=20261225f" defer></script>
+  <script src="app.js?v=20261225f" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -129,11 +129,13 @@
         <h1 id="butler" class="butler"></h1>
         <!-- Home -->
         <section id="home-page" class="page active">
-          <div class="hero" data-theme="dark">
-            <div class="hero-scene">
-              <img src="cybertruck.webp?v=20261225e" width="2080" height="972" alt="" decoding="async" />
-              <div class="hero-total" aria-live="polite"><span id="heroLabel"></span><b id="heroPnl"></b><small id="heroToday"></small></div>
-            </div>
+          <div class="stage" data-theme="dark">
+          <!-- The picture stays put while the P&L and the accounts scroll over it. -->
+          <div class="stage-scene" id="stageScene">
+              <img src="cybertruck.webp?v=20261225f" width="2080" height="972" alt="" decoding="async" />
+          </div>
+          <div class="hero">
+            <div class="hero-total"><span id="heroLabel"></span><b id="heroPnl" aria-hidden="true"></b><span id="heroSpoken" class="sr-only" aria-live="polite"></span><small id="heroToday"></small></div>
             <div id="heroStats" class="hero-stats"></div>
           <div class="pill-group" id="periodPills" role="tablist" aria-label="Period">
             <span class="pill-glider" aria-hidden="true"></span>
@@ -144,6 +146,7 @@
           </div>
           </div>
           <div id="accountStrip" class="account-strip"></div>
+          </div>
           <div class="home-grid">
             <div class="share-col">
               <div id="shareCard" class="share-card tilt" aria-live="polite"></div>

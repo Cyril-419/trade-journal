@@ -322,11 +322,14 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
    In light mode it sits on the wallpaper as a dark card. --w is how wide the picture is drawn. */
 body[data-page="home"][data-theme="dark"]:not(.at-intro) { --bg: #000; }
 body[data-page="home"][data-theme="dark"] .bg i { display: none; }
-.hero { container-type: inline-size; position: relative; margin-bottom: 1.25rem; padding-bottom: 0.25rem; color: var(--text); text-align: center; display: flow-root; }
-.hero-scene { --w: min(100cqw, 1240px); position: relative; height: calc(var(--w) * 0.4673); overflow: hidden; }
-.hero-scene img { position: absolute; top: 0; left: 50%; width: var(--w); height: 100%; margin-left: calc(var(--w) / -2); }
-.hero-total { position: absolute; left: 0; right: 0; top: 33%; transform: translateY(-50%); }
-.hero-total span, .hero-total small { display: block; color: var(--muted); font-size: clamp(0.62rem, calc(var(--w) * 0.017), 0.9rem); font-weight: 500; line-height: 1.4; }
+body[data-page="home"][data-theme="dark"] .topbar::before { -webkit-mask-image: none; mask-image: none; }
+.stage { container-type: inline-size; position: relative; margin-bottom: 1.25rem; color: var(--text); }
+.stage-scene, .hero { --w: min(100cqw, 1240px); --h: calc(var(--w) * 0.4673); }
+.stage-scene { position: sticky; top: 4.5rem; height: var(--h); margin-bottom: calc(var(--h) * -1); overflow: hidden; pointer-events: none; }
+.stage-scene img { position: absolute; top: 0; left: 50%; width: var(--w); height: 100%; margin-left: calc(var(--w) / -2); }
+.hero { position: relative; padding-top: var(--h); margin-bottom: 1.5rem; text-align: center; }
+.hero-total { position: absolute; left: 0; right: 0; top: calc(var(--h) * 0.33); transform: translateY(-50%); }
+.hero-total > span:not(.sr-only), .hero-total small { display: block; color: var(--muted); font-size: clamp(0.62rem, calc(var(--w) * 0.017), 0.9rem); font-weight: 500; line-height: 1.4; }
 .hero-total b { display: block; line-height: 1.15; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 1.15em;
   font-size: min(calc(var(--w) * 0.053), calc(var(--w) * 0.51 / var(--chars, 8))); }
 .hero-stats { display: flex; justify-content: center; }
@@ -334,23 +337,51 @@ body[data-page="home"][data-theme="dark"] .bg i { display: none; }
 .hero-stat span, .hero-stat small { color: var(--muted); font-size: 0.78rem; }
 .hero-stat b { font-size: 1.5rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .hero > .pill-group { display: inline-flex; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .metrics-title { margin: 0.4rem 0 -0.4rem; }
-[data-theme="light"] .hero { background: #000; border-radius: 28px; overflow: hidden; box-shadow: var(--drop); padding-bottom: 1rem; }
-[data-theme="light"] .hero .pill { color: var(--muted); }
-[data-theme="light"] .hero .pill.active { color: #fff; }
-[data-theme="light"] .hero .pill-glider { background: rgba(255, 255, 255, 0.16); }
+
+/* The accounts: plain rows straight on the scene, no box around them. */
+.stage .account-strip { position: relative; margin: 0; padding: 0 0.25rem 0.5rem; }
+body[data-theme] .stage :is(.acc-summary, .acc-table) { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; padding: 0; }
+.stage .acc-summary { padding: 0 0.5rem 0.6rem; }
+.stage .acc-summary .acc-status { align-self: center; }
+.stage .acc-tr { grid-template-columns: minmax(150px, 1.6fr) 1fr 1fr 1fr 1.2fr 1.2fr 0.9fr 14px; border-radius: 0; padding-block: 0.7rem; }
+.stage .acc-tr:not(.acc-th) .muted { color: #aab3c6; }
+.stage .acc-table .meter { max-width: 9rem; height: 4px; }
+
+[data-theme="light"] .stage { background: #000; border-radius: 28px; overflow: clip; box-shadow: var(--drop); }
+[data-theme="light"] .stage .account-strip { padding: 0 1rem 1rem; }
+[data-theme="light"] .stage .pill { color: var(--muted); }
+[data-theme="light"] .stage .pill.active { color: #fff; }
+[data-theme="light"] .stage .pill-glider { background: rgba(255, 255, 255, 0.16); }
+[data-theme="light"] .stage .btn { --glass: rgba(255, 255, 255, 0.1); color: #fff; }
+[data-theme="light"] .stage .btn:not(.primary):hover { background: rgba(255, 255, 255, 0.18); }
+[data-theme="light"] .stage .acc-kind { background: rgba(255, 255, 255, 0.08); }
 @media (min-width: 861px) {
   /* Two stats each side of the truck, level with it. */
   .hero-stats { position: absolute; inset: 0; pointer-events: none; }
   .hero-stat { position: absolute; width: 9rem; text-align: left; left: 1.25rem; }
-  .hero-stat:nth-child(1), .hero-stat:nth-child(3) { bottom: 11rem; }
-  .hero-stat:nth-child(2), .hero-stat:nth-child(4) { bottom: 5.5rem; }
+  .hero-stat:nth-child(1), .hero-stat:nth-child(3) { bottom: 10rem; }
+  .hero-stat:nth-child(2), .hero-stat:nth-child(4) { bottom: 4.5rem; }
   .hero-stat:nth-child(n + 3) { left: auto; right: 1.25rem; text-align: right; }
 }
 @media (max-width: 860px) {
   .app { overflow-x: clip; } /* the fade behind the top bar is wider than the screen; without this the page slides sideways */
-  .hero-scene { --w: min(178cqw, 1000px); }
+  .stage-scene, .hero { --w: min(178cqw, 1000px); }
   .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; padding: 0 0.5rem 1rem; }
   .hero-stat b { font-size: 1.2rem; }
   .hero-stat span, .hero-stat small { font-size: 0.72rem; }
+  /* One line per account: name, balance and today, then the drawdown left. No sideways scrolling. */
+  .stage .acc-table { overflow: visible; }
+  .stage .acc-th { display: none; }
+  .stage .acc-group { min-width: 0; }
+  .stage .acc-tr { min-width: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.75rem; }
+  .stage .acc-tr > * { display: none; }
+  .stage .acc-tr > .acc-name { display: block; grid-area: 1 / 1; }
+  .stage .acc-tr > .acc-money { display: block; grid-area: 1 / 2; text-align: right; font-weight: 600; }
+  .stage .acc-tr > .acc-today { display: block; grid-area: 2 / 2; text-align: right; font-size: 0.85rem; }
+  .stage .acc-tr > .acc-today::before { content: "Today "; color: var(--muted); }
+  .stage .acc-tr > .acc-dd { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; grid-area: 2 / 1; font-size: 0.85rem; color: var(--muted); }
+  .stage .acc-dd > span:first-child::after { content: " left"; }
+  .stage .acc-table .acc-dd .meter { flex: 1; max-width: 5rem; }
 }

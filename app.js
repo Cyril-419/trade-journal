@@ -200,6 +200,28 @@ function renderShareCard() {
   return m;
 }
 
+// Counts a number up from zero to where it lands, fast at first, then settling.
+// Drawing the same number again leaves it alone; `replayCount` makes the next draw count again (opening Home).
+let replayCount = true;
+function countUp(node, target, format) {
+  const final = format(target);
+  if (node.dataset.final === final && !replayCount) return;
+  replayCount = false;
+  node.dataset.final = final;
+  cancelAnimationFrame(node.countFrame);
+  if (!target || FX.reduced() || document.hidden) { node.textContent = final; return; }
+  const LENGTH = 1600;
+  let start;
+  const step = (now) => {
+    start ??= now;
+    const t = Math.min(1, (now - start) / LENGTH);
+    node.textContent = t < 1 ? format(S.round2(target * (1 - (1 - t) ** 4))) : final;
+    if (t < 1) node.countFrame = requestAnimationFrame(step);
+  };
+  node.textContent = format(0);
+  node.countFrame = requestAnimationFrame(step);
+}
+
 // The big scene at the top of Home: P&L for the picked period inside the arch, four stats around the truck.
 const HERO_LABEL = { day: "Today", week: "This week", month: "This month", year: "This year" };
 function renderHero() {
@@ -207,10 +229,11 @@ function renderHero() {
   const st = S.periodStats(trades, state.period, now);
   const sumR = (range) => S.round2(S.tradesInRange(trades, range).map(S.rMultiple).reduce((a, r) => a + (r ?? 0), 0));
   const amount = (x) => (hide ? fmtR(sumR(x.range)) : signedMoney(x.netPnl));
-  const big = $("#heroPnl");
-  big.textContent = amount(st);
+  const big = $("#heroPnl"), final = amount(st);
   big.className = pnlClass(st.netPnl);
-  big.style.setProperty("--chars", big.textContent.length); // long numbers shrink to stay inside the arch
+  big.style.setProperty("--chars", final.length); // long numbers shrink to stay inside the arch
+  $("#heroSpoken").textContent = final;
+  countUp(big, hide ? sumR(st.range) : st.netPnl, hide ? fmtR : signedMoney);
   $("#heroLabel").textContent = `Total P&L · ${HERO_LABEL[state.period]}`;
   $("#heroToday").textContent = state.period === "day" ? "" : `Today ${amount(S.periodStats(trades, "day", now))}`;
   const accounts = state.accounts.filter((a) => a.active !== false && (state.viewing === "all" || a.user_id === state.viewing));
@@ -246,7 +269,7 @@ function renderAccountStrip() {
     return;
   }
   const bar = (pct, cls) => el("span", { class: `meter ${cls}` }, el("i", { style: `width:${Math.max(2, pct)}%` }));
-  const view = state.settings.accountsView || (list.length > 4 ? "list" : "cards");
+  const view = state.settings.accountsView || "list";
   const stats = new Map(list.map((a) => [a.id, acctStatus(a)]));
   const total = (k) => S.round2(list.reduce((x, a) => x + stats.get(a.id)[k], 0));
   const count = (lvl) => list.filter((a) => stats.get(a.id).level === lvl).length;
@@ -263,7 +286,7 @@ function renderAccountStrip() {
     toggle);
   if (view === "list") {
     const firms = [...new Set(list.map((a) => a.firm || "Other"))].sort();
-    const head = el("div", { class: "acc-tr acc-th" }, ...["Account", "Balance", "Net", "Drawdown room", "Left today", "Paid out", ""].map((h) => el("span", {}, h)));
+    const head = el("div", { class: "acc-tr acc-th" }, ...["Account", "Balance", "Today", "Net", "Drawdown room", "Left today", "Paid out", ""].map((h) => el("span", {}, h)));
     const groups = firms.flatMap((firm) => {
       const accts = list.filter((a) => (a.firm || "Other") === firm).sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
       const net = S.round2(accts.reduce((x, a) => x + stats.get(a.id).net, 0));
@@ -274,9 +297,10 @@ function renderAccountStrip() {
           return el("button", { class: `acc-tr lvl-${st.level}`, type: "button", onclick: (e) => mine(a) ? openAccountForm(a, e.currentTarget) : null },
             el("span", { class: "acc-name" }, a.name, el("small", { class: "muted" }, ` ${{ eval: "Eval", funded: "Funded", personal: "Personal" }[a.kind]}${state.viewing === "all" ? " · " + nameOf(a.user_id) : ""}`),
               st.level === "breached" ? el("small", { class: "neg" }, ` ${statusText(st)}`) : null),
-            el("span", {}, money(st.balance)),
+            el("span", { class: "acc-money" }, money(st.balance)),
+            el("span", { class: `acc-today ${pnlClass(st.todayPnl)}` }, signedMoney(st.todayPnl)),
             el("span", { class: pnlClass(st.net) }, signedMoney(st.net)),
-            st.ddRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell" }, el("span", { class: st.ddRoom <= 0 ? "neg" : "" }, money(st.ddRoom)), bar(100 - st.ddUsedPct, st.ddUsedPct > 75 ? "danger" : st.ddUsedPct > 50 ? "warn" : "ok")),
+            st.ddRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell acc-dd" }, el("span", { class: st.ddRoom <= 0 ? "neg" : "" }, money(st.ddRoom)), bar(100 - st.ddUsedPct, st.ddUsedPct > 75 ? "danger" : st.ddUsedPct > 50 ? "warn" : "ok")),
             st.dailyRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell" }, el("span", { class: st.dailyRoom <= 0 ? "neg" : "" }, money(st.dailyRoom)), bar(100 - st.dailyUsedPct, st.dailyUsedPct > 75 ? "danger" : st.dailyUsedPct > 50 ? "warn" : "ok")),
             st.paidOut ? el("span", { class: "paid-text" }, money(st.paidOut)) : el("span", { class: "muted" }, "–"),
             el("span", { class: `dot ${st.level}`, title: statusText(st) || "OK" }));
@@ -629,7 +653,7 @@ const shownNumbers = new Map();
 function popNumbers() {
   const page = $(".page.active");
   if (!page || FX.reduced()) return;
-  page.querySelectorAll("#heroPnl, .hero-stat b, .card .value, .acc-bal, .sc-big, .crew-pnl, .pb-main b, .cal-pnl").forEach((n, i) => {
+  page.querySelectorAll(".hero-stat b, .card .value, .acc-bal, .sc-big, .crew-pnl, .pb-main b, .cal-pnl").forEach((n, i) => {
     const key = page.id + i, text = n.textContent;
     if (shownNumbers.get(key) === text) return;
     shownNumbers.set(key, text);
@@ -652,7 +676,7 @@ function showPage(name) {
   butlerTurn++;
   renderButler(name);
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
-  if (name === "home") renderHome();
+  if (name === "home") { replayCount = true; renderHome(); }
   requestAnimationFrame(popNumbers);
   if (name === "crew") { renderCrew(); ui.crewPills.refresh(); }
   if (name === "journal") renderJournal();
@@ -1707,7 +1731,12 @@ function wire() {
   $("#replayIntro").addEventListener("click", () => showIntro("#soloStart"));
 
   // The top controls get a backing once the page scrolls under them.
-  const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 8);
+  const scene = $("#stageScene");
+  const onScroll = () => {
+    document.body.classList.toggle("scrolled", scrollY > 8);
+    // The truck dims as the accounts slide over it, so they stay easy to read.
+    if (scene.offsetHeight) scene.style.opacity = 1 - 0.8 * Math.min(1, Math.max(0, (scrollY - 40) / (scene.offsetHeight * 0.55)));
+  };
   addEventListener("scroll", onScroll, { passive: true });
 
   // Pick up friends' new trades when you come back to the tab.
