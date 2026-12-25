@@ -1,6 +1,6 @@
 /* ==================================================================================
    WDT look, on top of the original glass theme in styles.css (its colours come from there):
-   an iOS 27 style glass material, a floating tab bar, line icons, the WDT mark and the book.
+   an iOS 27 style glass material, a floating tab bar, line icons, the WDT mark and the hologram.
    ================================================================================== */
 :root, [data-theme="dark"] {
   /* The glass: a dark hairline outside, a bright highlight along the top edge, a faint one below. */
@@ -171,127 +171,56 @@ body[data-theme] .switch input:checked { background: #30d158; }
   .topbar .chip, .topbar .icon-btn { --glass-strong: var(--sheet); }
 }
 
-/* ---------------------------------------------------------------- start screen: the glass book */
-.intro { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 0.5rem; max-width: 900px; align-content: center; }
-.intro-copy { display: flex; flex-direction: column; align-items: center; }
-.intro .lede { margin-left: auto; margin-right: auto; }
-.intro-brand { justify-content: center; font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-bottom: 0.9rem; }
-.intro-brand b { font-weight: 700; }
-.intro .login { text-align: left; }
-/* The glass book: a CSS 3D box. Drag to spin, double-tap to open it into the journal. */
-.book-wrap { order: -1; display: flex; flex-direction: column; align-items: center; }
-.book-stage {
-  --bw: min(230px, 48vw); --bh: calc(var(--bw) * 1.34); --bd: calc(var(--bw) * 0.27);
-  position: relative; width: min(calc(var(--bw) * 1.9), 92vw); height: calc(var(--bh) * 1.22);
-  display: grid; place-items: center; perspective: 1300px; cursor: grab; touch-action: manipulation; outline: none;
+/* ---------------------------------------------------------------- start screen: the hologram (holo.js) */
+/* Always dark, in both themes, because a hologram is made of light. app.js switches the theme and sets .at-intro. */
+body.at-intro { --accent: #2f8bff; --accent-2: #5b5cff; --text: #eef8ff; --muted: #93abc4; background: #000; }
+body.at-intro .bg { display: none; }
+.intro { position: relative; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); gap: 1rem; max-width: 1500px; min-height: 100vh; min-height: 100svh; padding-block: 2rem; }
+.intro-copy, .holo-wrap { position: relative; z-index: 1; }
+.intro-brand { font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-bottom: 0.9rem; }
+.intro-brand b { font-weight: 700; background: none; color: #7fdcff; }
+.intro .grad { background-image: linear-gradient(110deg, #8be4ff, #4aa3ff 45%, #7a7bff); }
+.holo-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.holo-wrap { display: flex; flex-direction: column; align-items: center; }
+.holo-stage {
+  width: 100%; height: min(86vh, 50vw, 860px); display: grid; place-items: center; cursor: grab; touch-action: pan-y; outline: none; border-radius: 40px;
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
-.book-stage.grab { cursor: grabbing; }
-.book-stage::before { /* glow behind the book, breathing slowly */
-  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(143, 112, 240, 0.34), rgba(121, 99, 208, 0.1) 55%, transparent 75%);
-  animation: bookGlow 4.5s ease-in-out infinite;
-}
-@keyframes bookGlow { 50% { opacity: 0.55; transform: scale(0.94); } }
-.book-stage::after { /* floor shadow */
-  content: ""; position: absolute; left: 22%; right: 22%; bottom: 2%; height: 7%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
-}
-[data-theme="light"] .book-stage::after { background: radial-gradient(closest-side, rgba(6, 7, 64, 0.3), transparent); }
-/* Floating: the book bobs gently; its shadow on the floor breathes with it. */
-.b-float { transform-style: preserve-3d; animation: bookFloat 4.2s ease-in-out infinite; }
-@keyframes bookFloat { 50% { transform: translateY(-14px); } }
-.book-stage::after { animation: shadowFloat 4.2s ease-in-out infinite; }
-@keyframes shadowFloat { 50% { transform: scale(0.82); opacity: 0.6; } }
-.book { position: relative; width: var(--bw); height: var(--bh); transform-style: preserve-3d; }
-.book > * { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-/* Violet glass, about 50% see-through, with a bright bevelled edge. */
-.b-glass {
-  background:
-    linear-gradient(115deg, rgba(255, 255, 255, 0) 28%, rgba(240, 232, 252, 0.32) 44%, rgba(255, 255, 255, 0) 58%),
-    linear-gradient(160deg, rgba(46, 31, 169, 0.55) 0%, rgba(126, 95, 235, 0.5) 22%, rgba(213, 196, 248, 0.58) 40%, rgba(105, 76, 224, 0.5) 58%, rgba(179, 149, 253, 0.55) 76%, rgba(40, 27, 159, 0.58) 100%);
-  box-shadow: inset 0 0 0 1px rgba(229, 218, 251, 0.55), inset 0 0 0 3px rgba(94, 69, 210, 0.35), inset 0 10px 24px -10px rgba(236, 228, 252, 0.5);
-}
-.b-front, .b-back { inset: 0; border-radius: 3px 10px 10px 3px; }
-.b-back { transform: rotateY(180deg) translateZ(calc(var(--bd) / 2)); }
-.b-spine { top: 0; left: calc((var(--bw) - var(--bd)) / 2); width: var(--bd); height: var(--bh); border-radius: 4px;
-  transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2));
-  background: linear-gradient(90deg, rgba(20, 16, 113, 0.6), rgba(121, 93, 226, 0.55) 30%, rgba(217, 202, 249, 0.6) 48%, rgba(94, 69, 210, 0.55) 62%, rgba(20, 16, 113, 0.6));
-  box-shadow: inset 0 0 0 1px rgba(229, 218, 251, 0.5); border-radius: calc(var(--bd) / 2) / 8px; }
-.b-spine::before, .b-spine::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: rgba(4, 5, 64, 0.45); top: 12%; box-shadow: 0 5px 0 rgba(4, 5, 64, 0.45); }
-.b-spine::after { top: auto; bottom: 12%; box-shadow: 0 -5px 0 rgba(4, 5, 64, 0.45); }
-.b-edge { /* the paper block, seen from the open side */
-  top: 3px; left: calc((var(--bw) - var(--bd)) / 2); width: calc(var(--bd) - 4px); height: calc(var(--bh) - 6px);
-  transform: rotateY(90deg) translateZ(calc(var(--bw) / 2 - 5px));
-  background: linear-gradient(90deg, rgba(17, 15, 95, 0.35), transparent 14%, transparent 86%, rgba(17, 15, 95, 0.35)),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.12), transparent 8%, transparent 92%, rgba(0, 0, 0, 0.12)),
-    repeating-linear-gradient(90deg, #e9e3f5 0 1.5px, #beb1e0 1.5px 2.2px); }
-.b-top, .b-bottom { left: 4px; top: calc((var(--bh) - var(--bd)) / 2); width: calc(var(--bw) - 8px); height: calc(var(--bd) - 4px);
-  background: linear-gradient(0deg, rgba(17, 15, 95, 0.3), transparent 15%, transparent 85%, rgba(17, 15, 95, 0.3)),
-    repeating-linear-gradient(0deg, #e9e3f5 0 1.5px, #beb1e0 1.5px 2.2px); }
-.b-top { transform: rotateX(90deg) translateZ(calc(var(--bh) / 2 - 3px)); }
-.b-bottom { transform: rotateX(-90deg) translateZ(calc(var(--bh) / 2 - 3px)); }
-.b-page { /* first page, revealed when the cover swings open */
-  inset: 3px 4px 3px 2px; transform: translateZ(calc(var(--bd) / 2 - 2px)); border-radius: 2px 6px 6px 2px;
-  background: linear-gradient(160deg, #1f1a71, #0f0f3d 55%, #18155c); color: #c0aeeb;
-  display: grid; place-content: center; text-align: center; padding: 1rem; font-weight: 700; letter-spacing: -0.02em; font-size: calc(var(--bw) * 0.085); line-height: 1.1;
-}
-.b-page small { display: block; margin-top: 0.6em; font-size: 0.45em; letter-spacing: 0.22em; text-transform: uppercase; color: #4636b0; font-weight: 600; }
-.b-page > span { opacity: 0; transition: opacity 0.3s 0.35s; } /* hidden under the glass until the cover opens */
-.book-stage.opening .b-page > span { opacity: 1; }
-/* The page behind the glass is dark so the cover reads as glass; it turns white as the cover opens. */
-.b-page::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 0.35s 0.2s;
-  background: linear-gradient(90deg, #ded8ea, #fbf9fe 10%, #fbf9fe); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
-.b-page > span { position: relative; }
-.book-stage.opening .b-page::before { opacity: 1; }
-.book-stage.opening .b-page { color: #0a0b16; }
-.book-stage.opening .b-page small { color: #221892; }
-.b-page-back { transform: translateZ(calc(var(--bd) / -2 + 2px)) rotateY(180deg); }
-.b-cover { inset: 0; transform-style: preserve-3d; transform-origin: left center; backface-visibility: visible; -webkit-backface-visibility: visible;
-  transform: translateZ(calc(var(--bd) / 2)) rotateY(var(--open, 0deg)); transition: transform 0.75s cubic-bezier(0.55, 0, 0.25, 1); }
-.b-cover > * { position: absolute; inset: 0; border-radius: 3px 10px 10px 3px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
-.b-inside { transform: rotateY(180deg); background: linear-gradient(90deg, rgba(12, 13, 42, 0.75), rgba(9, 10, 21, 0.8)); box-shadow: inset 0 0 0 1px rgba(229, 218, 251, 0.4); }
-.b-front { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7%; }
-.b-front::before { /* engraved double frame */
-  content: ""; position: absolute; inset: 7%; border: 1.5px solid rgba(6, 5, 74, 0.55); border-radius: 4px;
-  box-shadow: inset 0 0 0 4px rgba(220, 205, 250, 0.18), inset 0 0 0 5.5px rgba(6, 5, 74, 0.4), 0 1px 0 rgba(230, 219, 251, 0.5);
-}
-.b-front::after { /* shimmer: a band of light that sweeps the cover every few seconds */
-  content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 45%; pointer-events: none;
-  background: linear-gradient(100deg, transparent, rgba(243, 237, 253, 0.55), transparent);
-  transform: translateX(-100%) skewX(-12deg); animation: coverShine 5.5s ease-in-out infinite;
-}
-@keyframes coverShine { 0%, 55% { transform: translateX(-60%) skewX(-12deg); } 85%, 100% { transform: translateX(420%) skewX(-12deg); } }
-.b-logo { width: 64%; aspect-ratio: 96 / 46; position: relative; filter: drop-shadow(0 1px 0 rgba(230, 219, 251, 0.6)) drop-shadow(0 -1px 0 rgba(4, 5, 64, 0.35)); }
-.b-logo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.b-logo .bl-fill { --mk: rgba(3, 4, 21, 0.55); }
-.b-logo .bl-rim { --mk: #dccdfa; }
-.b-title { font-size: calc(var(--bw) * 0.052); letter-spacing: 0.32em; text-transform: uppercase; font-weight: 700; color: rgba(2, 3, 32, 0.8); text-shadow: 0 1px 0 rgba(230, 219, 251, 0.55); margin-right: -0.32em; }
-.b-year { font-size: calc(var(--bw) * 0.04); letter-spacing: 0.3em; color: rgba(5, 5, 57, 0.6); font-weight: 600; margin-right: -0.3em; }
-.b-back-mark { position: absolute; left: 50%; bottom: 12%; width: 26%; aspect-ratio: 96 / 46; transform: translateX(-50%); --mk: rgba(5, 5, 57, 0.6); }
-.book-hint { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.68rem !important; opacity: 0.65; margin: 0.2rem 0 0.6rem; }
+.holo-stage.grab { cursor: grabbing; }
+.holo-stage:focus-visible { box-shadow: 0 0 0 2px rgba(127, 220, 255, 0.6); }
+.holo-flat { display: none; width: min(240px, 50vw); aspect-ratio: 96 / 46; --mk: #7fdcff; }
+.holo-stage.flat .holo-flat { display: block; }
+.holo-hint { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.68rem !important; margin: 0; opacity: 0.8; }
 
-/* Opening: the cover swings open, the book comes toward you, and the page fades into the journal. */
-.book-stage.opening { cursor: default; }
-.book-stage.opening::before { animation: none; opacity: 1; transform: scale(1.3); transition: transform 0.9s, opacity 0.9s; }
-.book-stage.opening .b-cover { --open: -168deg; }
-.book-stage.opening .book { transition: scale 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.25s, translate 0.9s cubic-bezier(0.5, 0, 0.2, 1) 0.25s; scale: 1.6; translate: 18% 22%; }
-.book-stage.opening::after, .intro.opening .book-hint { opacity: 0; transition: opacity 0.25s; animation: none; }
-.book-stage.opening .b-float { animation-play-state: paused; }
-.intro.opening > :not(.book-wrap) { opacity: 0; transition: opacity 0.35s; }
-.intro.opened { opacity: 0; transition: opacity 0.3s; }
+/* The target lock: a bracket on a candle, a wire, and the callout it points to. */
+.holo-hud { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.holo-hud > * { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.2s; }
+.holo-hud > .on { opacity: 1; }
+#holoWire { width: 1px; height: 1px; background: #7dffc4; transform-origin: 0 50%; box-shadow: 0 0 6px rgba(61, 255, 168, 0.8); }
+#holoLock::before { content: ""; position: absolute; width: 34px; height: 34px; left: -17px; top: -17px;
+  --c: linear-gradient(#b6ffe0, #b6ffe0) no-repeat;
+  background: var(--c) 0 0 / 9px 2px, var(--c) 0 0 / 2px 9px, var(--c) 100% 0 / 9px 2px, var(--c) 100% 0 / 2px 9px,
+    var(--c) 0 100% / 9px 2px, var(--c) 0 100% / 2px 9px, var(--c) 100% 100% / 9px 2px, var(--c) 100% 100% / 2px 9px; }
+#holoLock.on::before { animation: lockOn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes lockOn { from { transform: scale(3) rotate(90deg); opacity: 0; } }
+#holoTag { text-align: left; padding: 0 0 0.4rem; border-bottom: 1px solid #7dffc4; white-space: nowrap; text-shadow: 0 0 18px rgba(61, 255, 168, 0.55), 0 0 4px #000; }
+#holoTag span { display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #a9e2ff; }
+#holoTag b { display: block; font-size: clamp(1.35rem, 2.2vw, 2.1rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #5dffb6; }
+
+/* Going in: the camera flies through the core, then light fills the screen. */
+.intro.opening > .intro-copy, .intro.opening .holo-hint { opacity: 0; transition: opacity 0.25s; }
+.intro.opening::after { content: ""; position: fixed; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(circle, #fff, #aeeaff 60%, #4aa3ff); animation: holoFlash 0.9s ease-in both; }
+@keyframes holoFlash { 0%, 62% { opacity: 0; } 100% { opacity: 1; } }
 
 @media (max-width: 860px) {
-  .intro { padding-top: 1rem; }
+  .intro { grid-template-columns: minmax(0, 1fr); align-content: center; text-align: center; padding: 0.5rem 1.25rem 1.5rem; gap: 0.75rem; }
+  .intro-copy { display: flex; flex-direction: column; align-items: center; }
+  .intro .login { text-align: left; }
+  .holo-wrap { order: -1; }
+  .holo-stage { height: min(50svh, 100vw); }
+  .holo-hint { margin: 0.7rem 0 0.4rem; }
 }
-@media (max-width: 900px), (hover: none) and (pointer: coarse) {
-  .book-stage::before { animation: none; } /* keep phones light: static glow, shimmer stays */
-}
-@media (prefers-reduced-motion: reduce) {
-  .b-front::after, .book-stage::before { animation: none; }
-  .b-cover, .book { transition: none !important; }
-  .b-float, .book-stage::after { animation: none; }
-}
+@media (prefers-reduced-motion: reduce) { #holoLock.on::before { animation: none; } }
 
 /* ================================================================ motion */
 /* Number pop-in */
@@ -377,7 +306,6 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
 [data-theme="light"] .tag.sess { background: rgba(255, 255, 255, 0.55); }
 [data-theme="light"] .tag.sess.asia { color: #9d1463; } [data-theme="light"] .tag.sess.london { color: #075985; } [data-theme="light"] .tag.sess.nypm { color: #6221b8; }
 [data-theme="light"] ::placeholder { color: #4a5370; opacity: 1; }
-[data-theme="light"] .book-hint { opacity: 1; }
 @media (max-width: 860px) { .calendar-head { justify-content: center; } }
 
 /* ================================================================ the butler */
