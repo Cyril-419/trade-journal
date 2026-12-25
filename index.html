@@ -6,31 +6,31 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex, nofollow" />
-  <meta name="theme-color" content="#07080d" />
+  <meta name="theme-color" content="#000000" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261225f" />
-  <link rel="stylesheet" href="brand.css?v=20261225f" />
-  <script src="boot.js?v=20261225f"></script>
-  <script src="config.js?v=20261225f" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261225g" />
+  <link rel="stylesheet" href="brand.css?v=20261225g" />
+  <script src="boot.js?v=20261225g"></script>
+  <script src="config.js?v=20261225g" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261225f" defer></script>
-  <script src="store.js?v=20261225f" defer></script>
-  <script src="fx.js?v=20261225f" defer></script>
-  <script src="holo.js?v=20261225f" defer></script>
-  <script src="import.js?v=20261225f" defer></script>
-  <script src="presets.js?v=20261225f" defer></script>
-  <script src="voice.js?v=20261225f" defer></script>
-  <script src="share.js?v=20261225f" defer></script>
-  <script src="app.js?v=20261225f" defer></script>
+  <script src="stats.js?v=20261225g" defer></script>
+  <script src="store.js?v=20261225g" defer></script>
+  <script src="fx.js?v=20261225g" defer></script>
+  <script src="holo.js?v=20261225g" defer></script>
+  <script src="import.js?v=20261225g" defer></script>
+  <script src="presets.js?v=20261225g" defer></script>
+  <script src="voice.js?v=20261225g" defer></script>
+  <script src="share.js?v=20261225g" defer></script>
+  <script src="app.js?v=20261225g" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <mask id="wdt-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff" /><path d="M4 22 96 78" stroke="#000" stroke-width="7" /></mask>
-      <linearGradient id="wdt-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6e8bff" /><stop offset=".55" stop-color="#b26bff" /><stop offset="1" stop-color="#ff5fa2" /></linearGradient>
+      <linearGradient id="wdt-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)" /><stop offset="1" stop-color="var(--accent-2)" /></linearGradient>
     </defs>
     <!-- Outline of the monogram (outer edge minus inner), for the glass rim. -->
     <mask id="wdt-edge" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
@@ -132,7 +132,7 @@
           <div class="stage" data-theme="dark">
           <!-- The picture stays put while the P&L and the accounts scroll over it. -->
           <div class="stage-scene" id="stageScene">
-              <img src="cybertruck.webp?v=20261225f" width="2080" height="972" alt="" decoding="async" />
+              <img src="cybertruck.webp?v=20261225g" width="2080" height="972" alt="" decoding="async" />
           </div>
           <div class="hero">
             <div class="hero-total"><span id="heroLabel"></span><b id="heroPnl" aria-hidden="true"></b><span id="heroSpoken" class="sr-only" aria-live="polite"></span><small id="heroToday"></small></div>
