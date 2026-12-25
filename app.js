@@ -590,7 +590,7 @@ function renderViewing() {
 }
 
 function renderAll() {
-  document.body.dataset.theme = state.settings.theme;
+  if (!document.body.classList.contains("at-intro")) document.body.dataset.theme = state.settings.theme;
   $("#hideAmounts").checked = state.settings.hideAmounts;
   renderViewing();
   // Only draw the page that's on screen; the others draw when you open them.
@@ -1307,8 +1307,8 @@ function fetchData() {
     Store.listPayouts().catch((e) => { console.warn("Payouts not loaded (run the latest schema.sql):", e.message); return []; })]);
 }
 
-// Start loading the journal while the start screen is still showing (and while the book
-// opens), so it's ready the moment you go in. The result is used once, then thrown away.
+// Start loading the journal while the start screen is still showing (and while
+// the hologram opens), so it's ready the moment you go in. The result is used once, then thrown away.
 let preloaded = null;
 function preload() {
   if (!Store || !state.me || preloaded) return preloaded;
@@ -1387,21 +1387,33 @@ function showIntro(which) {
   $("#intro").classList.remove("hidden");
   ["#loginForm", "#soloStart", "#notMember", "#configError"].forEach((s) => $(s).classList.add("hidden"));
   if (which) $(which).classList.remove("hidden");
-  $("#intro").classList.remove("opening", "opened");
-  window.Book3D?.start();
+  $("#intro").classList.remove("opening");
+  document.body.dataset.theme = "dark"; // the start screen is always dark; your theme comes back when you go in
+  document.body.classList.add("at-intro");
+  window.Holo?.start();
   if (which === "#soloStart") {
     // Signed in: the butler greets you by name as soon as we know it.
-    preload()?.then(({ profile }) => {
+    preload()?.then(({ profile, data }) => {
       if (!profile) return;
       loadSettings();
+      window.Holo?.show(holoWins(data[1]));
       $("#introLine").textContent = Voice.line(Voice.partOfDay(new Date().getHours()), Voice.names(profile.display_name, state.settings.alsoCallMe), butlerTurn);
     }).catch(() => {});
   }
   document.body.classList.remove("booting");
 }
 
+// The hologram calls out your own ten biggest winners. With none yet, it shows what a point is worth.
+function holoWins(trades) {
+  const mine = S.collapseCopies(trades.filter((t) => t.user_id === state.me.id)).filter((t) => S.tradePnl(t) > 0);
+  const wins = mine.map((t) => ({ label: `${t.symbol} ${t.side}`, amount: S.tradePnl(t) })).sort((a, b) => b.amount - a.amount).slice(0, 10);
+  return wins.length ? wins : Object.keys(S.INSTRUMENTS).map((sym) => ({ label: sym, note: `$${S.pointValue(sym)} a point` }));
+}
+
 async function enterApp() {
-  window.Book3D?.stop();
+  window.Holo?.stop();
+  document.body.classList.remove("at-intro");
+  document.body.dataset.theme = state.settings.theme;
   $("#intro").classList.add("hidden");
   $("#app").classList.remove("hidden");
   document.body.classList.remove("booting");
@@ -1448,11 +1460,11 @@ function wire() {
 
   // Landing
   $("#startBtn").addEventListener("click", () => enterApp());
-  // Double-tapping the book opens it into the journal (only when the journal can open).
-  window.Book3D?.onOpen(() => {
+  // Double-tapping the hologram flies you into the journal (only when the journal can open).
+  window.Holo?.onOpen(() => {
     if ($("#soloStart").classList.contains("hidden")) {
       const f = $("#loginForm");
-      if (!f.classList.contains("hidden")) { FX.pulse(f, "bad"); f.elements.email.focus(); toast("Sign in first, then open the book."); }
+      if (!f.classList.contains("hidden")) { FX.pulse(f, "bad"); f.elements.email.focus(); toast("Sign in first, then you can go in."); }
       return false;
     }
     preload();

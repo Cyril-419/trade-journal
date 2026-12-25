@@ -17,7 +17,7 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **P&L share card** on Home: Day, Week, Month or Year. Save it as a 1080×1350 image (or share it straight from your phone). "Hide $" switches it to R.
 - **Shared journal** (Supabase): real logins, invite-only list, everyone can view everyone's trades, only you can edit or delete yours. Enforced by database rules.
 - **Crew** leaderboard by period, **Journal** with filters (instrument, side, result, dates), **Analytics** by instrument, setup, weekday and side, **Calendar** of daily P&L, equity curve, win rate, profit factor, average R, drawdown.
-- **UI**: glass design, tap pill glide, hold to confirm (delete), pulse to confirm (save), skeleton loading handoff, menus and sheets that open from where you tapped, velocity tilt on the P&L card, and a 3D book on the start screen. Respects "reduce motion".
+- **UI**: glass design, tap pill glide, hold to confirm (delete), pulse to confirm (save), skeleton loading handoff, menus and sheets that open from where you tapped, velocity tilt on the P&L card, and a 3D trading hologram on the start screen (`holo.js`, plain WebGL). Respects "reduce motion".
 
 ## Files
 
