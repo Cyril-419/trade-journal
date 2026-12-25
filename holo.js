@@ -1,7 +1,7 @@
 // The hologram on the start screen: a chart that climbs around a small core with a faint WDT mark,
 // inside a turning globe with a ticker around it.
-// One rule for the look: everything is the same cool white, one line weight, one upright axis.
-// Green is only ever money. Drag to spin it. Double-tap (or double-click, or Enter)
+// One rule for the look: one line weight, one upright axis, one colour.
+// The candles and the money are the app's green; the frame is pale with a hint of it. Drag to spin it. Double-tap (or double-click, or Enter)
 // flies you into the core and opens the journal.
 // Plain WebGL, no library. The geometry is built once and lives on the graphics chip, so each
 // frame only sends a few matrices. The loop runs only while the start screen is showing.
@@ -14,10 +14,11 @@
   const reduced = () => reducedQuery.matches;
   const TAU = Math.PI * 2;
 
-  const LIGHT = [0.84, 0.91, 1];
+  const LIGHT = [0.62, 0.8, 0.74], CHART = [0.1, 0.95, 0.6]; // the frame, and the candles
 
   // Shown until your own trades arrive (and to anyone who isn't signed in). Scenery, not records.
   const SCENERY = [["NQ long", 4250], ["GC long", 3180], ["ES short", 2437.5], ["MNQ long", 912], ["NQ short", 6120], ["MGC long", 745], ["ES long", 5362.5], ["MES short", 480]];
+  const TICKER = "#22e39a"; // amounts on the ticker
   const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
   let items = SCENERY.map(([label, amount]) => ({ label, amount }));
 
@@ -88,7 +89,7 @@
     }
     const lo = Math.min(...raw.map((c) => c.lo)), hi = Math.max(...raw.map((c) => c.hi)), Y = (p) => -0.74 + ((p - lo) / (hi - lo)) * 1.6;
     raw.forEach((c, k) => {
-      const a = -(k / N) * TAU * 1.2, up = c.close > c.open, col = LIGHT, order = 0.3 + (k / N) * 0.6, phase = k / N;
+      const a = -(k / N) * TAU * 1.2, up = c.close > c.open, col = CHART, order = 0.3 + (k / N) * 0.6, phase = k / N;
       const er = [Math.cos(a), 0, Math.sin(a)], et = [-Math.sin(a), 0, Math.cos(a)];
       const at = (t, y, r) => [er[0] * (R + r * W) + et[0] * t * W, y, er[2] * (R + r * W) + et[2] * t * W];
       const y0 = Y(Math.min(c.open, c.close)), y1 = Math.max(Y(Math.max(c.open, c.close)), y0 + 0.012);
@@ -242,7 +243,7 @@
     let at = gap / 2;
     for (const p of run) {
       x.fillStyle = "#7f8996"; x.fillText(p[0], at, H / 2 + 1); at += x.measureText(p[0]).width;
-      x.fillStyle = "#eef4ff"; x.fillText(p[1], at, H / 2 + 1); at += x.measureText(p[1]).width + gap;
+      x.fillStyle = TICKER; x.fillText(p[1], at, H / 2 + 1); at += x.measureText(p[1]).width + gap;
     }
     return texture(c);
   }
