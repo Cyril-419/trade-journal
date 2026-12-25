@@ -107,9 +107,9 @@
 
   // ---------------------------------------------------------------- canvas export
   const TONES = {
-    up:   { a: "#19e58f", b: "#00b3ff", glow: "rgba(25,229,143,0.55)", text: "#5dffb8" },
-    down: { a: "#ff4d6d", b: "#ff9a3d", glow: "rgba(255,77,109,0.5)", text: "#ff8095" },
-    flat: { a: "#7c8cff", b: "#b26bff", glow: "rgba(124,140,255,0.45)", text: "#c3cbff" },
+    up:   { a: "#19e58f", b: "#8ff7cf", glow: "rgba(25,229,143,0.45)", text: "#5dffb8" },
+    down: { a: "#ff4d6d", b: "#ff9aab", glow: "rgba(255,77,109,0.5)", text: "#ff8095" },
+    flat: { a: "#ffffff", b: "#bdbdbd", glow: "rgba(255,255,255,0.22)", text: "#e6e6e6" },
   };
 
   function roundRect(ctx, x, y, w, hh, r) {
@@ -136,7 +136,7 @@
     const g = c.getContext("2d");
     g.scale(k, k); g.translate(-2, -27);
     const gr = g.createLinearGradient(0, 27, 100, 73);
-    gr.addColorStop(0, "#6e8bff"); gr.addColorStop(0.55, "#b26bff"); gr.addColorStop(1, "#ff5fa2");
+    gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#b4b4b4");
     g.strokeStyle = gr; g.lineWidth = 8.5; g.lineJoin = "miter"; g.miterLimit = 1.5;
     g.beginPath(); g.moveTo(6, 34); g.lineTo(13, 66); g.lineTo(20, 44); g.lineTo(27, 66); g.lineTo(34, 34); g.stroke();
     g.beginPath(); g.moveTo(42, 34); g.lineTo(42, 66); g.lineTo(48, 66); g.ellipse(48, 50, 15, 16, 0, Math.PI / 2, -Math.PI / 2, true); g.closePath(); g.stroke();
@@ -155,12 +155,12 @@
     const FAM = '-apple-system, "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif';
 
     // Background with soft colour blooms.
-    ctx.fillStyle = "#07080d";
+    ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, W, H);
     const bloom = (x, y, r, col) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
     bloom(180, 220, 700, t.glow);
-    bloom(980, 1180, 760, t.b + "55");
-    bloom(900, 160, 420, "rgba(120,90,255,0.25)");
+    bloom(980, 1180, 760, t.a + "2b");
+    bloom(900, 160, 420, "rgba(255,255,255,0.1)");
 
     // Glass card.
     const x = 70, y = 90, w = W - 140, hh = H - 180;
