@@ -391,4 +391,4 @@ body[data-theme] .stage :is(.acc-summary, .acc-table) { background: none; border
 /* Settings: a car for each day of the week. */
 .car-week { display: grid; gap: 0.5rem; }
 .car-week:empty { display: none; }
-.car-week label { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.car-week label { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
