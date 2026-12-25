@@ -9,17 +9,17 @@
   --glass: rgba(255, 255, 255, 0.07);
   --glass-edge: rgba(255, 255, 255, 0.09);
   --drop: 0 14px 40px -12px rgba(0, 0, 0, 0.55);
-  --tabbar: rgba(28, 30, 44, 0.62);
+  --tabbar: rgba(31, 31, 31, 0.62);
   --field: rgba(255, 255, 255, 0.07);
 }
 [data-theme="light"] {
-  --rim: 0 0 0 0.5px rgba(15, 23, 42, 0.16), inset 0 1px 1px #fff, inset 1px 0 1px rgba(255, 255, 255, 0.8), inset 0 -1px 1px rgba(255, 255, 255, 0.9),
-    inset 0 -14px 24px -20px rgba(30, 41, 90, 0.22);
+  --rim: 0 0 0 0.5px rgba(23, 23, 23, 0.16), inset 0 1px 1px #fff, inset 1px 0 1px rgba(255, 255, 255, 0.8), inset 0 -1px 1px rgba(255, 255, 255, 0.9),
+    inset 0 -14px 24px -20px rgba(42, 42, 42, 0.22);
   --glass: rgba(255, 255, 255, 0.62);
   --glass-edge: rgba(255, 255, 255, 0.7);
-  --drop: 0 2px 4px rgba(15, 23, 42, 0.04), 0 16px 36px -14px rgba(30, 41, 90, 0.2);
+  --drop: 0 2px 4px rgba(23, 23, 23, 0.04), 0 16px 36px -14px rgba(42, 42, 42, 0.2);
   --tabbar: rgba(255, 255, 255, 0.66);
-  --field: rgba(118, 118, 140, 0.11);
+  --field: rgba(120, 120, 120, 0.11);
   --blob-opacity: 0.8;
 }
 body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, system-ui, sans-serif; }
@@ -53,8 +53,8 @@ body[data-theme] .topbar .chip, body[data-theme] .topbar .icon-btn { background:
 [data-theme="light"] .btn:not(.primary), [data-theme="light"] .icon-btn, [data-theme="light"] .chip { --glass: rgba(255, 255, 255, 0.8); }
 .btn, .chip { font-weight: 600; }
 .btn:active, .icon-btn:active, .chip:active { transform: scale(1.04); } /* iOS glass swells under your finger */
-body[data-theme] .btn.primary { color: #fff; border-color: transparent;
-  box-shadow: 0 0 0 0.5px rgba(20, 10, 80, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.6), inset 0 -1px 1px rgba(255, 255, 255, 0.25), inset 0 14px 18px -14px rgba(255, 255, 255, 0.55), 0 8px 22px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
+body[data-theme] .btn.primary { color: var(--on-accent); border-color: transparent;
+  box-shadow: 0 0 0 0.5px rgba(17, 17, 17, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.6), inset 0 -1px 1px rgba(255, 255, 255, 0.25), inset 0 14px 18px -14px rgba(255, 255, 255, 0.55), 0 8px 22px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
 .icon-btn { width: 40px; height: 40px; padding: 0; display: inline-grid; place-items: center; }
 body[data-theme] input:not([type="checkbox"]), body[data-theme] select, body[data-theme] textarea, body[data-theme] .stepper button { background: var(--field); border-color: transparent; border-radius: 16px; }
 body[data-theme] input:not([type="checkbox"]):focus, body[data-theme] select:focus, body[data-theme] textarea:focus { border-color: var(--accent); }
@@ -69,7 +69,7 @@ body[data-theme] .vertical .pill-glider { box-shadow: var(--rim); }
 .switch input, body[data-theme] .switch input { width: 58px; height: 28px; border-radius: 999px; border-color: transparent; }
 .switch input::after { width: 35px; height: 24px; border-radius: 999px; top: 1px; left: 1px; } /* the wide iOS thumb */
 .switch input:checked::after { transform: translateX(19px); }
-body[data-theme] .switch input:checked { background: #30d158; }
+body[data-theme] .switch input:checked { background: var(--accent); }
 .phone-only { display: none !important; }
 .link-btn { font: inherit; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0.2rem; cursor: pointer; }
 .draft-note { margin: 0; color: var(--muted); }
@@ -88,7 +88,7 @@ body[data-theme] .switch input:checked { background: #30d158; }
 .brand .mark { --mk: url(#wdt-grad); }
 .brand-name small { font-size: 0.66rem; color: var(--muted); letter-spacing: 0.02em; display: block; font-weight: 600; margin-top: 0.1rem; }
 .sc-brand { display: inline-flex; align-items: center; gap: 0.4rem; color: #fff; }
-.sc-brand .mark { width: 30px; height: 15px; --mk: url(#wdt-grad); }
+.sc-brand .mark { width: 30px; height: 15px; --mk: #f2f2f2; } /* the card is dark in both themes */
 
 /* ---------------------------------------------------------------- sheets */
 .sheet-actions { bottom: 0; margin-bottom: -1.4rem; align-items: center; z-index: 2; }
@@ -96,7 +96,7 @@ body[data-theme] .switch input:checked { background: #30d158; }
 .sheet-actions .error:empty, .sheet-actions .warn:empty { display: none; }
 /* Messages need a solid backing: form fields scroll underneath. */
 .sheet-actions:has(.error:not(:empty), .warn:not(:empty)) { background: linear-gradient(to bottom, transparent, var(--sheet-solid) 14%); }
-:root, [data-theme="dark"] { --sheet-solid: #151722; } [data-theme="light"] { --sheet-solid: #fff; }
+:root, [data-theme="dark"] { --sheet-solid: #171717; } [data-theme="light"] { --sheet-solid: #fff; }
 
 /* ---------------------------------------------------------------- toast (shown in the top layer, above open sheets) */
 .toast[popover] { inset: auto; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom)); margin: 0; color: var(--text); overflow: visible; }
@@ -114,7 +114,7 @@ body[data-theme] .switch input:checked { background: #30d158; }
   .vertical .pill { flex-direction: column; justify-content: center; gap: 0.12rem; padding: 0.42rem 0 0.36rem; font-size: 0.64rem; font-weight: 600; min-width: 0; letter-spacing: -0.01em; color: var(--text); }
   .vertical .pill .ic { width: 23px; height: 23px; }
   .vertical .pill.active, .vertical .pill.active .ic { color: var(--accent); }
-  [data-theme="dark"] .vertical .pill.active, [data-theme="dark"] .vertical .pill.active .ic { color: #a9b8ff; }
+  [data-theme="dark"] .vertical .pill.active, [data-theme="dark"] .vertical .pill.active .ic { color: #ffffff; }
 
   /* 16px text in fields stops iPhones zooming in when you tap one. */
   input:not([type="checkbox"]), select, textarea, .payout-amount input { font-size: 16px; }
@@ -161,7 +161,7 @@ body[data-theme] .switch input:checked { background: #30d158; }
   .toast[popover] { bottom: calc(6.2rem + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
-  :root, [data-theme="dark"] { --sheet: #151722; }
+  :root, [data-theme="dark"] { --sheet: #171717; }
   /* Phones stay fast: panels don't blur what's behind them. The tab bar is the one exception,
      because it's small and it's what makes the glass look like glass. */
   body[data-theme] .glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: var(--rim), 0 8px 24px -10px rgba(0, 0, 0, 0.35); }
@@ -173,8 +173,8 @@ body[data-theme] .switch input:checked { background: #30d158; }
 
 /* ---------------------------------------------------------------- start screen: the hologram (holo.js) */
 /* Always dark, in both themes, because a hologram is made of light. app.js switches the theme and sets .at-intro. */
-body.at-intro { --text: #f4f6fa; --muted: #8b939f; background: #000; }
-body.at-intro .intro .btn.primary { background: #f4f6fa; color: #0a0c10; box-shadow: none; }
+body.at-intro { --text: #f6f6f6; --muted: #929292; background: #000; }
+body.at-intro .intro .btn.primary { background: #f6f6f6; color: #0c0c0c; box-shadow: none; }
 body.at-intro .bg { display: none; }
 .intro { position: relative; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); gap: 1rem; max-width: 1500px; min-height: 100vh; min-height: 100svh; padding-block: 2rem; }
 .intro-copy, .holo-wrap { position: relative; z-index: 1; }
@@ -189,8 +189,8 @@ body.at-intro .bg { display: none; }
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .holo-stage.grab { cursor: grabbing; }
-.holo-stage:focus-visible { box-shadow: 0 0 0 2px rgba(244, 246, 250, 0.6); }
-.holo-flat { display: none; width: min(240px, 50vw); aspect-ratio: 96 / 46; --mk: #f4f6fa; }
+.holo-stage:focus-visible { box-shadow: 0 0 0 2px rgba(246, 246, 246, 0.6); }
+.holo-flat { display: none; width: min(240px, 50vw); aspect-ratio: 96 / 46; --mk: #f6f6f6; }
 .holo-stage.flat .holo-flat { display: block; }
 .holo-hint { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.68rem !important; margin: 0.7rem 0 0; opacity: 0.8; }
 
@@ -198,14 +198,14 @@ body.at-intro .bg { display: none; }
 .holo-hud { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .holo-hud > * { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.2s; }
 .holo-hud > .on { opacity: 1; }
-#holoWire { width: 1px; height: 1px; background: rgba(244, 246, 250, 0.55); transform-origin: 0 50%; }
+#holoWire { width: 1px; height: 1px; background: rgba(246, 246, 246, 0.55); transform-origin: 0 50%; }
 #holoLock::before { content: ""; position: absolute; width: 34px; height: 34px; left: -17px; top: -17px;
-  --c: linear-gradient(#f4f6fa, #f4f6fa) no-repeat;
+  --c: linear-gradient(#f6f6f6, #f6f6f6) no-repeat;
   background: var(--c) 0 0 / 8px 1px, var(--c) 0 0 / 1px 8px, var(--c) 100% 0 / 8px 1px, var(--c) 100% 0 / 1px 8px,
     var(--c) 0 100% / 8px 1px, var(--c) 0 100% / 1px 8px, var(--c) 100% 100% / 8px 1px, var(--c) 100% 100% / 1px 8px; }
 #holoLock.on::before { animation: lockOn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes lockOn { from { transform: scale(1.8); opacity: 0; } }
-#holoTag { text-align: left; padding: 0 0 0.4rem; border-bottom: 1px solid rgba(244, 246, 250, 0.55); white-space: nowrap; text-shadow: 0 0 6px #000; }
+#holoTag { text-align: left; padding: 0 0 0.4rem; border-bottom: 1px solid rgba(246, 246, 246, 0.55); white-space: nowrap; text-shadow: 0 0 6px #000; }
 #holoTag span { display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 #holoTag b { display: block; font-size: clamp(1.35rem, 2.2vw, 2.1rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--pos); }
 
@@ -242,7 +242,7 @@ body.at-intro .bg { display: none; }
 }
 .brand-name { animation-delay: 1.2s; }
 .brand-name small { -webkit-text-fill-color: var(--muted); }
-[data-theme="light"] .shimmer, [data-theme="light"] .brand-name { --sh-hi: #8b7cf6; }
+[data-theme="light"] .shimmer, [data-theme="light"] .brand-name { --sh-hi: #8a8a8a; }
 @keyframes shimmer { 0%, 62% { background-position: 100% 0; } 85%, 100% { background-position: 0% 0; } }
 
 /* Toast: springs up out of a small pill, then tucks away downward. */
@@ -264,16 +264,16 @@ body.at-intro .bg { display: none; }
 /* ================================================================ light mode: clear glass over a wallpaper */
 /* The wallpaper is one still image, so it costs phones nothing while scrolling. */
 [data-theme="light"] {
-  --wall: url("wallpaper.webp?v=20261224d") center / cover no-repeat;
-  --bg: #c9d0da; --blob-opacity: 1;
-  --text: #0b1020; --muted: #2a3247; --hairline: rgba(20, 24, 70, 0.12);
-  --accent: #4034d6; --pos: #005a3f; --neg: #a30c34; --warn: #7d3f00; --gold-text: #6f3d00;
+  --wall: url("wallpaper.webp?v=20261225g") center / cover no-repeat;
+  --bg: #cfcfcf; --blob-opacity: 1;
+  --text: #101010; --muted: #323232; --hairline: rgba(26, 26, 26, 0.12);
+  --accent: #111111; --pos: #005a3f; --neg: #a30c34; --warn: #7d3f00; --gold-text: #6f3d00;
   --glass: rgba(255, 255, 255, 0.46); --glass-strong: rgba(255, 255, 255, 0.6); --glass-edge: rgba(255, 255, 255, 0.55);
   --tabbar: rgba(255, 255, 255, 0.42); --field: rgba(255, 255, 255, 0.42);
-  --sheet-solid: #eff0f3;
-  --rim: 0 0 0 0.5px rgba(30, 30, 90, 0.16), inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 1px 0 1px rgba(255, 255, 255, 0.55),
+  --sheet-solid: #f0f0f0;
+  --rim: 0 0 0 0.5px rgba(34, 34, 34, 0.16), inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 1px 0 1px rgba(255, 255, 255, 0.55),
     inset -1px 0 1px rgba(255, 255, 255, 0.35), inset 0 -1px 1px rgba(255, 255, 255, 0.6), inset 0 18px 30px -22px rgba(255, 255, 255, 0.9);
-  --drop: 0 18px 40px -16px rgba(20, 26, 48, 0.4);
+  --drop: 0 18px 40px -16px rgba(26, 26, 26, 0.4);
 }
 [data-theme="light"] .bg { background: var(--wall); }
 [data-theme="light"] .bg i { display: none; }
@@ -294,20 +294,19 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
 [data-theme="light"] .preview:not([data-tone="pos"]):not([data-tone="neg"]) { background: var(--field); }
 /* Sheets are frosted heavier: you type in them. The tint is baked in, so no live blur is needed. */
 [data-theme="light"] dialog.sheet { background: linear-gradient(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.68)), var(--wall); }
-[data-theme="light"] dialog.sheet::backdrop { background: rgba(20, 26, 48, 0.28); }
+[data-theme="light"] dialog.sheet::backdrop { background: rgba(26, 26, 26, 0.28); }
 /* Scrolled content dissolves into the wallpaper under the top controls. */
 [data-theme="light"] .topbar::before { background: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
-  [data-theme="light"] { --sheet: #eff0f3; --glass: rgba(255, 255, 255, 0.52); }
+  [data-theme="light"] { --sheet: #f0f0f0; --glass: rgba(255, 255, 255, 0.52); }
   [data-theme="light"] .topbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--wall); background-size: auto 100vh; background-position: top center; }
   [data-theme="light"] .topbar .chip, [data-theme="light"] .topbar .icon-btn { --glass-strong: rgba(255, 255, 255, 0.6); }
 }
 /* Small coloured text needs deeper colours over the wallpaper. */
-[data-theme="light"] .grad { background-image: linear-gradient(120deg, #3a2bd0, #7a1fc4 50%, #b3126b); }
+[data-theme="light"] .grad { background-image: linear-gradient(120deg, #111111, #4a4a4a); }
 [data-theme="light"] .tag.sess { background: rgba(255, 255, 255, 0.55); }
-[data-theme="light"] .tag.sess.asia { color: #9d1463; } [data-theme="light"] .tag.sess.london { color: #075985; } [data-theme="light"] .tag.sess.nypm { color: #6221b8; }
-[data-theme="light"] ::placeholder { color: #4a5370; opacity: 1; }
+[data-theme="light"] ::placeholder { color: #535353; opacity: 1; }
 @media (max-width: 860px) { .calendar-head { justify-content: center; } }
 
 /* ================================================================ the butler */
@@ -346,7 +345,7 @@ body[data-theme] .stage :is(.acc-summary, .acc-table) { background: none; border
 .stage .acc-summary { padding: 0 0.5rem 0.6rem; }
 .stage .acc-summary .acc-status { align-self: center; }
 .stage .acc-tr { grid-template-columns: minmax(150px, 1.6fr) 1fr 1fr 1fr 1.2fr 1.2fr 0.9fr 14px; border-radius: 0; padding-block: 0.7rem; }
-.stage .acc-tr:not(.acc-th) .muted { color: #aab3c6; }
+.stage .acc-tr:not(.acc-th) .muted { color: #b2b2b2; }
 .stage .acc-table .meter { max-width: 9rem; height: 4px; }
 
 [data-theme="light"] .stage { background: #000; border-radius: 28px; overflow: clip; box-shadow: var(--drop); }
