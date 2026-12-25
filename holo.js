@@ -1,4 +1,4 @@
-// The hologram on the start screen: a chart that climbs around a reactor with the WDT mark,
+// The hologram on the start screen: a chart that climbs around a small core with a faint WDT mark,
 // inside a turning globe with a ticker around it.
 // One rule for the look: everything is the same cool white, one line weight, one upright axis.
 // Green is only ever money. Drag to spin it. Double-tap (or double-click, or Enter)
@@ -117,12 +117,12 @@
       const n = Math.ceil(((to - from) / TAU) * 96);
       for (let k = 0; k < n; k++) { const a = from + ((to - from) * k) / n, b = from + ((to - from) * (k + 1)) / n; lines.add(P(r, a, z), P(r, b, z), col, { ...opt, phase: a / TAU }); }
     };
-    for (const r of [0.4, 0.5]) circle(r, LIGHT, { alpha: 0.6, width: 0.9, order: 0.05 });
+    for (const r of [0.4, 0.5]) circle(r, LIGHT, { alpha: 0.32, width: 0.9, order: 0.05 });
     for (let k = 0; k < 12; k++) { // twelve even segments between the two circles
       const a0 = ((k + 0.08) / 12) * TAU, a1 = ((k + 0.92) / 12) * TAU, order = 0.1 + k * 0.02;
       for (let s = 0; s < 6; s++) {
         const a = a0 + ((a1 - a0) * s) / 6, b = a0 + ((a1 - a0) * (s + 1)) / 6;
-        faces.quad([P(0.425, a), P(0.425, b), P(0.475, b), P(0.475, a)], [0, 0, 1], LIGHT, [0.3, 0.3, 0.3, 0.3], order, k / 12);
+        faces.quad([P(0.425, a), P(0.425, b), P(0.475, b), P(0.475, a)], [0, 0, 1], LIGHT, [0.14, 0.14, 0.14, 0.14], order, k / 12);
       }
     }
     return { lines, faces };
@@ -165,7 +165,7 @@
   // ---------------------------------------------------------------- shaders
   const LINE_V = `
     attribute vec3 a, b, col; attribute vec2 es; attribute vec4 st; attribute float rise;
-    uniform mat4 m; uniform vec2 res; uniform float px, t, boot, dist, gain; uniform vec3 mid;
+    uniform mat4 m; uniform vec2 res; uniform float px, t, boot, dist, gain;
     varying vec3 vc; varying float vs, va;
     void main() {
       vec3 A = a, B = b;
@@ -182,20 +182,18 @@
       if (p.w <= N && q.w <= N) c = vec4(2.0, 2.0, 2.0, 1.0);
       float run = fract(st.z - t * 0.16), glow = smoothstep(0.9, 1.0, run);
       va = st.x * mix(1.15, 0.2, depth) * smoothstep(st.w, st.w + 0.12, boot * 1.15) * (1.0 + glow * 0.7) * gain;
-      if (mid.z > 0.0) va *= mix(0.06, 1.0, smoothstep(0.3, 0.38, length(c.xy / c.w * res - mid.xy) / mid.z));
       if (rise > 0.0) va *= smoothstep(-1.05, -0.8, A.y) * smoothstep(1.25, 0.7, A.y);
       vc = col; vs = es.y; gl_Position = vec4(c.xy, 0.0, c.w);
     }`;
   const LINE_F = `precision mediump float; varying vec3 vc; varying float vs, va;
     void main() { float d = abs(vs) * 4.5, core = smoothstep(1.0, 0.35, d), halo = max(0.0, exp(-d * d * 0.22) - 0.012) * 0.2; gl_FragColor = vec4(mix(vc, vec3(1.0), core * 0.3) * (core + halo) * va, 1.0); }`;
   const FACE_V = `
-    attribute vec3 p, n, col; attribute vec3 st; uniform mat4 m, model; uniform float boot, t, dist, gain; uniform vec3 mid; uniform vec2 res; varying vec4 vc;
+    attribute vec3 p, n, col; attribute vec3 st; uniform mat4 m, model; uniform float boot, t, dist, gain; varying vec4 vc;
     void main() {
       gl_Position = m * vec4(p, 1.0);
       float depth = clamp((gl_Position.w - dist + 1.5) / 3.0, 0.0, 1.0), nz = abs((model * vec4(n, 0.0)).z);
       float glow = smoothstep(0.88, 1.0, fract(st.z - t * 0.16));
       vc = vec4(col, st.x * mix(1.0, 0.2, depth) * mix(1.0, 0.55, nz) * smoothstep(st.y, st.y + 0.12, boot * 1.15) * (1.0 + glow * 0.6) * gain);
-      if (mid.z > 0.0) vc.a *= mix(0.04, 1.0, smoothstep(0.3, 0.38, length(gl_Position.xy / gl_Position.w * res - mid.xy) / mid.z));
       gl_Position.z = 0.0;
     }`;
   const FACE_F = `precision mediump float; varying vec4 vc; void main() { gl_FragColor = vec4(vc.rgb * vc.a, 1.0); }`;
@@ -268,7 +266,7 @@
   }
   function markMesh() {
     const v = [], i = [], w = 0.335, h = w / 2, n = 7;
-    for (let s = 0; s < n; s++) { const z = -0.05 + s * 0.017, b = s * 4, a = s === n - 1 ? 1.7 : 0.05; v.push(-w, -h, z, 0, 1, a, w, -h, z, 1, 1, a, w, h, z, 1, 0, a, -w, h, z, 0, 0, a); i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    for (let s = 0; s < n; s++) { const z = -0.05 + s * 0.017, b = s * 4, a = s === n - 1 ? 0.55 : 0.02; v.push(-w, -h, z, 0, 1, a, w, -h, z, 1, 1, a, w, h, z, 1, 0, a, -w, h, z, 0, 0, a); i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
     return { v, i };
   }
 
@@ -342,18 +340,15 @@
       ["ring", world],
       ["sparks", world],
       ["chart", world],
-      // The core always looks at you and only sways, so the mark can be read.
-      ["core", mul(rotX(rx * 0.6), rotY(Math.sin(t * 0.5) * 0.22 + Math.sin(ry - START_RY) * 0.7))],
+      // A small, faint core deep inside. It only sways, so the mark can still be read.
+      ["core", mul(rotX(rx * 0.6), mul(rotY(Math.sin(t * 0.5) * 0.22 + Math.sin(ry - START_RY) * 0.7), scale(0.62)))],
     ];
     const common = (pr) => { gl.uniform1f(pr.u.dist, DIST - dive * DIST * 0.7); gl.uniform1f(pr.u.t, t); gl.uniform1f(pr.u.boot, boot); gl.uniform1f(pr.u.gain, 1); };
     gl.useProgram(prog.line.p); common(prog.line); 
     gl.uniform1f(prog.line.u.px, Math.max(0.7, 0.75 * box.dpr * Math.min(1.25, Math.max(0.8, box.half / 240))));
     gl.useProgram(prog.face.p); common(prog.face);
-    for (const pr of [prog.line, prog.face]) { gl.useProgram(pr.p); gl.uniform2f(pr.u.res, canvas.width / 2, canvas.height / 2); }
+    gl.useProgram(prog.line.p); gl.uniform2f(prog.line.u.res, canvas.width / 2, canvas.height / 2);
     for (const [name, model] of scene) {
-      // Where the mark is on screen, in pixels from the middle, and the hologram's size (0 = don't fade).
-      const mid = [(box.cx - box.w / 2) * box.dpr, (box.h / 2 - box.cy) * box.dpr, name === "core" || opening ? 0 : box.half * box.dpr];
-      for (const pr of [prog.line, prog.face]) { gl.useProgram(pr.p); gl.uniform3f(pr.u.mid, ...mid); }
       const g = groups[name], mm = mul(model, grow), m = mul(cam, mm);
       if (g.faces) { bind(prog.face, g.faces); gl.uniformMatrix4fv(prog.face.u.m, false, m); gl.uniformMatrix4fv(prog.face.u.model, false, mm); gl.drawElements(gl.TRIANGLES, g.faces.n, gl.UNSIGNED_SHORT, 0); }
       bind(prog.line, g.lines); gl.uniformMatrix4fv(prog.line.u.m, false, m); gl.drawElements(gl.TRIANGLES, g.lines.n, gl.UNSIGNED_SHORT, 0);
@@ -379,7 +374,7 @@
     if (opening || !view) return hideTag();
     if (!target) {
       if (now < nextAt) return;
-      // In front, near the middle, well right of the mark, so it's clear of the letters.
+      // In front, near the middle, on the right, near the callout.
       let best = null, score = Infinity;
       for (const p of candles) { const [x, y, w] = project(view, p); const sx = ((x + 1) / 2) * box.w, sy = ((1 - y) / 2) * box.h, s = Math.abs(sx - (box.cx + box.half * 0.48)) / box.half + (w - DIST) * 1.2 + Math.abs(sy - box.cy + box.half * 0.1) / box.half; if (s < score) { score = s; best = p; } }
       const it = items[turn++ % items.length];
