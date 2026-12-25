@@ -30,6 +30,7 @@ fx.js           pill glide, hold/pulse to confirm, menus, sheets, tilt
 share.js        the P&L card and its PNG export
 voice.js        the butler's greetings
 wallpaper.webp  light mode background
+cybertruck.webp the truck scene at the top of Home (our own 3D model and render)
 presets.js      prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
 import.js       platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)
 boot.js         shows an error instead of a blank page if startup fails
