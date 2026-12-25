@@ -275,3 +275,32 @@ test("likely typos are flagged, normal trades aren't", () => {
   assert.match(S.typoWarnings({ ...ok, entry: 2000, exit: 2001, id: "x" }, [ok], "2026-12-16")[0], /last NQ trade/);
   assert.match(S.typoWarnings({ ...ok, date: "2027-12-16" }, [], "2026-12-16")[0], /future/);
 });
+
+test("the accounts list on Home adds up to the big P&L in every period", () => {
+  const now = new Date(2026, 11, 16, 20);
+  const accounts = [{ id: "a" }, { id: "b", active: true }, { id: "old", active: false }];
+  const trades = [nq("2026-12-16", 500), nq("2026-12-16", -200, { account_id: "b" }), nq("2026-12-16", 100, { account_id: null }),
+    nq("2026-12-14", 300, { account_id: "old" }), nq("2026-12-02", 700), nq("2026-11-10", 900, { account_id: null }), nq("2025-06-02", 5000)];
+  const payouts = [{ account_id: "a", amount: 1000 }, { account_id: null, amount: 250 }, { account_id: "old", amount: 50 }];
+  for (const period of ["day", "week", "month", "year"]) {
+    const r = S.accountTotals(trades, payouts, accounts, period, now);
+    const parts = [...r.byAccount.values(), r.other.none, r.other.inactive];
+    const sum = (k) => parts.reduce((x, g) => x + g[k], 0);
+    assert.equal(r.total.net, S.periodStats(trades, period, now).netPnl, period);
+    assert.equal(r.total.today, S.periodStats(trades, "day", now).netPnl, period);
+    for (const k of ["net", "today", "paidOut", "trades"]) assert.equal(sum(k), r.total[k], `${period} ${k}`);
+    assert.equal(r.total.paidOut, 1300);
+  }
+  const m = S.accountTotals(trades, payouts, accounts, "month", now);
+  assert.deepEqual([m.byAccount.get("a").net, m.other.none.net, m.other.inactive.net], [1200, 100, 300]);
+});
+
+test("a new payout starts on the likely account, and never quietly on none", () => {
+  const ev = { id: "e", kind: "eval" }, f1 = { id: "f1", kind: "funded" }, f2 = { id: "f2", kind: "funded" };
+  assert.equal(S.defaultPayoutAccount([], []), null);
+  assert.equal(S.defaultPayoutAccount([ev], []), "e");
+  assert.equal(S.defaultPayoutAccount([ev, f1], []), "f1");
+  assert.equal(S.defaultPayoutAccount([ev, f1, f2], []), undefined);
+  const paid = [{ account_id: "f2", created_at: "2026-12-02" }, { account_id: "f1", created_at: "2026-12-01" }, { account_id: null, created_at: "2026-12-05" }, { account_id: "gone", created_at: "2026-12-06" }];
+  assert.equal(S.defaultPayoutAccount([ev, f1, f2], paid), "f2");
+});
