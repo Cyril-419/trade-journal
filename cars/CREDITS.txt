@@ -1,0 +1,12 @@
+The car pictures in this folder are our own renders of 3D models by other people.
+We repainted and relit the models. The models themselves are not in this repository.
+
+aventador.webp  "Lamborghini Aventador SVJ SDC (FREE)" by SDC PERFORMANCE (Lambo_SC04)
+                https://sketchfab.com/3d-models/784e4656aca649cca55d6b18740a19b2
+gt3rs.webp      "Porsche GT3 RS" by Black Snow (BlackSnow02). Part names inside the file also name TwiXeR.
+                https://sketchfab.com/3d-models/e738eae819c34d19a31dd066c45e0f3d
+laferrari.webp  "Ferrari Laferrari" by Res1n
+                https://sketchfab.com/3d-models/006a4b4047754c35aa5ed0366bff3b49
+
+Each is listed on Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
