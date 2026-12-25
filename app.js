@@ -29,7 +29,7 @@ const state = {
   shot: null,          // { blob, url } new screenshot picked in the form, or { removed: true }
   feesTouched: false,
   loadedAt: 0,
-  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "" },
+  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "", carAlways: "", carWeek: null },
 };
 const charts = {};
 const ui = {};
@@ -222,9 +222,17 @@ function countUp(node, target, format) {
   node.countFrame = requestAnimationFrame(step);
 }
 
-// The big scene at the top of Home: P&L for the picked period inside the arch, four stats around the truck.
+// Today's car. Only this one picture is downloaded, never all seven.
+const ASSET_VERSION = new URL(document.currentScript.src).search;
+function renderCar() {
+  const src = Cars.forDate(state.settings, new Date()).src + ASSET_VERSION, img = $("#heroCar");
+  if (img.getAttribute("src") !== src) img.src = src;
+}
+
+// The big scene at the top of Home: P&L for the picked period inside the arch, four stats around the car.
 const HERO_LABEL = { day: "Today", week: "This week", month: "This month", year: "This year" };
 function renderHero() {
+  renderCar();
   const trades = statsTrades(), now = new Date(), hide = state.settings.hideAmounts;
   const st = S.periodStats(trades, state.period, now);
   const sumR = (range) => S.round2(S.tradesInRange(trades, range).map(S.rMultiple).reduce((a, r) => a + (r ?? 0), 0));
@@ -647,6 +655,23 @@ function renderSettings() {
   const zones = [...new Set([browserTz(), "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Toronto", "Europe/London", "Europe/Berlin", "Europe/Paris", "Africa/Lagos", "Asia/Dubai", "Asia/Singapore", "Australia/Sydney", ...(state.settings.timeZone ? [state.settings.timeZone] : [])])];
   $("#timeZone").replaceChildren(...zones.map((z) => el("option", { value: z }, z.replace(/_/g, " ") + (z === browserTz() ? " (this device)" : ""))));
   $("#timeZone").value = myTz();
+  renderCarSettings();
+}
+
+function renderCarSettings() {
+  const options = () => Cars.CARS.map((c) => el("option", { value: c.id }, c.name));
+  const always = Cars.CARS.some((c) => c.id === state.settings.carAlways) ? state.settings.carAlways : "";
+  $("#carAlways").replaceChildren(el("option", { value: "" }, "A different car each day"), ...options());
+  $("#carAlways").value = always;
+  const week = Cars.week(state.settings), now = new Date().getDay();
+  $("#carWeek").replaceChildren(...(always ? [] : [1, 2, 3, 4, 5, 6, 0].map((day) => {
+    const pick = el("select", { onchange: () => {
+      state.settings.carWeek = Object.assign(Cars.week(state.settings), { [day]: pick.value });
+      saveSettings(); renderCar(); toast(`${Cars.DAYS[day]}'s car saved.`);
+    } }, ...options());
+    pick.value = week[day];
+    return el("label", {}, el("span", {}, Cars.DAYS[day], day === now ? el("small", { class: "muted" }, " today") : null), pick);
+  })));
 }
 
 function renderViewing() {
@@ -1462,6 +1487,7 @@ function showIntro(which) {
     preload()?.then(({ profile, data }) => {
       if (!profile) return;
       loadSettings();
+      renderCar(); // starts the download while the start screen is up
       window.Holo?.show(holoWins(data[1]));
       $("#introLine").textContent = Voice.line(Voice.partOfDay(new Date().getHours()), Voice.names(profile.display_name, state.settings.alsoCallMe), butlerTurn);
     }).catch(() => {});
@@ -1746,13 +1772,14 @@ function wire() {
     } catch (err) { FX.pulse(btn, "bad"); toast("Couldn't remove it: " + err.message, "bad"); }
   });
   $("#timeZone").addEventListener("change", (e) => { state.settings.timeZone = e.target.value === browserTz() ? "" : e.target.value; saveSettings(); renderAll(); toast("Time zone saved."); });
+  $("#carAlways").addEventListener("change", (e) => { state.settings.carAlways = e.target.value; saveSettings(); renderCar(); renderCarSettings(); toast("Car saved."); });
   $("#replayIntro").addEventListener("click", () => showIntro("#soloStart"));
 
   // The top controls get a backing once the page scrolls under them.
   const scene = $("#stageScene");
   const onScroll = () => {
     document.body.classList.toggle("scrolled", scrollY > 8);
-    // The truck dims as the accounts slide over it, so they stay easy to read.
+    // The car dims as the accounts slide over it, so they stay easy to read.
     if (scene.offsetHeight) scene.style.opacity = 1 - 0.8 * Math.min(1, Math.max(0, (scrollY - 40) / (scene.offsetHeight * 0.55)));
   };
   addEventListener("scroll", onScroll, { passive: true });

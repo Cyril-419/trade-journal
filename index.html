@@ -10,21 +10,22 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261225i" />
-  <link rel="stylesheet" href="brand.css?v=20261225i" />
-  <script src="boot.js?v=20261225i"></script>
-  <script src="config.js?v=20261225i" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261225j" />
+  <link rel="stylesheet" href="brand.css?v=20261225j" />
+  <script src="boot.js?v=20261225j"></script>
+  <script src="config.js?v=20261225j" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261225i" defer></script>
-  <script src="store.js?v=20261225i" defer></script>
-  <script src="fx.js?v=20261225i" defer></script>
-  <script src="holo.js?v=20261225i" defer></script>
-  <script src="import.js?v=20261225i" defer></script>
-  <script src="presets.js?v=20261225i" defer></script>
-  <script src="voice.js?v=20261225i" defer></script>
-  <script src="share.js?v=20261225i" defer></script>
-  <script src="app.js?v=20261225i" defer></script>
+  <script src="stats.js?v=20261225j" defer></script>
+  <script src="store.js?v=20261225j" defer></script>
+  <script src="fx.js?v=20261225j" defer></script>
+  <script src="holo.js?v=20261225j" defer></script>
+  <script src="import.js?v=20261225j" defer></script>
+  <script src="presets.js?v=20261225j" defer></script>
+  <script src="voice.js?v=20261225j" defer></script>
+  <script src="cars.js?v=20261225j" defer></script>
+  <script src="share.js?v=20261225j" defer></script>
+  <script src="app.js?v=20261225j" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -132,7 +133,7 @@
           <div class="stage" data-theme="dark">
           <!-- The picture stays put while the P&L and the accounts scroll over it. -->
           <div class="stage-scene" id="stageScene">
-              <img src="cybertruck.webp?v=20261225i" width="2080" height="972" alt="" decoding="async" />
+              <img id="heroCar" width="2080" height="972" alt="" decoding="async" />
           </div>
           <div class="hero">
             <div class="hero-total"><span id="heroLabel"></span><b id="heroPnl" aria-hidden="true"></b><span id="heroSpoken" class="sr-only" aria-live="polite"></span><small id="heroToday"></small></div>
@@ -297,6 +298,11 @@
               </div>
               <p class="muted small">Import takes exports from Tradovate, NinjaTrader, Rithmic and TopstepX, or this journal's own CSV.</p>
               <button id="clearAll" class="btn danger hold" data-hold="1600"><span class="hold-fill"></span><span class="hold-label">Hold to delete all my trades</span></button>
+            </div>
+            <div class="panel glass settings">
+              <h3>Cars on Home</h3>
+              <label>Show <select id="carAlways"></select></label>
+              <div id="carWeek" class="car-week"></div>
             </div>
             <div class="panel glass settings">
               <h3>Look</h3>
