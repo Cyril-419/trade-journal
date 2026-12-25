@@ -225,8 +225,19 @@ function countUp(node, target, format) {
 // Today's car. Only this one picture is downloaded, never all seven.
 const ASSET_VERSION = new URL(document.currentScript.src).search;
 function renderCar() {
-  const src = Cars.forDate(state.settings, new Date()).src + ASSET_VERSION, img = $("#heroCar");
-  if (img.getAttribute("src") !== src) img.src = src;
+  const car = Cars.forDate(state.settings, new Date()), src = car.src + ASSET_VERSION, img = $("#heroCar");
+  if (img.getAttribute("src") !== src) {
+    img.src = src;
+    $(".hero-total").style.setProperty("--ink", `url("${new URL(car.ink + ASSET_VERSION, location.href)}")`);
+  }
+}
+
+// Keeps each P&L line's bright-spot map lined up with the picture, which stays put while the page scrolls.
+function placeInk() {
+  const top = $("#stageScene").getBoundingClientRect().top;
+  const lines = ["#heroLabel", "#heroPnl", "#heroToday"].map($);
+  const offsets = lines.map((n) => top - n.getBoundingClientRect().top);
+  lines.forEach((n, i) => n.style.setProperty("--ink-y", `${offsets[i]}px`));
 }
 
 // The big scene at the top of Home: P&L for the picked period inside the arch, four stats around the car.
@@ -1776,12 +1787,19 @@ function wire() {
   $("#replayIntro").addEventListener("click", () => showIntro("#soloStart"));
 
   // The top controls get a backing once the page scrolls under them.
-  const scene = $("#stageScene");
+  const scene = $("#stageScene"), total = $(".hero-total");
   const onScroll = () => {
     document.body.classList.toggle("scrolled", scrollY > 8);
     // The car dims as the accounts slide over it, so they stay easy to read.
-    if (scene.offsetHeight) scene.style.opacity = 1 - 0.8 * Math.min(1, Math.max(0, (scrollY - 40) / (scene.offsetHeight * 0.55)));
+    if (!scene.offsetHeight) return;
+    const shown = 1 - 0.8 * Math.min(1, Math.max(0, (scrollY - 40) / (scene.offsetHeight * 0.55)));
+    scene.style.opacity = shown;
+    // Once the picture is dim, light text reads fine everywhere on it.
+    const bright = shown > 0.6;
+    total.classList.toggle("inked", bright);
+    if (bright) placeInk();
   };
+  new ResizeObserver(onScroll).observe(total);
   addEventListener("scroll", onScroll, { passive: true });
 
   // Pick up friends' new trades when you come back to the tab.
