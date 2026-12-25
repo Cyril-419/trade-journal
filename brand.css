@@ -331,6 +331,9 @@ body[data-page="home"][data-theme="dark"] .topbar::before { -webkit-mask-image: 
 .hero-total > span:not(.sr-only), .hero-total small { display: block; color: var(--muted); font-size: clamp(0.62rem, calc(var(--w) * 0.017), 0.9rem); font-weight: 500; line-height: 1.4; }
 .hero-total b { display: block; line-height: 1.15; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 1.15em;
   font-size: min(calc(var(--w) * 0.053), calc(var(--w) * 0.51 / var(--chars, 8))); }
+/* Where the P&L crosses the arch or a tall car, it switches to a darker shade of its own colour: the text is filled with its colour,
+   with the picture's bright-spot map (cars/ink) laid over it. */
+.hero-total.inked > :is(#heroLabel, #heroPnl, #heroToday) { -webkit-text-fill-color: transparent; background: var(--ink, none) 50% var(--ink-y, 0px) / var(--w) var(--h) no-repeat currentColor; -webkit-background-clip: text; background-clip: text; }
 .hero-stats { display: flex; justify-content: center; }
 .hero-stat { display: flex; flex-direction: column; min-width: 0; }
 .hero-stat span, .hero-stat small { color: var(--muted); font-size: 0.78rem; }

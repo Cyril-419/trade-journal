@@ -12,6 +12,8 @@
     { id: "gwagon", name: "Mercedes G-Wagon", src: "cars/gwagon.webp" },
     { id: "laferrari", name: "Ferrari LaFerrari", src: "cars/laferrari.webp" },
   ];
+  // A map of where each picture is bright, so text that crosses it can switch to a darker shade.
+  for (const c of CARS) c.ink = `cars/ink/${c.id}.webp`;
   const byId = new Map(CARS.map((c) => [c.id, c]));
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]; // same order as Date.getDay()
   const DEFAULT_WEEK = ["cullinan", "cybertruck", "aventador", "gt3rs", "720s", "laferrari", "gwagon"];
