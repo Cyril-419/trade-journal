@@ -173,13 +173,15 @@ body[data-theme] .switch input:checked { background: #30d158; }
 
 /* ---------------------------------------------------------------- start screen: the hologram (holo.js) */
 /* Always dark, in both themes, because a hologram is made of light. app.js switches the theme and sets .at-intro. */
-body.at-intro { --accent: #2f8bff; --accent-2: #5b5cff; --text: #eef8ff; --muted: #93abc4; background: #000; }
+body.at-intro { --text: #f4f6fa; --muted: #8b939f; background: #000; }
+body.at-intro .intro .btn.primary { background: #f4f6fa; color: #0a0c10; box-shadow: none; }
 body.at-intro .bg { display: none; }
 .intro { position: relative; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr); gap: 1rem; max-width: 1500px; min-height: 100vh; min-height: 100svh; padding-block: 2rem; }
 .intro-copy, .holo-wrap { position: relative; z-index: 1; }
 .intro-brand { font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin-bottom: 0.9rem; }
-.intro-brand b { font-weight: 700; background: none; color: #7fdcff; }
-.intro .grad { background-image: linear-gradient(110deg, #8be4ff, #4aa3ff 45%, #7a7bff); }
+.intro-brand b { font-weight: 700; background: none; color: var(--text); }
+.intro .shimmer { animation: none; }
+.intro .grad { background: none; color: var(--muted); -webkit-text-fill-color: var(--muted); }
 .holo-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .holo-wrap { display: flex; flex-direction: column; align-items: center; }
 .holo-stage {
@@ -187,29 +189,29 @@ body.at-intro .bg { display: none; }
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .holo-stage.grab { cursor: grabbing; }
-.holo-stage:focus-visible { box-shadow: 0 0 0 2px rgba(127, 220, 255, 0.6); }
-.holo-flat { display: none; width: min(240px, 50vw); aspect-ratio: 96 / 46; --mk: #7fdcff; }
+.holo-stage:focus-visible { box-shadow: 0 0 0 2px rgba(244, 246, 250, 0.6); }
+.holo-flat { display: none; width: min(240px, 50vw); aspect-ratio: 96 / 46; --mk: #f4f6fa; }
 .holo-stage.flat .holo-flat { display: block; }
-.holo-hint { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.68rem !important; margin: 0; opacity: 0.8; }
+.holo-hint { letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.68rem !important; margin: 0.7rem 0 0; opacity: 0.8; }
 
 /* The target lock: a bracket on a candle, a wire, and the callout it points to. */
 .holo-hud { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
 .holo-hud > * { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.2s; }
 .holo-hud > .on { opacity: 1; }
-#holoWire { width: 1px; height: 1px; background: #7dffc4; transform-origin: 0 50%; box-shadow: 0 0 6px rgba(61, 255, 168, 0.8); }
+#holoWire { width: 1px; height: 1px; background: rgba(244, 246, 250, 0.55); transform-origin: 0 50%; }
 #holoLock::before { content: ""; position: absolute; width: 34px; height: 34px; left: -17px; top: -17px;
-  --c: linear-gradient(#b6ffe0, #b6ffe0) no-repeat;
-  background: var(--c) 0 0 / 9px 2px, var(--c) 0 0 / 2px 9px, var(--c) 100% 0 / 9px 2px, var(--c) 100% 0 / 2px 9px,
-    var(--c) 0 100% / 9px 2px, var(--c) 0 100% / 2px 9px, var(--c) 100% 100% / 9px 2px, var(--c) 100% 100% / 2px 9px; }
+  --c: linear-gradient(#f4f6fa, #f4f6fa) no-repeat;
+  background: var(--c) 0 0 / 8px 1px, var(--c) 0 0 / 1px 8px, var(--c) 100% 0 / 8px 1px, var(--c) 100% 0 / 1px 8px,
+    var(--c) 0 100% / 8px 1px, var(--c) 0 100% / 1px 8px, var(--c) 100% 100% / 8px 1px, var(--c) 100% 100% / 1px 8px; }
 #holoLock.on::before { animation: lockOn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
-@keyframes lockOn { from { transform: scale(3) rotate(90deg); opacity: 0; } }
-#holoTag { text-align: left; padding: 0 0 0.4rem; border-bottom: 1px solid #7dffc4; white-space: nowrap; text-shadow: 0 0 18px rgba(61, 255, 168, 0.55), 0 0 4px #000; }
-#holoTag span { display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #a9e2ff; }
-#holoTag b { display: block; font-size: clamp(1.35rem, 2.2vw, 2.1rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #5dffb6; }
+@keyframes lockOn { from { transform: scale(1.8); opacity: 0; } }
+#holoTag { text-align: left; padding: 0 0 0.4rem; border-bottom: 1px solid rgba(244, 246, 250, 0.55); white-space: nowrap; text-shadow: 0 0 6px #000; }
+#holoTag span { display: block; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+#holoTag b { display: block; font-size: clamp(1.35rem, 2.2vw, 2.1rem); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--pos); }
 
-/* Going in: the camera flies through the core, then light fills the screen. */
+/* Going in: the camera flies through the core, then the screen goes dark. */
 .intro.opening > .intro-copy, .intro.opening .holo-hint { opacity: 0; transition: opacity 0.25s; }
-.intro.opening::after { content: ""; position: fixed; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(circle, #fff, #aeeaff 60%, #4aa3ff); animation: holoFlash 0.9s ease-in both; }
+.intro.opening::after { content: ""; position: fixed; inset: 0; z-index: 2; pointer-events: none; background: #000; animation: holoFlash 0.9s ease-in both; }
 @keyframes holoFlash { 0%, 62% { opacity: 0; } 100% { opacity: 1; } }
 
 @media (max-width: 860px) {
