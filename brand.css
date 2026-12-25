@@ -367,6 +367,8 @@ body[data-theme] .stage :is(.acc-summary, .acc-table) { background: none; border
 @media (max-width: 860px) {
   .app { overflow-x: clip; } /* the fade behind the top bar is wider than the screen; without this the page slides sideways */
   .stage-scene, .hero { --w: min(178cqw, 1000px); }
+  /* The picture is wider than the phone, so fade its floor out instead of cutting it off at the sides. */
+  .stage-scene { -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.6%, #000 98.4%, transparent); mask-image: linear-gradient(90deg, transparent, #000 1.6%, #000 98.4%, transparent); }
   .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; padding: 0 0.5rem 1rem; }
   .hero-stat b { font-size: 1.2rem; }
   .hero-stat span, .hero-stat small { font-size: 0.72rem; }
