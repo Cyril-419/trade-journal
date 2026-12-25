@@ -227,6 +227,36 @@
     };
   }
 
+  // Home's accounts list, counted the same way as the big P&L above it (same period, same calendar day),
+  // so the two always agree. Trades and payouts outside the active accounts are kept in `other`, not dropped.
+  function accountTotals(trades, payouts, accounts, period, now = new Date()) {
+    const range = periodRange(period, now), today = periodRange("day", now);
+    const group = () => ({ trades: 0, net: 0, today: 0, paidOut: 0 });
+    const total = group(), other = { none: group(), inactive: group() };
+    const byAccount = new Map(accounts.filter((a) => a.active !== false).map((a) => [a.id, group()]));
+    const known = new Set(accounts.map((a) => a.id));
+    const groupsFor = (id) => [total, byAccount.get(id) || (known.has(id) ? other.inactive : other.none)];
+    for (const t of tradesInRange(trades, range)) for (const g of groupsFor(t.account_id)) {
+      g.trades += 1;
+      g.net = round2(g.net + tradePnl(t));
+      if (t.date === today.start) g.today = round2(g.today + tradePnl(t));
+    }
+    for (const p of payouts) for (const g of groupsFor(p.account_id)) g.paidOut = round2(g.paidOut + Number(p.amount));
+    return { total, byAccount, other };
+  }
+
+  // The account a new payout most likely came from: the one paid out last, else the only account, else the only
+  // funded one. null when there are no accounts, undefined when it can't be told and the person has to pick.
+  function defaultPayoutAccount(accounts, payouts) {
+    if (!accounts.length) return null;
+    const last = payouts.filter((p) => accounts.some((a) => a.id === p.account_id))
+      .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || ""))).at(-1);
+    if (last) return last.account_id;
+    if (accounts.length === 1) return accounts[0].id;
+    const funded = accounts.filter((a) => a.kind === "funded");
+    return funded.length === 1 ? funded[0].id : undefined;
+  }
+
   // ---- Copy trading ---------------------------------------------------------
   // The same trade taken on several accounts (by hand or a trade copier) shares a copy_group.
   // For win rate and trade counts it should count once; dollars still add up across accounts.
@@ -576,7 +606,7 @@
     tradePnl, tradePoints, tradeTicks, plannedRisk, plannedReward, rMultiple, levelWarnings, outcome,
     summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, weekdayBars, dailyPnl,
     SESSIONS, tradingDay, tradingToday, sessionAt, sessionOf, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
-    periodRange, tradesInRange, periodStats, accountStatus, collapseCopies,
+    periodRange, tradesInRange, periodStats, accountTotals, defaultPayoutAccount, accountStatus, collapseCopies,
     typoWarnings, newFromOwnCsv, toCsv, fromCsv, parseCsvRows, normalizeTrade, validateTrade, sortByDate, newId, round2,
   };
 

@@ -271,35 +271,42 @@ function renderAccountStrip() {
   const bar = (pct, cls) => el("span", { class: `meter ${cls}` }, el("i", { style: `width:${Math.max(2, pct)}%` }));
   const view = state.settings.accountsView || "list";
   const stats = new Map(list.map((a) => [a.id, acctStatus(a)]));
-  const total = (k) => S.round2(list.reduce((x, a) => x + stats.get(a.id)[k], 0));
+  const owned = state.accounts.filter((a) => !owners || a.user_id === owners);
+  const totals = S.accountTotals(viewTrades(), viewPayouts(), owned, state.period);
+  const { total } = totals, own = (a) => totals.byAccount.get(a.id);
+  const balance = S.round2(list.reduce((x, a) => x + stats.get(a.id).balance, 0));
+  const when = HERO_LABEL[state.period].toLowerCase();
+  // What the big P&L counts that isn't in an active account. Shown, so the list adds up to it.
+  const others = [["No account", totals.other.none, "none"], ["Inactive accounts", totals.other.inactive]].filter(([, g]) => g.trades || g.paidOut);
+  const openNoAccount = () => { showPage("journal"); $("#accountFilter").value = "none"; renderJournal(); };
   const count = (lvl) => list.filter((a) => stats.get(a.id).level === lvl).length;
   const toggle = el("button", { class: "btn small", type: "button", onclick: () => { state.settings.accountsView = view === "list" ? "cards" : "list"; saveSettings(); renderAccountStrip(); } }, view === "list" ? "Cards" : "List");
   const summary = el("div", { class: "acc-summary glass" },
     el("b", {}, `${list.length} account${list.length > 1 ? "s" : ""}`),
-    el("span", {}, "Balance ", el("b", {}, money(total("balance")))),
-    el("span", {}, "Net ", el("b", { class: pnlClass(total("net")) }, signedMoney(total("net")))),
-    el("span", {}, "Today ", el("b", { class: pnlClass(total("todayPnl")) }, signedMoney(total("todayPnl")))),
-    total("paidOut") ? el("span", { class: "paid-pill" }, "Paid out ", el("b", {}, money(total("paidOut")))) : null,
+    el("span", {}, "Balance ", el("b", {}, money(balance))),
+    el("span", {}, `Net ${when} `, el("b", { class: pnlClass(total.net) }, signedMoney(total.net))),
+    state.period === "day" ? null : el("span", {}, "Today ", el("b", { class: pnlClass(total.today) }, signedMoney(total.today))),
+    total.paidOut ? el("span", { class: "paid-pill" }, "Paid out ", el("b", {}, money(total.paidOut))) : null,
     count("tight") ? el("span", { class: "acc-status tight" }, `${count("tight")} close to a limit`) : null,
     count("breached") ? el("span", { class: "acc-status breached" }, `${count("breached")} limit hit`) : null,
     viewingMe() ? el("button", { class: "btn small payout-btn", type: "button", onclick: (e) => openPayout(null, e.currentTarget) }, "+ Payout") : null,
     toggle);
   if (view === "list") {
     const firms = [...new Set(list.map((a) => a.firm || "Other"))].sort();
-    const head = el("div", { class: "acc-tr acc-th" }, ...["Account", "Balance", "Today", "Net", "Drawdown room", "Left today", "Paid out", ""].map((h) => el("span", {}, h)));
+    const head = el("div", { class: "acc-tr acc-th" }, ...["Account", "Balance", "Today", `Net ${when}`, "Drawdown room", "Left today", "Paid out", ""].map((h) => el("span", {}, h)));
     const groups = firms.flatMap((firm) => {
       const accts = list.filter((a) => (a.firm || "Other") === firm).sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
-      const net = S.round2(accts.reduce((x, a) => x + stats.get(a.id).net, 0));
+      const net = S.round2(accts.reduce((x, a) => x + own(a).net, 0));
       return [
-        el("div", { class: "acc-group" }, el("b", {}, firm), el("span", { class: "muted" }, `${accts.length} · `), el("span", { class: pnlClass(net) }, signedMoney(net))),
+        el("div", { class: "acc-group" }, el("b", {}, firm), el("span", { class: "muted" }, `${accts.length} · `), el("span", { class: pnlClass(net) }, signedMoney(net)), el("span", { class: "muted" }, when)),
         ...accts.map((a) => {
           const st = stats.get(a.id);
           return el("button", { class: `acc-tr lvl-${st.level}`, type: "button", onclick: (e) => mine(a) ? openAccountForm(a, e.currentTarget) : null },
             el("span", { class: "acc-name" }, a.name, el("small", { class: "muted" }, ` ${{ eval: "Eval", funded: "Funded", personal: "Personal" }[a.kind]}${state.viewing === "all" ? " · " + nameOf(a.user_id) : ""}`),
               st.level === "breached" ? el("small", { class: "neg" }, ` ${statusText(st)}`) : null),
             el("span", { class: "acc-money" }, money(st.balance)),
-            el("span", { class: `acc-today ${pnlClass(st.todayPnl)}` }, signedMoney(st.todayPnl)),
-            el("span", { class: pnlClass(st.net) }, signedMoney(st.net)),
+            el("span", { class: `acc-today ${pnlClass(own(a).today)}` }, signedMoney(own(a).today)),
+            el("span", { class: pnlClass(own(a).net) }, signedMoney(own(a).net)),
             st.ddRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell acc-dd" }, el("span", { class: st.ddRoom <= 0 ? "neg" : "" }, money(st.ddRoom)), bar(100 - st.ddUsedPct, st.ddUsedPct > 75 ? "danger" : st.ddUsedPct > 50 ? "warn" : "ok")),
             st.dailyRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell" }, el("span", { class: st.dailyRoom <= 0 ? "neg" : "" }, money(st.dailyRoom)), bar(100 - st.dailyUsedPct, st.dailyUsedPct > 75 ? "danger" : st.dailyUsedPct > 50 ? "warn" : "ok")),
             st.paidOut ? el("span", { class: "paid-text" }, money(st.paidOut)) : el("span", { class: "muted" }, "–"),
@@ -307,10 +314,20 @@ function renderAccountStrip() {
         }),
       ];
     });
-    box.replaceChildren(summary, el("div", { class: "acc-table glass" }, head, ...groups));
+    const dash = () => el("span", { class: "muted" }, "–");
+    const rest = others.map(([label, g, filter]) => el(filter ? "button" : "div", { class: "acc-tr acc-other", type: filter ? "button" : null, title: filter ? "See these trades in the Journal" : null, onclick: filter ? openNoAccount : null },
+      el("span", { class: "acc-name" }, label, el("small", { class: "muted" }, ` ${g.trades} trade${g.trades === 1 ? "" : "s"}`)),
+      dash(),
+      el("span", { class: `acc-today ${pnlClass(g.today)}` }, signedMoney(g.today)),
+      el("span", { class: `acc-net ${pnlClass(g.net)}` }, signedMoney(g.net)),
+      dash(), dash(),
+      g.paidOut ? el("span", { class: "paid-text" }, money(g.paidOut)) : dash(),
+      el("span")));
+    if (rest.length) rest.unshift(el("div", { class: "acc-group" }, el("b", {}, "Not in an active account")));
+    box.replaceChildren(summary, el("div", { class: "acc-table glass" }, head, ...groups, ...rest));
     return;
   }
-  box.replaceChildren(...(list.length > 1 ? [summary] : []), ...list.map((a) => {
+  box.replaceChildren(summary, ...list.map((a) => {
     const st = stats.get(a.id);
     const rows = [];
     if (st.ddRoom !== null) rows.push(el("div", { class: "acc-row" },
@@ -320,7 +337,7 @@ function renderAccountStrip() {
     if (st.dailyRoom !== null) rows.push(el("div", { class: "acc-row" },
       el("span", {}, "Left today"), el("b", { class: st.dailyRoom <= 0 ? "neg" : "" }, money(st.dailyRoom)),
       bar(100 - st.dailyUsedPct, st.dailyUsedPct > 75 ? "danger" : st.dailyUsedPct > 50 ? "warn" : "ok"),
-      el("small", { class: "muted" }, `${st.todayPnl >= 0 ? "Up " + money(st.todayPnl) : "Down " + money(-st.todayPnl)} today · ${money(Number(a.daily_loss))} daily limit`)));
+      el("small", { class: "muted" }, `${st.todayPnl >= 0 ? "Up " + money(st.todayPnl) : "Down " + money(-st.todayPnl)} this trading day · ${money(Number(a.daily_loss))} daily limit`)));
     if (st.target !== null && a.kind === "eval") rows.push(el("div", { class: "acc-row" },
       el("span", {}, st.net >= st.target ? "Target reached" : "To target"), el("b", { class: st.net >= st.target ? "pos" : "" }, st.net >= st.target ? icon("check") : money(st.target - st.net)),
       bar(st.targetPct, "target"), el("small", { class: "muted" }, `${Math.round(st.targetPct)}% of ${money(st.target)}`)));
@@ -332,11 +349,14 @@ function renderAccountStrip() {
       el("div", { class: "acc-head" },
         el("span", { class: "acc-name" }, a.name),
         el("span", { class: `acc-kind ${a.kind}` }, [a.firm, { eval: "Eval", funded: "Funded", personal: "Personal" }[a.kind]].filter(Boolean).join(" · "))),
-      el("div", { class: "acc-bal" }, money(st.balance), el("small", { class: pnlClass(st.net) }, ` ${signedMoney(st.net)}`)),
+      el("div", { class: "acc-bal" }, money(st.balance), el("small", { class: pnlClass(own(a).net) }, ` ${signedMoney(own(a).net)} ${when}`)),
       state.viewing === "all" ? el("small", { class: "muted" }, nameOf(a.user_id)) : null,
       ...rows,
       status ? el("span", { class: `acc-status ${st.level}` }, status) : null);
-  }));
+  }), ...others.map(([label, g, filter]) => el(filter ? "button" : "div", { class: "account-card glass acc-other", type: filter ? "button" : null, onclick: filter ? openNoAccount : null },
+    el("div", { class: "acc-head" }, el("span", { class: "acc-name" }, label)),
+    el("div", { class: "acc-bal" }, el("span", { class: pnlClass(g.net) }, signedMoney(g.net)), el("small", { class: "muted" }, ` ${when}`)),
+    el("small", { class: "muted" }, `${g.trades} trade${g.trades === 1 ? "" : "s"}${g.paidOut ? ` · ${money(g.paidOut)} paid out` : ""}`))));
 }
 const mine = (a) => a.user_id === state.me.id;
 
@@ -874,9 +894,7 @@ function openPayout(payout, origin) {
   $("#payoutError").textContent = "";
   state.editingPayout = payout || null;
   $("#payoutTitle").textContent = payout ? "Edit payout" : "Log payout";
-  const active = myAccounts(true);
-  const last = state.settings.lastPayoutAccount;
-  state.payoutAcct = payout ? payout.account_id : (active.some((a) => a.id === last) ? last : active.length === 1 ? active[0].id : null);
+  state.payoutAcct = payout ? payout.account_id : S.defaultPayoutAccount(myAccounts(true), state.payouts.filter(isMine));
   form.elements.date.value = payout?.date || today();
   form.elements.amount.value = payout ? payout.amount : "";
   form.elements.note.value = payout?.note || "";
@@ -894,7 +912,7 @@ function renderPayoutPicker() {
   const cur = accountById(state.payoutAcct);
   if (cur && !accts.includes(cur)) accts.push(cur);
   const chip = (id, label) => el("button", { type: "button", class: `chip-s acct ${state.payoutAcct === id ? "on" : ""}`, "aria-pressed": String(state.payoutAcct === id),
-    onclick: () => { state.payoutAcct = id; renderPayoutPicker(); updatePayoutPreview(); } }, label);
+    onclick: () => { state.payoutAcct = id; $("#payoutError").textContent = ""; renderPayoutPicker(); updatePayoutPreview(); } }, label);
   $("#payoutPicker").replaceChildren(el("div", { class: "pick-chips" },
     ...accts.map((a) => chip(a.id, a.name)), chip(null, accts.length ? "Not from an account" : "No accounts yet")));
 }
@@ -902,6 +920,7 @@ function renderPayoutPicker() {
 function updatePayoutPreview() {
   const amt = Number($("#payoutForm").elements.amount.value) || 0;
   const a = accountById(state.payoutAcct);
+  if (state.payoutAcct === undefined) { $("#payoutPreview").textContent = "Pick the account this payout came from."; return; }
   if (!a) { $("#payoutPreview").textContent = amt > 0 ? `Shows on your calendar and adds ${money(amt)} to your paid out total.` : "Shows on your calendar, your account cards and the crew board."; return; }
   const others = state.payouts.filter((p) => p.id !== state.editingPayout?.id);
   const before = S.accountStatus(a, state.trades, S.tradingToday(), others, accountTz(a));
@@ -914,6 +933,7 @@ function updatePayoutPreview() {
 async function submitPayout(e) {
   e.preventDefault();
   const btn = $("#savePayout"), f = e.target.elements;
+  if (state.payoutAcct === undefined) { $("#payoutError").textContent = "Pick the account this payout came from."; FX.pulse(btn, "bad"); return; }
   const p = S.normalizePayout({ ...state.editingPayout, user_id: state.me.id, account_id: state.payoutAcct, date: f.date.value, amount: f.amount.value, note: f.note.value });
   const problem = S.validatePayout(p);
   if (problem) { $("#payoutError").textContent = capital(problem) + "."; FX.pulse(btn, "bad"); return; }
@@ -922,8 +942,6 @@ async function submitPayout(e) {
     const saved = await Store.savePayout(p);
     const i = state.payouts.findIndex((x) => x.id === saved.id);
     if (i >= 0) state.payouts[i] = saved; else state.payouts.push(saved);
-    state.settings.lastPayoutAccount = saved.account_id;
-    saveSettings();
     FX.pulse(btn, "ok");
     if (i < 0) FX.confetti(btn);
     setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
@@ -1493,7 +1511,7 @@ async function enterApp() {
 // ---------------------------------------------------------------- wire up
 function wire() {
   ui.nav = FX.pills($("#nav"), (page) => showPage(page));
-  ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderHero(); renderShareCard(); popNumbers(); });
+  ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderHero(); renderAccountStrip(); renderShareCard(); popNumbers(); });
   ui.crewPills = FX.pills($("#crewPeriodPills"), (p) => { state.crewPeriod = p; renderCrew(); });
   ui.symbolPills = FX.pills($("#symbolPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
   ui.sidePills = FX.pills($("#sidePills"), (v) => { setForm("side", v); clearTypoCheck(); updatePreview(); });
