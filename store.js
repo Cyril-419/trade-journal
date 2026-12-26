@@ -16,8 +16,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")
           || JSON.parse(localStorage.getItem(LEGACY_KEY) || "null") || {};
-        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], name: saved.name || "You", avatar: saved.avatar || null };
-      } catch { return { trades: [], accounts: [], payouts: [], name: "You" }; }
+        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], mindset: saved.mindset || {}, name: saved.name || "You", avatar: saved.avatar || null };
+      } catch { return { trades: [], accounts: [], payouts: [], mindset: {}, name: "You" }; }
     };
     const write = (data) => localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
 
@@ -84,8 +84,15 @@
         return S.normalizePayout(row);
       },
       async deletePayout(p) { const d = read(); d.payouts = d.payouts.filter((x) => x.id !== p.id); write(d); },
-      async deleteTrade(t) { const d = read(); d.trades = d.trades.filter((x) => x.id !== t.id); write(d); },
-      async deleteAllMine() { const d = read(); d.trades = []; write(d); },
+      async listMindset() { return Object.entries(read().mindset).map(([trade_id, m]) => ({ trade_id, ...m })); },
+      // answers: null clears them.
+      async saveMindset(rows) {
+        const d = read();
+        for (const { trade_id, answers } of rows) if (answers) d.mindset[trade_id] = answers; else delete d.mindset[trade_id];
+        write(d);
+      },
+      async deleteTrade(t) { const d = read(); d.trades = d.trades.filter((x) => x.id !== t.id); delete d.mindset[t.id]; write(d); },
+      async deleteAllMine() { const d = read(); d.trades = []; d.mindset = {}; write(d); },
       // Solo screenshots are stored inline as a (compressed) data URL.
       async uploadScreenshot(blob) {
         return await new Promise((res, rej) => {
@@ -287,6 +294,31 @@
       async deletePayout(p) {
         const { error } = await sb.from("payouts").delete().eq("id", p.id).eq("user_id", user.id);
         fail(error);
+      },
+      // Mindset answers sit in their own table because the database only shows them to the person who
+      // wrote them, while trades are visible to the whole crew. Deleting a trade deletes its answers.
+      async listMindset() {
+        const out = [], PAGE = 1000;
+        for (let from = 0; ; from += PAGE) {
+          const { data, error } = await sb.from("trade_mindset").select("trade_id,plan,broke,focus,confidence")
+            .eq("user_id", user.id).order("trade_id").range(from, from + PAGE - 1);
+          fail(error);
+          out.push(...data);
+          if (data.length < PAGE) return out;
+        }
+      },
+      // answers: null clears them.
+      async saveMindset(rows) {
+        const keep = rows.filter((r) => r.answers), clear = rows.filter((r) => !r.answers).map((r) => r.trade_id);
+        for (let i = 0; i < keep.length; i += 500) {
+          const { error } = await sb.from("trade_mindset")
+            .upsert(keep.slice(i, i + 500).map(({ trade_id, answers: a }) => ({ trade_id, user_id: user.id, plan: a.plan, broke: a.broke, focus: a.focus, confidence: a.confidence })), { onConflict: "trade_id" });
+          fail(error);
+        }
+        for (let i = 0; i < clear.length; i += 100) {
+          const { error } = await sb.from("trade_mindset").delete().in("trade_id", clear.slice(i, i + 100)).eq("user_id", user.id);
+          fail(error);
+        }
       },
       async deleteTrade(t, { keepShot = false } = {}) {
         const { error } = await sb.from("trades").delete().eq("id", t.id).eq("user_id", user.id);

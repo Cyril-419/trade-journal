@@ -1,6 +1,6 @@
 # WDT Trade Journal: Privacy Policy
 
-_Last updated: 16 December 2026_
+_Last updated: 26 December 2026_
 
 WDT Trade Journal is a private, invite-only trade journal for the members of the WDT trading group. It is run by the group's organizer (Cyril), not by a company, and it is not offered to the public. This page explains, in plain language, what the journal stores, who can see it, and how to get it deleted.
 
@@ -18,6 +18,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 | Your prop and personal accounts: name, firm, type, size, drawdown and profit target rules, and the platform account ID from your imports | To track each account's balance and limits, and to match imported trades to the right account | All members can view them. Only you can change yours. |
 | Trade times and import IDs from platform exports (Tradovate, NinjaTrader, Rithmic, TopstepX) | So imported trades aren't added twice | All members |
 | Each trade's session (Asia, London, NY AM, NY PM) | To show P&L by session | All members |
+| Mindset answers (optional): whether you followed your plan, what broke it, focus and confidence | To show you what breaking your plan costs and how you trade after a loss | Only you. Other members can't see them in the journal. The organizer runs the database, so they could look there. |
 | Payouts you log: date, amount, account and an optional note | Shown on the calendar, your account balances and the Crew board | All members can view them. Only you can add, edit or delete yours. |
 | Chart screenshots you attach | Shown with the trade | All members, through short-lived private links. The storage bucket is not public. |
 

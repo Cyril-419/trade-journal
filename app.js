@@ -4,6 +4,7 @@
 
 const S = window.Stats;
 const Store = window.Store;
+const Mind = window.Mindset;
 const SETTINGS_KEY = "tradeJournal.settings";
 
 // ---------------------------------------------------------------- state
@@ -16,6 +17,7 @@ const state = {
   trades: [],          // everyone's trades the database lets us see
   accounts: [],        // everyone's prop accounts
   payouts: [],         // everyone's payouts
+  mind: null,          // my mindset answers, trade id -> answers. null when they couldn't be loaded
   editingPayout: null, // payout being edited, or null for a new one
   payoutAcct: null,    // account picked in the payout form
   sessionTouched: false,
@@ -622,6 +624,7 @@ function renderAnalytics() {
       el("td", { class: `num strong ${pnlClass(s.netPnl)}` }, signedMoney(s.netPnl)));
   }));
   $("#instrumentTable").replaceChildren(head, body);
+  renderMindset();
 }
 
 // ---------------------------------------------------------------- render: pass odds
@@ -909,6 +912,58 @@ function showPage(name) {
   window.scrollTo({ top: 0, behavior: FX.reduced() ? "auto" : "smooth" });
 }
 
+// ---------------------------------------------------------------- render: mindset (on Analytics)
+const mindOf = () => Mind.lookup(state.mind || new Map(), state.trades.filter(isMine));
+
+function mindRow(name, g) {
+  return el("div", { class: "st-row mind-row" },
+    el("span", {}, el("b", {}, name), el("small", { class: "muted" }, `${g.trades} trade${g.trades === 1 ? "" : "s"}`)),
+    el("span", { class: "st-bar" }, el("i", { style: `width:${g.decided ? g.winRate : 0}%` })),
+    el("span", { class: "st-rate" }, g.decided ? Math.round(g.winRate) + "%" : "–"),
+    el("span", { class: `st-net ${pnlClass(g.net)}` }, g.trades ? signedMoney(g.net) : "–"));
+}
+
+function renderMindset() {
+  const box = $("#mindsetPanels");
+  if (!viewingMe()) return box.replaceChildren(); // everyone's answers are their own
+  const trades = statsTrades();
+  if (!trades.length) return box.replaceChildren();
+  const r = Mind.report(trades, mindOf(), myTz());
+  const panel = (title, ...kids) => el("div", { class: "panel glass" }, el("h3", {}, title), ...kids);
+  const say = (text) => el("p", { class: "mind-say" }, text);
+  const note = (text) => el("p", { class: "muted small" }, text);
+  const table = (...rows) => el("div", { class: "session-table" }, ...rows);
+  const times = (n) => `${n} trade${n === 1 ? "" : "s"}`;
+  const planned = r.followed.trades + r.broke.trades;
+
+  const plan = !planned
+    ? [say("Nothing here yet."), note("Answer \"Did you follow your plan?\" when you log a trade. You can add it to old trades too: open one and tap Edit.")]
+    : [say(!r.broke.trades ? `You followed your plan on all ${times(planned)} you rated.`
+        : r.broke.net < 0 ? `Breaking your plan has cost you ${money(-r.broke.net)} over ${times(r.broke.trades)}.`
+        : `You broke your plan on ${times(r.broke.trades)} and came out ${signedMoney(r.broke.net)}. That won't always happen.`),
+      table(mindRow("Followed it", r.followed), mindRow("Broke it", r.broke)),
+      r.breaks.length ? el("h4", {}, "What broke it") : null,
+      r.breaks.length ? table(...r.breaks.map((b) => mindRow(b.name, b))) : null,
+      r.breaks.length ? note("A trade with two reasons counts under both.") : null];
+
+  const l = r.afterLoss, w = r.afterWin;
+  const next = [
+    say(l.decided && w.decided
+      ? `You win ${Math.round(l.winRate)}% of trades right after a loss, and ${Math.round(w.winRate)}% right after a win.`
+      : "Log a few days with more than one trade to see how you follow up a loss."),
+    table(mindRow("First of the day", r.first), mindRow("After a win", w), mindRow("After a loss", l), mindRow("Revenge trades", r.revenge)),
+    note(`A revenge trade is one you opened within ${Mind.REVENGE_MINUTES} minutes of a loss, or tagged as revenge.${r.untimed ? ` ${times(r.untimed)} ${r.untimed === 1 ? "has" : "have"} no entry time, so only your tag counts there and the order is the order you logged them.` : ""}`)];
+
+  const rated = (list) => list.some((b) => b.trades);
+  const feel = (title, list, none) => panel(title, ...(rated(list) ? [table(...list.map((b) => mindRow(b.name, b)))] : [note(none)]));
+  const showFeel = rated(r.focus) || rated(r.confidence);
+  box.replaceChildren(
+    el("div", { class: "mind-title" }, el("h2", {}, "Mindset"),
+      el("span", { class: "muted small" }, `Only you can see this. ${r.answered ? `Answers on ${r.answered} of ${times(trades.length)}` : "The % is your win rate"}${r.answered ? `. The % is your win rate${r.answered < 20 ? ", and it's early, so read it lightly" : ""}` : ""}.`)),
+    el("div", { class: "grid-2" }, panel("Sticking to the plan", ...plan.filter(Boolean)), panel("Your next trade", ...next),
+      ...(showFeel ? [feel("Focus", r.focus, "No focus ratings yet."), feel("Confidence", r.confidence, "No confidence ratings yet.")] : [])));
+}
+
 // ---------------------------------------------------------------- trade detail
 async function openDetail(t, origin) {
   const copies = t.copy_group ? state.trades.filter((x) => x.copy_group === t.copy_group && x.user_id === t.user_id) : [t];
@@ -936,6 +991,7 @@ async function openDetail(t, origin) {
       cell("Entry", fmtPrice(t.entry)), cell("Exit", fmtPrice(t.exit)),
       cell("Stop loss", fmtPrice(t.stop)), cell("Take profit", fmtPrice(t.target)),
       cell("Risk", S.plannedRisk(t) === null ? "–" : money(S.plannedRisk(t))), cell("Fees", money(t.fees))),
+    mindBlock(t),
     shot,
     t.notes ? el("div", { class: "notes-block" }, t.notes) : null,
     actions].filter(Boolean));
@@ -950,6 +1006,17 @@ async function openDetail(t, origin) {
       shot.append(img);
     } catch { shot.classList.remove("skel"); shot.textContent = "Screenshot couldn't load."; }
   }
+}
+
+// My own answers on one trade. Nobody else's are ever loaded.
+function mindBlock(t) {
+  const m = isMine(t) ? mindOf()(t) : null;
+  if (Mind.isEmpty(m)) return null;
+  const chip = (text) => el("span", { class: "chip-s" }, text);
+  return el("div", { class: "copy-list" }, ...[
+    m.plan ? chip(m.plan === "yes" ? "Followed the plan" : "Broke the plan") : null,
+    ...m.broke.map((id) => chip(Mind.breakName(id))),
+    m.focus ? chip(`Focus ${m.focus}/5`) : null, m.confidence ? chip(`Confidence ${m.confidence}/5`) : null].filter(Boolean));
 }
 
 async function deleteTrades(list) {
@@ -1000,6 +1067,7 @@ function openForm(trade, origin) {
   renderPicker();
   const v = trade || draft?.fields || { date: today(), side: "long", qty: 1, symbol: state.settings.lastSymbol };
   ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"].forEach((k) => setForm(k, v[k]));
+  setMindForm(trade ? mindOf()(trade) : draft?.fields);
   ui.symbolPills.set(v.symbol, { silent: true, animate: false });
   setForm("symbol", v.symbol);
   ui.sidePills.set(v.side, { silent: true, animate: false });
@@ -1018,9 +1086,52 @@ function openForm(trade, origin) {
   ui.modePills.forEach((g) => g.refresh());
 }
 
+// ----- mindset: every answer is optional, and tapping a picked one clears it
+const RATINGS = ["plan", "focus", "confidence"];
+function setMindForm(answers) {
+  $("#mindFields").classList.toggle("hidden", !state.mind);
+  const m = Mind.normalize(answers || {});
+  for (const k of RATINGS) { setForm(k, m[k]); ui[k + "Pills"].set(m[k] === null ? null : String(m[k]), { silent: true, animate: false }); }
+  setForm("broke", m.broke.join(","));
+  renderBroke();
+}
+function mindPills(k) {
+  return FX.pills($(`#${k}Pills`), (v) => {
+    const same = $("#tradeForm").elements[k].value === v;
+    setForm(k, same ? "" : v);
+    if (same) ui[k + "Pills"].set(null, { silent: true });
+    $("#tradeModal").dataset.dirty = "1";
+    if (k === "plan") renderBroke();
+    saveDraft();
+  });
+}
+function renderBroke() {
+  const f = $("#tradeForm").elements, picked = new Set(f.broke.value.split(",").filter(Boolean));
+  $("#brokeField").classList.toggle("hidden", f.plan.value !== "no");
+  $("#brokeChips").replaceChildren(...Mind.BREAKS.map((b) => el("button", { type: "button", class: `chip-s acct ${picked.has(b.id) ? "on" : ""}`, "aria-pressed": String(picked.has(b.id)),
+    onclick: () => { if (!picked.delete(b.id)) picked.add(b.id); setForm("broke", [...picked].join(",")); $("#tradeModal").dataset.dirty = "1"; renderBroke(); saveDraft(); } }, b.name)));
+}
+function formMindset() {
+  const f = $("#tradeForm").elements;
+  const m = Mind.normalize({ plan: f.plan.value, broke: f.broke.value, focus: f.focus.value, confidence: f.confidence.value });
+  return Mind.isEmpty(m) ? null : m;
+}
+// Runs after the trade itself is saved, so a problem here never loses the trade. Returns false if it failed.
+async function saveMindset(ids, answers) {
+  if (!state.mind) return true;
+  const changed = ids.filter((id) => answers || state.mind.has(id));
+  if (!changed.length) return true;
+  try {
+    await Store.saveMindset(changed.map((trade_id) => ({ trade_id, answers })));
+    for (const id of changed) if (answers) state.mind.set(id, answers); else state.mind.delete(id);
+    return true;
+  } catch (e) { console.warn("Mindset not saved:", e.message); return false; }
+}
+const MIND_FAILED = "Trade saved, but your mindset answers weren't. Open the trade and tap Edit to add them again.";
+
 // ----- drafts: a half-finished new trade is kept on this device until it's saved or cancelled
 const DRAFT_KEY = "tradeJournal.draft.";
-const DRAFT_FIELDS = ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes", "symbol", "side", "session"];
+const DRAFT_FIELDS = ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes", "symbol", "side", "session", "plan", "broke", "focus", "confidence"];
 function loadDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY + state.me.id) || "null");
@@ -1031,7 +1142,7 @@ function saveDraft() {
   if (!state.formReady || state.editing) return;
   const f = $("#tradeForm").elements;
   const fields = Object.fromEntries(DRAFT_FIELDS.map((k) => [k, f[k].value]));
-  const started = state.shot?.blob || ["entry_time", "entry", "exit", "stop", "target", "setup", "notes"].some((k) => fields[k].trim());
+  const started = state.shot?.blob || ["entry_time", "entry", "exit", "stop", "target", "setup", "notes", "plan", "focus", "confidence"].some((k) => fields[k].trim());
   if (!started) return clearDraft(false);
   state.draftShot = state.shot?.blob ? state.shot : null;
   try { localStorage.setItem(DRAFT_KEY + state.me.id, JSON.stringify({ fields, pick: [...(state.pick || [])], sessionTouched: state.sessionTouched, feesTouched: state.feesTouched })); }
@@ -1073,7 +1184,7 @@ function setMode(mode) {
   ui.modePills.forEach((g) => g.set(mode, { silent: true, animate: false }));
   requestAnimationFrame(() => {
     ui.modePills.forEach((g) => g.refresh());
-    if (mode === "trade") [ui.symbolPills, ui.sidePills, ui.resultPills, ui.sessionPills].forEach((g) => g.refresh());
+    if (mode === "trade") [ui.symbolPills, ui.sidePills, ui.resultPills, ui.sessionPills, ui.planPills, ui.focusPills, ui.confidencePills].forEach((g) => g.refresh());
   });
 }
 
@@ -1308,6 +1419,7 @@ async function submitTrade(e) {
   if (!typoCheckPasses(t)) return;
   btn.disabled = true;
   const oldShot = state.editing?.screenshot || null;
+  const answers = formMindset();
   try {
     if (state.shot?.blob) t.screenshot = await Store.uploadScreenshot(state.shot.blob);
     else if (state.shot?.removed) t.screenshot = null;
@@ -1315,7 +1427,9 @@ async function submitTrade(e) {
     if (!state.editing && picks.length > 1) {
       // Copy trading: one trade per account, linked by copy_group.
       const group = S.newId();
-      await Store.saveMany(picks.map((id) => ({ ...t, id: S.newId(), account_id: id, copy_group: group })));
+      const rows = picks.map((id) => ({ ...t, id: S.newId(), account_id: id, copy_group: group }));
+      await Store.saveMany(rows);
+      const mindOk = await saveMindset(rows.map((r) => r.id), answers);
       state.settings.lastSymbol = t.symbol;
       state.settings.lastAccounts = picks;
       state.settings.feePerContract[t.symbol] = S.round2(t.fees / t.qty);
@@ -1325,7 +1439,8 @@ async function submitTrade(e) {
       FX.pulse(btn, "ok");
       if (S.tradePnl(t) > 0) FX.confetti(btn);
       setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
-      toast(`Logged on ${picks.length} accounts: ${signedMoney(S.round2(S.tradePnl(t) * picks.length))}`, S.tradePnl(t) >= 0 ? "ok" : "");
+      if (mindOk) toast(`Logged on ${picks.length} accounts: ${signedMoney(S.round2(S.tradePnl(t) * picks.length))}`, S.tradePnl(t) >= 0 ? "ok" : "");
+      else toast(MIND_FAILED, "bad");
       return;
     }
     if (state.editing && state.copies.length > 1 && $("#applyAll").checked) {
@@ -1334,6 +1449,8 @@ async function submitTrade(e) {
       }
     }
     const saved = await Store.saveTrade(t);
+    const allCopies = state.editing && state.copies.length > 1 && $("#applyAll").checked;
+    const mindOk = await saveMindset(allCopies ? state.copies.map((c) => c.id) : [saved.id], answers);
     if (oldShot && oldShot !== saved.screenshot && !state.trades.some((x) => x.id !== saved.id && x.screenshot === oldShot && !(state.copies.length > 1 && $("#applyAll").checked && state.copies.some((c) => c.id === x.id)))) Store.removeScreenshot(oldShot).catch(() => {});
     if (state.editing && state.copies.length > 1 && $("#applyAll").checked) await reload();
     const i = state.trades.findIndex((x) => x.id === saved.id);
@@ -1349,7 +1466,8 @@ async function submitTrade(e) {
     if (i < 0 && S.tradePnl(saved) > 0) FX.confetti(btn); // a new winning trade
     setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
     renderAll();
-    toast(`${i >= 0 ? "Updated" : "Logged"} ${saved.symbol} ${saved.side}: ${signedMoney(S.tradePnl(saved))}`, S.tradePnl(saved) >= 0 ? "ok" : "");
+    if (mindOk) toast(`${i >= 0 ? "Updated" : "Logged"} ${saved.symbol} ${saved.side}: ${signedMoney(S.tradePnl(saved))}`, S.tradePnl(saved) >= 0 ? "ok" : "");
+    else toast(MIND_FAILED, "bad");
   } catch (err) {
     // Don't leave a just-uploaded screenshot in storage if the trade didn't save.
     if (state.shot?.blob && t.screenshot && t.screenshot !== oldShot) Store.removeScreenshotIfUnused?.(t.screenshot).catch(() => {});
@@ -1365,7 +1483,7 @@ async function submitTrade(e) {
 function exportCsv() {
   const mine = state.trades.filter(isMine);
   if (!mine.length) return toast("You have no trades to export yet.");
-  const blob = new Blob([S.toCsv(mine, accountLabel)], { type: "text/csv" });
+  const blob = new Blob([S.toCsv(mine, accountLabel, mindOf())], { type: "text/csv" });
   const a = el("a", { href: URL.createObjectURL(blob), download: `my-trades-${today()}.csv` });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -1460,8 +1578,10 @@ async function confirmImport(btn) {
   const mapping = Object.fromEntries([...$$("#importResult select[data-pa]")].map((s) => [s.dataset.pa, s.value]));
   btn.disabled = true;
   try {
-    const rows = r.fresh.map(({ platform_account, source_id, ...t }) => ({ ...t, account_id: mapping[platform_account || ""] || null, session: t.session || S.sessionAt(t.date, t.entry_time, myTz()) }));
+    const answers = r.fresh.filter((t) => t.mindset).map((t) => ({ trade_id: t.id, answers: Mind.normalize(t.mindset) })).filter((x) => !Mind.isEmpty(x.answers));
+    const rows = r.fresh.map(({ platform_account, source_id, mindset, ...t }) => ({ ...t, account_id: mapping[platform_account || ""] || null, session: t.session || S.sessionAt(t.date, t.entry_time, myTz()) }));
     const added = await Store.saveMany(rows);
+    if (state.mind && answers.length) await Store.saveMindset(answers).catch((e) => console.warn("Mindset not imported:", e.message));
     // Remember platform IDs on accounts that didn't have one, so next time it's automatic.
     for (const [pa, id] of Object.entries(mapping)) {
       const a = accountById(id);
@@ -1564,6 +1684,10 @@ async function loadDemo() {
   if (!acct) acct = await Store.saveAccount({ name: "Demo 50K eval", firm: "Topstep", kind: "eval", size: 50000, max_dd: 2000, dd_type: "eod", dd_locks: true, daily_loss: 1000, profit_target: 3000, platform_account: "", active: true });
   out.forEach((t, i) => { if (i % 2 === 0) t.account_id = acct.id; });
   await Store.saveMany(out);
+  await Store.saveMindset(out.filter((_, i) => i % 5).map((t) => {
+    const good = Math.random() < (S.tradePnl(t) > 0 ? 0.85 : 0.5), pick = (a) => a[Math.floor(Math.random() * a.length)];
+    return { trade_id: t.id, answers: Mind.normalize({ plan: good ? "yes" : "no", broke: [pick(Mind.BREAKS).id], focus: pick(good ? [3, 4, 5] : [1, 2, 3]), confidence: pick(good ? [3, 4, 5] : [1, 2, 3, 4]) }) };
+  }));
   const payDay = new Date(); payDay.setDate(payDay.getDate() - 6);
   await Store.savePayout(S.normalizePayout({ account_id: acct.id, date: payDay.toLocaleDateString("en-CA"), amount: 1500, note: "Demo payout" }));
   await reload();
@@ -1573,7 +1697,9 @@ async function loadDemo() {
 // ---------------------------------------------------------------- data loading
 function fetchData() {
   return Promise.all([Store.listProfiles(), Store.listTrades(), Store.listAccounts(),
-    Store.listPayouts().catch((e) => { console.warn("Payouts not loaded (run the latest schema.sql):", e.message); return []; })]);
+    Store.listPayouts().catch((e) => { console.warn("Payouts not loaded (run the latest schema.sql):", e.message); return []; }),
+    // null hides the questions, so saving a trade can't wipe answers we failed to load.
+    Store.listMindset().catch((e) => { console.warn("Mindset not loaded (run the latest schema.sql):", e.message); return null; })]);
 }
 
 // Start loading the journal while the start screen is still showing (and while
@@ -1590,9 +1716,10 @@ function preload() {
 }
 
 async function reload(data) {
-  const [profiles, trades, accounts, payouts] = data || await fetchData();
+  const [profiles, trades, accounts, payouts, mindset] = data || await fetchData();
   state.accounts = accounts;
   state.payouts = payouts;
+  state.mind = mindset && new Map(mindset.map((m) => [m.trade_id, Mind.normalize(m)]));
   state.names = new Map(profiles.map((p) => [p.id, p.display_name]));
   state.names.set(state.me.id, state.profile.display_name);
   state.avatarPaths = new Map(profiles.filter((p) => p.avatar).map((p) => [p.id, p.avatar]));
@@ -1721,6 +1848,7 @@ function wire() {
   ui.sidePills = FX.pills($("#sidePills"), (v) => { setForm("side", v); clearTypoCheck(); updatePreview(); });
   ui.resultPills = FX.pills($("#resultPills"), onResultPick);
   ui.sessionPills = FX.pills($("#sessionPills"), (v) => { state.sessionTouched = true; setForm("session", v); autoSession(); saveDraft(); });
+  for (const k of RATINGS) ui[k + "Pills"] = mindPills(k);
   ui.modePills = $$("[data-mode-pills]").map((g) => FX.pills(g, (mode) => {
     if (mode === "payout") openPayout(null);
     else if (state.tradeFormNew) { state.editingPayout = null; setMode("trade"); }
