@@ -195,7 +195,7 @@ function renderPageCar(page) {
   const top = $("#pageTop"), img = $("#pageCar"), car = PAGE_CARS[page];
   top.classList.toggle("has-car", Boolean(car));
   if (!car) return;
-  const src = `cars/close/${car}.webp${ASSET_VERSION}`;
+  const src = `cars/${state.settings.theme === "light" ? "light/close" : "close"}/${car}.webp${ASSET_VERSION}`;
   if (img.getAttribute("src") === src) return;
   img.classList.remove("in");
   img.onload = () => img.classList.add("in");

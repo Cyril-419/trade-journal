@@ -10,7 +10,7 @@
 .hero-curve.still * { animation: none; }
 @keyframes drawLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes fadeUnder { from { opacity: 0; } }
-.hero-curve ~ img { mix-blend-mode: lighten; }
+[data-theme="dark"] .hero-curve ~ img { mix-blend-mode: lighten; } /* the light mode pictures are see-through already */
 /* On a phone: across the floor in front of the car, above the four stats. */
 .hero-curve.on-floor { position: relative; display: block; top: auto; height: 84px; margin: -34px 0 -26px; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
 .hero-curve.on-floor .spark-line { stroke-width: 2.25; }
@@ -105,9 +105,11 @@ body[data-theme] .filter-panel.glass { background: color-mix(in srgb, var(--shee
 .page-top.has-car { position: relative; display: flex; align-items: flex-end; height: 262px; margin: -4.4rem 0 1rem; }
 .page-top.has-car .butler { position: relative; max-width: 60%; margin: 0 0 0.4rem; font-size: clamp(1.5rem, 2.7vw, 2.2rem); }
 @media (min-width: 861px) { [data-theme="dark"] .has-car .page-car { mix-blend-mode: lighten; } }
-/* In light mode the car needs its own dark room, as on Home. */
-[data-theme="light"] .page-top.has-car { margin-top: 0; height: 210px; border-radius: 28px; background: #000; color: #f6f6f6; box-shadow: var(--drop); }
-[data-theme="light"] .page-top.has-car .butler { margin: 0 0 1.2rem 1.5rem; }
+/* In light mode the car stands on a white card. */
+[data-theme="light"] .page-top.has-car { margin-top: 0; height: 210px; border-radius: 28px; background: #fff; box-shadow: var(--drop); }
+[data-theme="light"] .page-top.has-car .butler { margin: 0 0 1.2rem 1.5rem; max-width: calc(100% - min(54%, 630px) - 3rem); }
+[data-theme="light"] .has-car .page-car { -webkit-mask-image: none; mask-image: none; } /* cut out, so nothing to fade */
+[data-theme="light"] .page-car img { right: 1.25rem; width: min(54%, 630px); height: auto; }
 
 @media (max-width: 860px) {
   .sess-labels b { font-size: 0.85rem; } .sess-net { font-size: 0.82rem; }
@@ -134,7 +136,9 @@ body[data-theme] .filter-panel.glass { background: color-mix(in srgb, var(--shee
   .has-car .page-car { inset: 0 -0.6rem;
     -webkit-mask-image: linear-gradient(0deg, transparent 12%, #000 52%, #000 74%, transparent 96%); mask-image: linear-gradient(0deg, transparent 12%, #000 52%, #000 74%, transparent 96%); }
   .page-car img { height: 88%; bottom: 12%; right: -4%; }
-  [data-theme="light"] .page-top.has-car { height: 170px; border-radius: 24px; }
-  [data-theme="light"] .page-top.has-car .butler { margin: 0 1rem 0.9rem; }
+  /* Dark text can't sit on a dark car, so the greeting goes under it. */
+  [data-theme="light"] .page-top.has-car { height: auto; min-height: 184px; padding-top: min(33vw, 150px); border-radius: 24px; }
+  [data-theme="light"] .page-car img { width: auto; height: min(32vw, 146px); top: 0.4rem; bottom: auto; right: 50%; margin-right: max(-48vw, -219px); }
+  [data-theme="light"] .page-top.has-car .butler { margin: 0 1rem 0.9rem; max-width: none; }
   [data-theme="light"] .has-car .page-car { inset: 0; }
 }
