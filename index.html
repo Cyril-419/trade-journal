@@ -10,22 +10,23 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226a" />
-  <link rel="stylesheet" href="brand.css?v=20261226a" />
-  <script src="boot.js?v=20261226a"></script>
-  <script src="config.js?v=20261226a" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226c" />
+  <link rel="stylesheet" href="brand.css?v=20261226c" />
+  <script src="boot.js?v=20261226c"></script>
+  <script src="config.js?v=20261226c" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226a" defer></script>
-  <script src="store.js?v=20261226a" defer></script>
-  <script src="fx.js?v=20261226a" defer></script>
-  <script src="holo.js?v=20261226a" defer></script>
-  <script src="import.js?v=20261226a" defer></script>
-  <script src="presets.js?v=20261226a" defer></script>
-  <script src="voice.js?v=20261226a" defer></script>
-  <script src="cars.js?v=20261226a" defer></script>
-  <script src="share.js?v=20261226a" defer></script>
-  <script src="app.js?v=20261226a" defer></script>
+  <script src="stats.js?v=20261226c" defer></script>
+  <script src="store.js?v=20261226c" defer></script>
+  <script src="fx.js?v=20261226c" defer></script>
+  <script src="holo.js?v=20261226c" defer></script>
+  <script src="import.js?v=20261226c" defer></script>
+  <script src="presets.js?v=20261226c" defer></script>
+  <script src="odds.js?v=20261226c" defer></script>
+  <script src="voice.js?v=20261226c" defer></script>
+  <script src="cars.js?v=20261226c" defer></script>
+  <script src="share.js?v=20261226c" defer></script>
+  <script src="app.js?v=20261226c" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -48,6 +49,7 @@
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4.5 20 11v7.5a1.5 1.5 0 0 1-1.5 1.5H14v-5.5h-4V20H5.5A1.5 1.5 0 0 1 4 18.5Z" /></symbol>
     <symbol id="i-journal" viewBox="0 0 24 24"><path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H6ZM6 4v16M10 9h5M10 13h5" /></symbol>
     <symbol id="i-analytics" viewBox="0 0 24 24"><path d="M5 20v-7M10 20V5M15 20v-9M20 20V8" /></symbol>
+    <symbol id="i-odds" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.6" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" /></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4" /></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9" /><circle cx="15" cy="8" r="2.2" /><circle cx="9" cy="16" r="2.2" /></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
@@ -109,6 +111,7 @@
         <button class="pill" data-page="journal"><svg class="ic" aria-hidden="true"><use href="#i-journal" /></svg><span>Journal</span></button>
         <button class="pill" data-page="crew"><svg class="ic" aria-hidden="true"><use href="#i-crew" /></svg><span>Crew</span></button>
         <button class="pill" data-page="analytics"><svg class="ic" aria-hidden="true"><use href="#i-analytics" /></svg><span>Analytics</span></button>
+        <button class="pill" data-page="odds"><svg class="ic" aria-hidden="true"><use href="#i-odds" /></svg><span>Pass odds</span></button>
         <button class="pill" data-page="calendar"><svg class="ic" aria-hidden="true"><use href="#i-calendar" /></svg><span>Calendar</span></button>
         <button class="pill" data-page="settings"><svg class="ic" aria-hidden="true"><use href="#i-settings" /></svg><span>Settings</span></button>
       </nav>
@@ -260,6 +263,75 @@
           </div>
         </section>
 
+        <!-- Pass odds -->
+        <section id="odds-page" class="page">
+          <form id="oddsForm" novalidate>
+            <div class="panel glass odds-pick">
+              <label>Account <select name="pick" id="oddsPick"></select></label>
+              <p id="oddsFrom" class="muted small"></p>
+            </div>
+            <div class="odds-grid">
+              <div class="panel glass" id="oddsResult">
+                <div class="odds-head">
+                  <div><h3>Pass odds</h3><b id="oddsBig" class="odds-big"></b></div>
+                  <p id="oddsLine" aria-live="polite"></p>
+                </div>
+                <div id="oddsBody">
+                  <div id="oddsSplit" class="odds-split" aria-hidden="true"></div>
+                  <div id="oddsTiles" class="odds-tiles"></div>
+                  <h3>How the balance could go</h3>
+                  <div class="chart-box"><canvas id="oddsChart" role="img" aria-label="Range of account balances over the trading days ahead"></canvas></div>
+                  <p id="oddsKey" class="odds-key muted small"></p>
+                  <h3 id="oddsWhatTitle">What if you change it?</h3>
+                  <div id="oddsWhat" class="odds-what"></div>
+                </div>
+                <details class="howto">
+                  <summary>What this can't see</summary>
+                  <ul>
+                    <li>It's an estimate, not a promise. It assumes your next trades look like the ones it was given.</li>
+                    <li>Only closed results count. Open profit and loss inside a trade can also hit a drawdown, most of all with an intraday trailing one, so the real odds are a little lower.</li>
+                    <li>Minimum trading days, news rules and scaling plans aren't included. Check your firm's rules.</li>
+                    <li id="oddsAssume"></li>
+                  </ul>
+                </details>
+              </div>
+              <div class="odds-side">
+                <div class="panel glass">
+                  <h3>Your trading</h3>
+                  <div id="oddsSource" class="odds-source" role="group" aria-label="Where the trades come from"></div>
+                  <p id="oddsSourceNote" class="muted small"></p>
+                  <div class="form-grid" id="oddsNumbers">
+                    <label>Win rate (%) <input name="winRate" type="number" min="0" max="100" step="any" inputmode="decimal" /></label>
+                    <label>Trades a day <input name="perDay" type="number" min="0" step="any" inputmode="decimal" /></label>
+                    <label>Average win ($) <input name="avgWin" type="number" min="0" step="any" inputmode="decimal" /></label>
+                    <label>Average loss ($) <input name="avgLoss" type="number" min="0" step="any" inputmode="decimal" /></label>
+                  </div>
+                  <label>Trading days to try <input name="horizon" type="number" min="1" max="250" step="1" inputmode="numeric" /></label>
+                </div>
+                <div class="panel glass">
+                  <h3>The rules</h3>
+                  <div class="form-grid">
+                    <label>Starting balance ($) <input name="size" type="number" min="1" step="any" inputmode="decimal" /></label>
+                    <label>Profit target ($) <input name="profit_target" type="number" min="0" step="any" inputmode="decimal" /></label>
+                    <label>Max drawdown ($) <input name="max_dd" type="number" min="0" step="any" inputmode="decimal" /></label>
+                    <label>Drawdown type
+                      <select name="dd_type"><option value="eod">Trailing, end of day</option><option value="intraday">Trailing, intraday</option><option value="static">Static</option></select>
+                    </label>
+                    <label>Daily loss limit ($) <input name="daily_loss" type="number" min="0" step="any" inputmode="decimal" placeholder="None" /></label>
+                    <label>Hitting it ends
+                      <select name="daily_fails"><option value="">The day</option><option value="1">The account</option></select>
+                    </label>
+                    <label>Best day, max % of profit <input name="consistency" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="No rule" /></label>
+                    <label>Stops trailing at start + ($) <input name="lock_buffer" type="number" min="0" step="any" inputmode="decimal" placeholder="0" /></label>
+                  </div>
+                  <label class="switch"><input type="checkbox" name="dd_locks" /> <span>Trailing drawdown stops there</span></label>
+                  <p class="muted small">Changes here are only for trying things out. Your account stays as it is.</p>
+                </div>
+              </div>
+            </div>
+          </form>
+        </section>
+
         <!-- Calendar -->
         <section id="calendar-page" class="page">
           <div class="calendar-head">
@@ -335,6 +407,7 @@
   <div id="viewingMenu" class="menu glass hidden" role="menu"></div>
   <div id="moreMenu" class="menu glass hidden" role="menu">
     <button role="menuitem" data-action="payout">Log a payout</button>
+    <button role="menuitem" data-action="odds">Pass odds</button>
     <button role="menuitem" data-action="import">Import trades</button>
     <button role="menuitem" data-action="export">Export my CSV</button>
     <button role="menuitem" data-action="theme">Light / dark</button>
@@ -524,6 +597,7 @@
       <datalist id="firmList"><option value="Apex"></option><option value="Topstep"></option><option value="MyFundedFutures"></option><option value="Take Profit Trader"></option><option value="Tradeify"></option><option value="Lucid Trading"></option><option value="Alpha Futures"></option></datalist>
       <label class="switch"><input type="checkbox" name="dd_locks" checked /> <span>Trailing drawdown stops at the starting balance</span></label>
       <label class="switch"><input type="checkbox" name="active" checked /> <span>Active (show on Home)</span></label>
+      <button type="button" id="accountOdds" class="link-btn hidden">See the odds of passing this account</button>
       <p class="muted small">The platform account ID lets imports go to the right account automatically. Trailing intraday is estimated from closed trades, so open profit isn't counted.</p>
       <div class="sheet-actions">
         <p id="accountError" class="error" role="alert"></p>
