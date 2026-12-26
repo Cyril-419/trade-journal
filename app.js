@@ -1622,6 +1622,59 @@ function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+// ----- yearly report: always your own year. The PDF is made while you look at the preview, because phones
+// only open the share sheet straight from a tap.
+let reportFile = null, reportJob = 0;
+function openReport(origin) {
+  const years = Report.years(state.trades.filter(isMine), state.payouts.filter(isMine)), now = new Date().getFullYear();
+  $("#reportYear").replaceChildren(...years.map((y) => el("option", { value: y }, y)));
+  if (years.includes(now)) $("#reportYear").value = now;
+  $("#reportYearField").classList.toggle("hidden", !years.length);
+  renderReport();
+  FX.openSheet($("#reportModal"), origin);
+}
+
+function renderReport() {
+  const year = Number($("#reportYear").value), save = $("#saveReport"), share = $("#shareReport"), job = ++reportJob;
+  reportFile = null;
+  $("#reportError").textContent = "";
+  save.disabled = share.disabled = true;
+  save.textContent = "Save PDF";
+  if (!year) return $("#reportPreview").replaceChildren(el("p", { class: "muted" }, "Nothing to report yet. Log a trade or a payout first."));
+  const m = Report.model({ trades: state.trades.filter(isMine), payouts: state.payouts.filter(isMine), accounts: myAccounts(false), year, name: state.profile.display_name });
+  const row = (label, net, paid, cls = "") => el("div", { class: `report-row ${cls}` }, el("span", {}, label), el("span", { class: pnlClass(net) }, signedMoney(net)), el("span", { class: paid ? "paid-text" : "muted" }, paid ? money(paid) : "–"));
+  $("#reportPreview").replaceChildren(
+    el("div", { class: "report-top" },
+      el("div", {}, el("small", {}, "Paid out to you"), el("b", { class: m.paidOut ? "paid-text" : "" }, money(m.paidOut)), el("small", {}, m.payoutCount ? plural(m.payoutCount, "payout") : "No payouts logged")),
+      el("div", {}, el("small", {}, "Trading P&L"), el("b", { class: pnlClass(m.net) }, signedMoney(m.net)), el("small", {}, plural(m.stats.totalTrades, "trade")))),
+    el("div", { class: "report-rows" }, el("div", { class: "report-row report-head" }, el("span", {}, "Account type"), el("span", {}, "P&L"), el("span", {}, "Paid out")),
+      ...m.groups.map((g) => row(g.label.replace(" accounts", ""), g.net, g.paidOut))),
+    el("p", { class: "muted small" }, "The PDF also has every month, account, payout and instrument. It's a summary of your journal, not a tax document."));
+  save.textContent = "Making the PDF…";
+  Report.pdfFile(m).then((file) => {
+    if (job !== reportJob) return; // another year was picked meanwhile
+    reportFile = file;
+    save.textContent = "Save PDF"; save.disabled = share.disabled = false;
+    share.classList.toggle("hidden", !navigator.canShare?.({ files: [file] }));
+  }).catch((err) => {
+    if (job !== reportJob) return;
+    save.textContent = "Try again"; save.disabled = false;
+    $("#reportError").textContent = "Couldn't make the PDF: " + err.message;
+  });
+}
+
+function saveReport(btn) {
+  if (!reportFile) return renderReport(); // it failed, so this is the "Try again" tap
+  const a = el("a", { href: URL.createObjectURL(reportFile), download: reportFile.name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  FX.pulse(btn, "ok");
+}
+async function shareReport(btn) {
+  try { await navigator.share({ files: [reportFile] }); FX.pulse(btn, "ok"); }
+  catch (err) { if (err.name !== "AbortError") $("#reportError").textContent = "Couldn't share it. Save the PDF instead."; }
+}
+
 // ----- platform import: pick file -> preview -> confirm
 function openImport(origin) {
   state.importing = null;
@@ -2036,6 +2089,7 @@ function wire() {
     if (!action) return;
     FX.closeMenu();
     if (action === "export") exportCsv();
+    if (action === "report") openReport($("#moreBtn"));
     if (action === "import") openImport($("#moreBtn"));
     if (action === "odds") showPage("odds");
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
@@ -2099,7 +2153,7 @@ function wire() {
   });
 
   // Sheets: close buttons and tapping the backdrop
-  ["#tradeModal", "#detailModal", "#accountModal", "#importModal"].forEach((sel) => {
+  ["#tradeModal", "#detailModal", "#accountModal", "#importModal", "#reportModal"].forEach((sel) => {
     const d = $(sel);
     d.addEventListener("click", (e) => {
       if (e.target.closest("[data-close]")) {
@@ -2162,6 +2216,10 @@ function wire() {
     } catch (err) { FX.pulse(btn, "bad"); toast(err.message, "bad"); }
   });
   $("#exportCSV").addEventListener("click", exportCsv);
+  $("#openReport").addEventListener("click", (e) => openReport(e.currentTarget));
+  $("#reportYear").addEventListener("change", renderReport);
+  $("#saveReport").addEventListener("click", (e) => saveReport(e.currentTarget));
+  $("#shareReport").addEventListener("click", (e) => shareReport(e.currentTarget));
   $("#openImport").addEventListener("click", (e) => openImport(e.currentTarget));
   $("#importFile").addEventListener("change", (e) => { readImport(e.target.files[0]); e.target.value = ""; });
   const idrop = $("#importDrop");

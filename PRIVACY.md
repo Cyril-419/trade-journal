@@ -51,7 +51,7 @@ Nothing is shared outside the group by the journal. If you save or share a P&L c
 
 - **Delete a trade:** deleting it also deletes its screenshot from storage.
 - **Delete all your trades:** Settings → "Hold to delete all my trades" removes every trade of yours and every screenshot in your storage folder.
-- **Export your data:** Settings → Export my CSV downloads your trades at any time.
+- **Export your data:** Settings → Export my CSV downloads your trades at any time. Settings → Yearly report makes a PDF of your year inside your browser; it isn't uploaded anywhere.
 - **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts and payouts, and then delete your screenshot and profile picture folders. See "To remove someone" in [SETUP.md](SETUP.md).
 - If you are removed from the invite list, you lose access straight away; your data stays until you ask for it to be deleted.
 

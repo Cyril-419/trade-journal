@@ -491,3 +491,16 @@ button.hh-card { cursor: pointer; }
   .odds-row { grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) 3rem; }
   .odds-side .form-grid label { justify-content: flex-end; }
 }
+
+/* ================================================================ yearly report */
+.report-preview { display: grid; gap: 1rem; font-variant-numeric: tabular-nums; }
+.report-preview > p { margin: 0; }
+.report-top { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.report-top > div { display: flex; flex-direction: column; min-width: 0; padding: 0.85rem 1rem; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-edge); }
+.report-top small { color: var(--muted); }
+.report-top b { font-size: clamp(1.05rem, 5vw, 1.5rem); letter-spacing: -0.03em; }
+.report-row { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem 6.5rem; gap: 0.5rem; padding: 0.6rem 0.2rem; border-bottom: 1px solid var(--hairline); }
+.report-row:last-child { border-bottom: 0; }
+.report-row > :not(:first-child) { text-align: right; font-weight: 600; }
+.report-head { color: var(--muted); font-size: 0.8rem; padding-block: 0.2rem; }
+.report-head > :not(:first-child) { font-weight: 400; }
