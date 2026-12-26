@@ -10,25 +10,31 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226q" />
-  <link rel="stylesheet" href="brand.css?v=20261226q" />
-  <script src="boot.js?v=20261226q"></script>
-  <script src="config.js?v=20261226q" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226t" />
+  <link rel="stylesheet" href="brand.css?v=20261226t" />
+  <link rel="stylesheet" href="ranks.css?v=20261226t" />
+  <link rel="stylesheet" href="notebook.css?v=20261226t" />
+  <script src="boot.js?v=20261226t"></script>
+  <script src="config.js?v=20261226t" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226q" defer></script>
-  <script src="store.js?v=20261226q" defer></script>
-  <script src="mindset.js?v=20261226q" defer></script>
-  <script src="edge.js?v=20261226q" defer></script>
-  <script src="fx.js?v=20261226q" defer></script>
-  <script src="holo.js?v=20261226q" defer></script>
-  <script src="import.js?v=20261226q" defer></script>
-  <script src="presets.js?v=20261226q" defer></script>
-  <script src="odds.js?v=20261226q" defer></script>
-  <script src="voice.js?v=20261226q" defer></script>
-  <script src="cars.js?v=20261226q" defer></script>
-  <script src="share.js?v=20261226q" defer></script>
-  <script src="app.js?v=20261226q" defer></script>
+  <script src="stats.js?v=20261226t" defer></script>
+  <script src="store.js?v=20261226t" defer></script>
+  <script src="mindset.js?v=20261226t" defer></script>
+  <script src="edge.js?v=20261226t" defer></script>
+  <script src="ranks.js?v=20261226t" defer></script>
+  <script src="notebook.js?v=20261226t" defer></script>
+  <script src="fx.js?v=20261226t" defer></script>
+  <script src="holo.js?v=20261226t" defer></script>
+  <script src="import.js?v=20261226t" defer></script>
+  <script src="presets.js?v=20261226t" defer></script>
+  <script src="odds.js?v=20261226t" defer></script>
+  <script src="voice.js?v=20261226t" defer></script>
+  <script src="cars.js?v=20261226t" defer></script>
+  <script src="share.js?v=20261226t" defer></script>
+  <script src="app.js?v=20261226t" defer></script>
+  <script src="ranks-ui.js?v=20261226t" defer></script>
+  <script src="notebook-page.js?v=20261226t" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -50,6 +56,8 @@
     </symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4.5 20 11v7.5a1.5 1.5 0 0 1-1.5 1.5H14v-5.5h-4V20H5.5A1.5 1.5 0 0 1 4 18.5Z" /></symbol>
     <symbol id="i-journal" viewBox="0 0 24 24"><path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H6ZM6 4v16M10 9h5M10 13h5" /></symbol>
+    <symbol id="i-notebook" viewBox="0 0 24 24"><path d="M19.5 12.5V18a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2H12M9 15.5l.6-3L17.4 4.7a1.7 1.7 0 0 1 2.4 2.4L12 14.9Z" /></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-.8 6 3.3 3.5h-11L9.8 10ZM12 13.5V20" /></symbol>
     <symbol id="i-analytics" viewBox="0 0 24 24"><path d="M5 20v-7M10 20V5M15 20v-9M20 20V8" /></symbol>
     <symbol id="i-odds" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.6" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" /></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4" /></symbol>
@@ -111,6 +119,7 @@
         <span class="pill-glider" aria-hidden="true"></span>
         <button class="pill active" data-page="home"><svg class="ic" aria-hidden="true"><use href="#i-home" /></svg><span>Home</span></button>
         <button class="pill" data-page="journal"><svg class="ic" aria-hidden="true"><use href="#i-journal" /></svg><span>Journal</span></button>
+        <button class="pill" data-page="notebook"><svg class="ic" aria-hidden="true"><use href="#i-notebook" /></svg><span>Notebook</span></button>
         <button class="pill" data-page="crew"><svg class="ic" aria-hidden="true"><use href="#i-crew" /></svg><span>Crew</span></button>
         <button class="pill" data-page="analytics"><svg class="ic" aria-hidden="true"><use href="#i-analytics" /></svg><span>Analytics</span></button>
         <button class="pill" data-page="odds"><svg class="ic" aria-hidden="true"><use href="#i-odds" /></svg><span>Pass odds</span></button>
@@ -135,6 +144,7 @@
         <h1 id="butler" class="butler"></h1>
         <!-- Home -->
         <section id="home-page" class="page active">
+          <div id="checkinRow"></div>
           <div class="stage" data-theme="dark">
           <!-- The picture stays put while the P&L and the accounts scroll over it. -->
           <div class="stage-scene" id="stageScene">
@@ -180,6 +190,11 @@
 
         <!-- Journal -->
         <section id="journal-page" class="page">
+          <div class="pill-group book-switch" data-book-switch>
+            <span class="pill-glider" aria-hidden="true"></span>
+            <button class="pill active" type="button" data-value="journal">Trades</button>
+            <button class="pill" type="button" data-value="notebook">Notebook</button>
+          </div>
           <div class="toolbar">
             <input id="searchInput" type="search" placeholder="Search setup or notes…" aria-label="Search trades" />
             <button id="filterToggle" class="btn phone-only" type="button" aria-expanded="false">Filters</button>
@@ -224,8 +239,39 @@
           </div>
         </section>
 
+        <!-- Notebook -->
+        <section id="notebook-page" class="page">
+          <div class="pill-group book-switch" data-book-switch>
+            <span class="pill-glider" aria-hidden="true"></span>
+            <button class="pill" type="button" data-value="journal">Trades</button>
+            <button class="pill active" type="button" data-value="notebook">Notebook</button>
+          </div>
+          <p id="notebookOff" class="empty hidden">The notebook couldn't load. Refresh to try again; if it keeps happening, the database setup (supabase/schema.sql) needs to be run again.</p>
+          <div id="notebookBody">
+            <div class="book-top">
+              <div id="weekPlan" class="panel glass"></div>
+              <div id="lessonDay" class="panel glass"></div>
+            </div>
+            <div class="note-tools" id="noteTools">
+              <div class="pill-group" id="noteKinds">
+                <span class="pill-glider" aria-hidden="true"></span>
+                <button class="pill active" type="button" data-value="">All</button>
+                <button class="pill" type="button" data-value="plan">Plans</button>
+                <button class="pill" type="button" data-value="lesson">Lessons</button>
+                <button class="pill" type="button" data-value="note">Notes</button>
+              </div>
+              <input id="noteSearch" type="search" placeholder="Search your notebook…" aria-label="Search your notebook" />
+              <button id="noteNew" class="btn" type="button">+ New note</button>
+            </div>
+            <div id="noteGrid" class="note-grid"></div>
+            <p id="noteEmpty" class="empty hidden">Nothing here yet.</p>
+            <p class="muted small cloud-only">Only you can see your notebook. The crew can't.</p>
+          </div>
+        </section>
+
         <!-- Crew -->
         <section id="crew-page" class="page">
+          <div id="rankPanels"></div>
           <div class="crew-head">
             <h2 class="shimmer">Crew leaderboard</h2>
             <div class="pill-group" id="crewPeriodPills" role="tablist" aria-label="Period">
@@ -265,6 +311,7 @@
             <div class="table-wrap"><table class="trades-table" id="instrumentTable"></table></div>
           </div>
           <div id="mindsetPanels"></div>
+          <div id="checkinPanels"></div>
         </section>
 
         <!-- Pass odds -->
@@ -384,7 +431,7 @@
                 <button id="loadDemo" class="btn solo-only">Load demo data</button>
               </div>
               <p class="muted small">Import takes exports from Tradovate, NinjaTrader, Rithmic and TopstepX, or this journal's own CSV.</p>
-              <button id="clearAll" class="btn danger hold" data-hold="1600"><span class="hold-fill"></span><span class="hold-label">Hold to delete all my trades</span></button>
+              <button id="clearAll" class="btn danger hold" data-hold="1600"><span class="hold-fill"></span><span class="hold-label">Hold to delete all my trades and check-ins</span></button>
             </div>
             <div class="panel glass settings">
               <h3>Cars on Home</h3>
@@ -411,6 +458,8 @@
   <div id="viewingMenu" class="menu glass hidden" role="menu"></div>
   <div id="moreMenu" class="menu glass hidden" role="menu">
     <button role="menuitem" data-action="payout">Log a payout</button>
+    <button role="menuitem" data-action="notebook">Notebook</button>
+    <button role="menuitem" data-action="checkin" id="checkinMenu">Check in</button>
     <button role="menuitem" data-action="odds">Pass odds</button>
     <button role="menuitem" data-action="import">Import trades</button>
     <button role="menuitem" data-action="export">Export my CSV</button>
@@ -684,10 +733,53 @@
     </div>
   </dialog>
 
+  <!-- ============================================================ Note -->
+  <dialog id="noteModal" class="sheet" aria-labelledby="noteTitle">
+    <form id="noteForm" class="sheet-form" novalidate>
+      <header class="sheet-head">
+        <h3 id="noteTitle">New note</h3>
+        <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x" /></svg></button>
+      </header>
+      <p id="noteDraft" class="draft-note small hidden">These changes aren't saved yet. <button type="button" id="noteDraftClear" class="link-btn">Go back to the saved version</button></p>
+      <div class="pill-group" id="notePills" role="group" aria-label="Kind">
+        <span class="pill-glider" aria-hidden="true"></span>
+        <button type="button" class="pill" data-value="plan">Weekly plan</button>
+        <button type="button" class="pill" data-value="lesson">Lesson</button>
+        <button type="button" class="pill" data-value="note">Note</button>
+      </div>
+      <div id="noteWeek" class="note-week hidden">
+        <button type="button" class="icon-btn" data-week="-1" aria-label="Week before">‹</button>
+        <b id="noteWeekLabel" aria-live="polite"></b>
+        <button type="button" class="icon-btn" data-week="1" aria-label="Week after">›</button>
+        <div id="noteWeekResult"></div>
+      </div>
+      <input name="title" maxlength="120" autocomplete="off" aria-label="Title" />
+      <textarea name="body" rows="8" maxlength="20000" aria-label="Your note"></textarea>
+      <div class="note-trades">
+        <div id="noteLinks"></div>
+        <div id="notePick" class="note-pick hidden">
+          <input id="notePickSearch" type="search" placeholder="NQ, long, Dec 12, loss, a setup…" aria-label="Find a trade to link" />
+          <div id="notePickList"></div>
+        </div>
+        <button type="button" id="notePickBtn" class="btn small">+ Link a trade</button>
+      </div>
+      <label class="switch"><input type="checkbox" name="pinned" /> <span>Pin to the top</span></label>
+      <div class="sheet-actions">
+        <p id="noteError" class="error" role="alert"></p>
+        <button type="button" id="noteDelete" class="btn danger hold hidden" data-hold="900"><span class="hold-fill"></span><span class="hold-label">Hold to delete</span></button>
+        <button type="button" class="btn" data-discard>Cancel</button>
+        <button type="submit" id="noteSave" class="btn primary pulse-btn">Save</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- ============================================================ Trade detail -->
   <dialog id="detailModal" class="sheet">
     <div id="detailBody"></div>
   </dialog>
+
+  <!-- ============================================================ Check-in (filled in by ranks-ui.js) -->
+  <dialog id="checkinModal" class="sheet"></dialog>
 
   <div id="toast" popover="manual" class="toast glass" role="status" aria-live="polite"></div>
 </body>

@@ -19,6 +19,9 @@ const state = {
   accounts: [],        // everyone's prop accounts
   payouts: [],         // everyone's payouts
   mind: null,          // my mindset answers, trade id -> answers. null when they couldn't be loaded
+  notes: null,         // my notebook. null when it couldn't be loaded
+  checkins: null,      // my check-ins, day -> check-in. null when they couldn't be loaded
+  effort: null,        // what the crew's points need: who checked in when, which trades have the plan answered
   editingPayout: null, // payout being edited, or null for a new one
   payoutAcct: null,    // account picked in the payout form
   sessionTouched: false,
@@ -396,6 +399,7 @@ function renderStreak(trades) {
 }
 
 function renderHome() {
+  renderCheckinRow();
   renderHero();
   renderAccountStrip();
   renderShareCard();
@@ -459,7 +463,7 @@ function renderHome() {
 
 function tradeItem(t, open = openDetail) {
   const p = S.tradePnl(t);
-  return el("button", { class: "trade-item", onclick: (e) => open(t, e.currentTarget) },
+  return el("button", { class: "trade-item", type: "button", onclick: (e) => open(t, e.currentTarget) },
     el("span", { class: `side-dot ${t.side}` }),
     el("span", { class: "ti-main" },
       el("b", {}, `${t.symbol} · ${capital(t.side)} · ${t.qty}`),
@@ -567,6 +571,7 @@ function payoutRow(p, open = openPayout) {
 
 // ---------------------------------------------------------------- render: crew
 function renderCrew() {
+  renderRanks();
   const people = [...state.names.keys()];
   const rows = people.map((id) => ({ id, st: S.periodStats(S.collapseCopies(state.trades.filter((t) => t.user_id === id)), state.crewPeriod) }))
     .sort((a, b) => b.st.netPnl - a.st.netPnl);
@@ -726,6 +731,7 @@ function renderAnalytics() {
   }));
   $("#instrumentTable").replaceChildren(head, body);
   renderMindset();
+  renderCheckinReport();
 }
 
 // ---------------------------------------------------------------- render: pass odds
@@ -981,9 +987,11 @@ function renderAll() {
   renderViewing();
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
-  ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds }[page] || renderHome)();
+  ({ home: renderHome, journal: renderJournal, notebook: renderNotebook, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds }[page] || renderHome)();
   renderButler(page);
   popNumbers();
+  if ($("#noteModal").open) renderNoteLinks(); // a trade it links to may have changed
+  noticeRankUp();
 }
 
 // Number pop-in: a number that changed (or just appeared) pops in. Only the page on screen
@@ -1011,7 +1019,7 @@ function showPage(name) {
   if (!document.getElementById(`${name}-page`)) name = "home";
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${name}-page`));
   document.body.dataset.page = name;
-  ui.nav.set(name, { silent: true });
+  ui.nav.set(name === "notebook" && onPhone() ? "journal" : name, { silent: true });
   butlerTurn++;
   renderButler(name);
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
@@ -1019,6 +1027,8 @@ function showPage(name) {
   requestAnimationFrame(popNumbers);
   if (name === "crew") { renderCrew(); ui.crewPills.refresh(); }
   if (name === "journal") renderJournal();
+  if (name === "notebook") { renderNotebook(); ui.noteKinds.refresh(); }
+  if (name === "journal" || name === "notebook") ui.bookSwitch.forEach((g) => g.set(name, { silent: true, animate: false }));
   if (name === "calendar") renderCalendar();
   if (name === "odds") renderOdds();
   if (name === "settings") renderSettings();
@@ -1197,6 +1207,7 @@ async function openDetail(t, origin) {
     mindBlock(t),
     shot,
     t.notes ? el("div", { class: "notes-block" }, t.notes) : null,
+    notesBlock(copies),
     actions].filter(Boolean));
   FX.openSheet($("#detailModal"), origin);
   if (shot) {
@@ -1902,7 +1913,10 @@ function fetchData() {
   return Promise.all([Store.listProfiles(), Store.listTrades(), Store.listAccounts(),
     Store.listPayouts().catch((e) => { console.warn("Payouts not loaded (run the latest schema.sql):", e.message); return []; }),
     // null hides the questions, so saving a trade can't wipe answers we failed to load.
-    Store.listMindset().catch((e) => { console.warn("Mindset not loaded (run the latest schema.sql):", e.message); return null; })]);
+    Store.listMindset().catch((e) => { console.warn("Mindset not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.listNotes().catch((e) => { console.warn("Notebook not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.listCheckins().catch((e) => { console.warn("Check-ins not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.crewEffort().catch((e) => { console.warn("Crew points not loaded (run the latest schema.sql):", e.message); return null; })]);
 }
 
 // Start loading the journal while the start screen is still showing (and while
@@ -1919,10 +1933,13 @@ function preload() {
 }
 
 async function reload(data) {
-  const [profiles, trades, accounts, payouts, mindset] = data || await fetchData();
+  const [profiles, trades, accounts, payouts, mindset, notes, checkins, effort] = data || await fetchData();
   state.accounts = accounts;
   state.payouts = payouts;
   state.mind = mindset && new Map(mindset.map((m) => [m.trade_id, Mind.normalize(m)]));
+  state.notes = notes && notes.map(Notes.normalize);
+  state.checkins = checkins && new Map(checkins.map((c) => [c.day, Ranks.normalizeCheckin(c)]));
+  state.effort = effort;
   state.names = new Map(profiles.map((p) => [p.id, p.display_name]));
   state.names.set(state.me.id, state.profile.display_name);
   state.avatarPaths = new Map(profiles.filter((p) => p.avatar).map((p) => [p.id, p.avatar]));
@@ -2057,6 +2074,7 @@ function wire() {
     else if (state.tradeFormNew) { state.editingPayout = null; setMode("trade"); }
     else openForm(null);
   }));
+  wireNotebook();
   FX.tilt($("#shareCard"));
 
   // Landing
@@ -2107,11 +2125,13 @@ function wire() {
     FX.closeMenu();
     if (action === "export") exportCsv();
     if (action === "import") openImport($("#moreBtn"));
+    if (action === "checkin") openCheckin($("#moreBtn"));
     if (action === "odds") showPage("odds");
+    if (action === "notebook") showPage("notebook");
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
     if (action === "theme") toggleTheme();
     if (action === "settings") showPage("settings");
-    if (action === "signout") { clearDraft(); await Store.signOut(); state.trades = []; showIntro("#loginForm"); }
+    if (action === "signout") { clearDraft(); clearNoteDrafts(); await Store.signOut(); state.trades = []; state.notes = null; showIntro("#loginForm"); }
   });
 
   // Share card
@@ -2274,7 +2294,7 @@ function wire() {
   });
   $("#loadDemo").addEventListener("click", () => loadDemo().catch((err) => toast(err.message, "bad")));
   FX.hold($("#clearAll"), async () => {
-    try { await Store.deleteAllMine(); await reload(); toast("All your trades were deleted."); }
+    try { await Store.deleteAllMine(); await reload(); toast("All your trades and check-ins were deleted."); }
     catch (err) { toast("Couldn't delete: " + err.message, "bad"); }
   });
   $("#themeToggle").addEventListener("click", toggleTheme);
