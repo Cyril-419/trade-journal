@@ -58,6 +58,7 @@ wallpaper.webp  light mode background
 cars.js         the cars on Home and which one shows each day
 cybertruck.webp the Cybertruck for the top of Home (our own 3D model and render)
 cars/           the other cars, same scene. cars/ink/ maps where each picture is bright, so P&L text crossing it gets darker
+cars/light/     the same cars in black, cut out for light mode, with the glowing arch on Home
 presets.js      prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
 report.js       the yearly report: one person's year, drawn as a PDF in the browser
 import.js       platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)
