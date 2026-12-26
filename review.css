@@ -1,4 +1,11 @@
 /* Reviews (Home nudge, Notebook panel, sheet) and today's plan. */
+/* The nudge on Home, with an X beside it. */
+.review-row { display: flex; align-items: center; gap: 0.25rem; margin: 0 0 1rem; }
+.review-row .checkin-row { flex: 1; min-width: 0; margin: 0; }
+.row-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.row-x:hover { color: var(--text); }
+.row-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.row-x .ic { width: 16px; height: 16px; }
 #reviewPanel { margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }
 #reviewPanel.hidden { display: none; }
 #reviewPanel .panel-head { margin: 0; }
