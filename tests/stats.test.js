@@ -304,3 +304,57 @@ test("a new payout starts on the likely account, and never quietly on none", () 
   const paid = [{ account_id: "f2", created_at: "2026-12-02" }, { account_id: "f1", created_at: "2026-12-01" }, { account_id: null, created_at: "2026-12-05" }, { account_id: "gone", created_at: "2026-12-06" }];
   assert.equal(S.defaultPayoutAccount([ev, f1, f2], paid), "f2");
 });
+
+// ---- when you trade best
+const at = (date, entry_time, pts, o) => t({ date, entry_time, exit: 6000 + pts, ...o }); // $50 a point
+
+test("weekday by session grid groups by the trade's date and New York session", () => {
+  const list = [at("2026-12-14", "09:45", 2), at("2026-12-14", "10:00", -1), at("2026-12-15", "13:00", 4), at("2026-12-13", "19:00", 1), at("2026-12-16", "", 9)];
+  const { days, cells } = S.weekdaySessionGrid(list, "America/New_York");
+  assert.deepEqual(days.map((d) => d.name), ["Mon", "Tue", "Wed", "Thu", "Fri", "Sun"]);
+  assert.equal(cells.get("nyam1").net, 50);
+  assert.equal(cells.get("nyam1").trades.length, 2);
+  assert.equal(cells.get("nypm2").net, 200);
+  assert.equal(cells.get("asia0").net, 50);
+  assert.equal(cells.size, 3); // the trade with no time or session isn't guessed at
+});
+
+test("half hours use the New York clock, run from 18:00 and skip untimed trades", () => {
+  const list = [at("2026-12-14", "15:30", 2), at("2026-12-14", "15:59", 1), at("2026-12-14", "17:00", -3), at("2026-12-14", "", 5)]; // Lagos: 6 hours ahead in December
+  const { slots, untimed } = S.halfHours(list, () => "Africa/Lagos");
+  assert.deepEqual(slots.map((s) => [s.start, s.net, s.trades.length]), [[570, 150, 2], [600, 0, 0], [630, 0, 0], [660, -150, 1]]);
+  assert.equal(untimed, 1);
+  const night = S.halfHours([at("2026-12-14", "18:10", 1), at("2026-12-15", "00:10", 1)], () => "America/New_York").slots;
+  assert.equal(night[0].start, 1080);
+  assert.equal(night.at(-1).start, 0);
+  assert.deepEqual(S.halfHours([], () => ""), { slots: [], untimed: 0 });
+});
+
+test("standout prefers groups with enough trades and says when it's early", () => {
+  const g = (net, n) => ({ net, trades: Array(n).fill(0) });
+  assert.equal(S.standout([g(900, 1), g(200, 3)]).net, 200);
+  assert.equal(S.standout([g(900, 1), g(200, 2)]).early, true);
+  assert.equal(S.standout([g(-10, 3), g(-90, 3)], -1).net, -90);
+  assert.equal(S.standout([g(-10, 3)]), null);
+});
+
+test("R spread: a stop plus fees is still -1R, break even by price, no stop left out", () => {
+  const r = (pts, o) => t({ exit: 6000 + pts, stop: 5990, fees: 4, ...o });
+  const s = S.rSpread([r(-10), r(-25), r(-2), r(0), r(2), r(10), r(20), r(30), r(80), t({ exit: 6010 })]);
+  assert.deepEqual(s.bands.map((b) => b.trades.length), Array(9).fill(1));
+  assert.equal(s.counted, 9);
+  assert.equal(s.noStop, 1);
+  assert.equal(S.rSpread([]).avgWin, null);
+});
+
+test("streak goes by entry time and looks through break even", () => {
+  const list = [at("2026-12-14", "11:00", 3), at("2026-12-14", "09:40", -1), at("2026-12-15", "10:00", 0), at("2026-12-16", "10:00", 2)];
+  assert.deepEqual(S.streak(list, "America/New_York"), { kind: "win", count: 2 });
+  assert.deepEqual(S.streak([], "America/New_York"), { kind: null, count: 0 });
+});
+
+test("weeks in a month are cut at its edges and add up to it", () => {
+  const list = [at("2026-11-30", "", 9), at("2026-12-01", "", 1), at("2026-12-06", "", 2), at("2026-12-07", "", -1), at("2026-12-31", "", 4), at("2027-01-01", "", 9)];
+  const w = S.monthWeeks(list, [{ date: "2026-12-20", amount: 500 }], 2026, 11);
+  assert.deepEqual(w.map((x) => [x.start, x.end, x.net, x.paidOut]), [["2026-12-01", "2026-12-06", 150, 0], ["2026-12-07", "2026-12-13", -50, 0], ["2026-12-14", "2026-12-20", 0, 500], ["2026-12-28", "2026-12-31", 200, 0]]);
+});

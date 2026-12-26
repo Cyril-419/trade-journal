@@ -340,7 +340,8 @@ body[data-page="home"][data-theme="dark"] .topbar::before { -webkit-mask-image: 
 .hero-stat b { font-size: 1.5rem; line-height: 1.25; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .hero > .pill-group { display: inline-flex; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.metrics-title { margin: 0.4rem 0 -0.4rem; }
+.metrics-title { margin: 0.4rem 0 -0.4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.metrics-title h3 { margin: 0; }
 
 /* The accounts: plain rows straight on the scene, no box around them. */
 .stage .account-strip { position: relative; margin: 0; padding: 0 0.25rem 0.5rem; }
@@ -395,6 +396,56 @@ body[data-theme] .stage :is(.acc-summary, .acc-table) { background: none; border
 .car-week { display: grid; gap: 0.5rem; }
 .car-week:empty { display: none; }
 .car-week label { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+
+/* ================================================================ analytics: when you trade best, half hours, R */
+.streak { font-size: 0.82rem; font-weight: 700; padding: 0.15rem 0.7rem; border-radius: 99px; background: var(--pos-soft); }
+.streak.neg { background: var(--neg-soft); }
+.short-box { height: 200px; }
+#analytics-page .panel > p.small { margin: 0.8rem 0 0; }
+.best-top p { margin: 0 0 0.25rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.55rem; font-variant-numeric: tabular-nums; }
+.best-top p > :first-child { width: 2.9rem; }
+.best-grid { display: grid; grid-template-columns: 3.6rem repeat(var(--days, 5), minmax(0, 1fr)); gap: 6px; margin-top: 0.8rem; }
+.bg-head { text-align: center; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.bg-side { align-self: center; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.bg-cell {
+  min-height: 58px; min-width: 0; padding: 0; border: 0; border-radius: 14px; font: inherit; color: var(--text); font-variant-numeric: tabular-nums;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+button.bg-cell { cursor: pointer; }
+.bg-cell b { font-size: 0.88rem; letter-spacing: -0.02em; }
+.bg-cell small { font-size: 0.7rem; opacity: 0.75; }
+.bg-cell.pos-cell { background: color-mix(in srgb, var(--pos) var(--heat), transparent); }
+.bg-cell.neg-cell { background: color-mix(in srgb, var(--neg) var(--heat), transparent); }
+.hh-top { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+.hh-card {
+  display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0; padding: 0.7rem 0.9rem; border-radius: 18px;
+  font: inherit; color: var(--text); background: color-mix(in srgb, var(--text) 4%, transparent); border: 1px solid var(--hairline); font-variant-numeric: tabular-nums;
+}
+button.hh-card { cursor: pointer; }
+.hh-card > small, .r-top small { color: var(--muted); font-size: 0.78rem; }
+.hh-card > b { font-size: 1.45rem; letter-spacing: -0.03em; line-height: 1.3; }
+.r-top { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-bottom: 1rem; font-variant-numeric: tabular-nums; }
+.r-top span { display: flex; flex-direction: column; }
+.r-top b { font-size: 1.15rem; }
+
+/* calendar: tap a day, week by week */
+.cal-cell[role="button"] { cursor: pointer; }
+#weekPanel { margin-top: 1rem; }
+.week-row {
+  width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 0.1rem 0.9rem; padding: 0.75rem 0.2rem; font: inherit; color: var(--text); text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--hairline); cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.week-row:last-child { border-bottom: 0; }
+.week-row > b { min-width: 7rem; }
+.week-paid { color: var(--gold-text); font-size: 0.85rem; font-weight: 600; }
+.week-net { margin-left: auto; font-weight: 700; }
+:is(.bg-cell, .hh-card, .week-row, .cal-cell):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#analytics-page .grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+@media (max-width: 720px) {
+  .week-row { display: grid; grid-template-columns: 1fr auto; }
+  .week-row > :not(.week-net) { grid-column: 1; }
+  .week-net { grid-area: 1 / 2 / span 2; }
+}
 
 /* ================================================================ pass odds */
 .odds-pick { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 0.5rem 1.25rem; align-items: end; }

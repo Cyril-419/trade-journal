@@ -354,6 +354,105 @@
   // The session saved on the trade, or worked out from its entry time.
   const sessionOf = (t, tz) => t.session || sessionAt(t.date, t.entry_time, tz);
 
+  // ---- When you trade best ----------------------------------------------------
+  // Weekday by session. Days are the date on the trade, like the weekday chart and the calendar.
+  // Returns the days to show, and one cell per session and day: { session, day, trades, net }.
+  function weekdaySessionGrid(trades, tz) {
+    const cells = new Map(), seen = new Set();
+    for (const t of trades) {
+      const session = sessionOf(t, tz);
+      if (!session) continue;
+      const day = new Date(t.date + "T12:00:00").getDay(), key = session + day;
+      seen.add(day);
+      if (!cells.has(key)) cells.set(key, { session, day, trades: [], net: 0 });
+      const c = cells.get(key);
+      c.trades.push(t); c.net = round2(c.net + tradePnl(t));
+    }
+    const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => (d >= 1 && d <= 5) || seen.has(d));
+    return { days: days.map((d) => ({ day: d, name: WEEKDAYS[d] })), cells };
+  }
+
+  // Trades by the half hour they were entered, on the New York clock, in the order the futures day runs
+  // (18:00 first). Covers every half hour between the first and last one traded. Trades without an
+  // entry time are only counted in `untimed`. tzOf(trade) is the time zone its times are written in.
+  function halfHours(trades, tzOf) {
+    const slots = new Map();
+    let untimed = 0;
+    for (const t of trades) {
+      const at = nyClock(t.date, t.entry_time, tzOf(t));
+      if (!at) { untimed++; continue; }
+      const order = Math.floor(((at.minutes - ROLL + 1440) % 1440) / 30);
+      if (!slots.has(order)) slots.set(order, { start: (ROLL + order * 30) % 1440, trades: [], net: 0 });
+      const s = slots.get(order);
+      s.trades.push(t); s.net = round2(s.net + tradePnl(t));
+    }
+    const keys = [...slots.keys()], out = [];
+    for (let i = Math.min(...keys); i <= Math.max(...keys); i++) out.push(slots.get(i) || { start: (ROLL + i * 30) % 1440, trades: [], net: 0 });
+    return { slots: out, untimed };
+  }
+
+  // The best (sign 1) or worst (sign -1) group by net P&L. One lucky trade shouldn't win, so groups with
+  // MIN_SAMPLE trades go first; `early` says none had that many. null when nothing made (or lost) money.
+  const MIN_SAMPLE = 3;
+  function standout(groups, sign = 1) {
+    const pool = groups.filter((g) => g.net * sign > 0);
+    const solid = pool.filter((g) => g.trades.length >= MIN_SAMPLE);
+    const top = (solid.length ? solid : pool).sort((a, b) => (b.net - a.net) * sign)[0];
+    return top ? { ...top, early: !solid.length } : null;
+  }
+
+  // How results spread out in R. Each bar is centred on its label, so a full stop that comes to
+  // -1.03R after fees still counts as -1R. Break even is by price, as everywhere else.
+  const R_BANDS = [
+    { id: "-2", label: "-2R or worse", kind: "loss", max: -1.5 },
+    { id: "-1", label: "About -1R", kind: "loss", max: -0.5 },
+    { id: "-0", label: "Small loss, under half an R", kind: "loss", max: 0 },
+    { id: "0", label: "Break even", kind: "be" },
+    { id: "+0", label: "Small win, under half an R", kind: "win", max: 0.5 },
+    { id: "+1", label: "About +1R", kind: "win", max: 1.5 },
+    { id: "+2", label: "About +2R", kind: "win", max: 2.5 },
+    { id: "+3", label: "About +3R", kind: "win", max: 3.5 },
+    { id: "+4", label: "+4R or more", kind: "win", max: Infinity },
+  ];
+  function rSpread(trades) {
+    const bands = R_BANDS.map((b) => ({ ...b, trades: [] }));
+    const wins = [], losses = [];
+    let counted = 0;
+    for (const t of trades) {
+      const r = rMultiple(t);
+      if (r === null) continue;
+      counted++;
+      const kind = outcome(t);
+      if (kind === "win") wins.push(r); else if (kind === "loss") losses.push(r);
+      bands.find((b) => b.kind === kind && (kind === "be" || (kind === "loss" ? r <= b.max : r < b.max))).trades.push(t);
+    }
+    const avg = (a) => (a.length ? round2(a.reduce((x, y) => x + y, 0) / a.length) : null);
+    return { bands, counted, noStop: trades.length - counted, avgWin: avg(wins), avgLoss: avg(losses), avgR: summary(trades).avgR };
+  }
+
+  // Wins or losses in a row up to the latest trade. Break even trades neither add to a streak nor end it.
+  function streak(trades, tz) {
+    const results = byTradingDay(trades, tz).map((r) => outcome(r.t)).filter((o) => o !== "be");
+    const kind = results.at(-1) || null;
+    let count = 0;
+    while (kind && results.at(-1 - count) === kind) count++;
+    return { kind, count };
+  }
+
+  // One month's results by week (Monday to Sunday), cut at the month's edges so the weeks add up to the month.
+  // month is 0 to 11. Weeks with no trades and no payouts are left out.
+  function monthWeeks(trades, payouts, year, month) {
+    const weeks = [], last = new Date(year, month + 1, 0).getDate();
+    for (let from = 1; from <= last;) {
+      const to = Math.min(last, from + ((7 - new Date(year, month, from).getDay()) % 7));
+      const range = { start: ymd(new Date(year, month, from)), end: ymd(new Date(year, month, to)) };
+      const list = tradesInRange(trades, range), paid = tradesInRange(payouts, range);
+      if (list.length || paid.length) weeks.push({ ...range, trades: list, payouts: paid, net: round2(list.reduce((a, t) => a + tradePnl(t), 0)), paidOut: sumPayouts(paid) });
+      from = to + 1;
+    }
+    return weeks;
+  }
+
   // ---- Payouts ----------------------------------------------------------------
   function normalizePayout(rec) {
     return {
@@ -609,7 +708,7 @@
     INSTRUMENTS, canonicalSymbol, pointValue, tickSize,
     tradePnl, tradePoints, tradeTicks, plannedRisk, plannedReward, rMultiple, levelWarnings, outcome,
     summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, weekdayBars, dailyPnl,
-    SESSIONS, nyClock, byTradingDay, tradingDay, tradingToday, sessionAt, sessionOf, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
+    SESSIONS, tradingDay, tradingToday, sessionAt, sessionOf, nyClock, byTradingDay, weekdaySessionGrid, halfHours, standout, rSpread, streak, monthWeeks, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
     periodRange, tradesInRange, periodStats, accountTotals, defaultPayoutAccount, accountStatus, collapseCopies,
     typoWarnings, newFromOwnCsv, toCsv, fromCsv, parseCsvRows, normalizeTrade, validateTrade, sortByDate, newId, round2,
   };
