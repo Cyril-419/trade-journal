@@ -95,10 +95,58 @@ function ladder(s, open) {
         el("p", { class: "muted small" }, "The crew sees your points. Your check-in ratings and mindset answers stay private: the journal only shares that you answered."))));
 }
 
-// ---------------------------------------------------------------- Home: a nudge until you've checked in or traded
+// ---------------------------------------------------------------- the readiness shape
+// One corner per rating: energy at the top, focus right, calm left. It grows as you rate yourself.
+// Drawn as a cut piece of glass: see-through body, three faces that catch the light differently, a bright rim.
+const READY_CORNERS = [[0, -1], [0.866, 0.5], [-0.866, 0.5]];
+let readyCount = 0;
+function readyShape(ratings, labels = false) {
+  const NS = "http://www.w3.org/2000/svg", R = 50, id = `ready${++readyCount}`;
+  const make = (tag, attrs, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
+  const corners = (at) => READY_CORNERS.map(([x, y], i) => [x * R * at[i], y * R * at[i]]);
+  const points = (list) => list.map((p) => p.map((v) => v.toFixed(2)).join(",")).join(" ");
+  const reach = (list) => list.map((v) => (v ? v * 0.2 : 0.06)); // an unrated corner stays at the middle
+  const fade = (name, stops, x2, y2) => make("linearGradient", { id: id + name, x1: 0, y1: 0, x2, y2 }, ...stops.map(([offset, cls]) => make("stop", { offset, class: cls })));
+  const body = make("polygon", { class: "ready-body", fill: `url(#${id}body)` }), clip = make("polygon", {});
+  const faces = READY_CORNERS.map((_, i) => make("polygon", { class: `ready-face f${i}` }));
+  const inner = make("polygon", { class: "ready-inner" }), rim = make("polygon", { class: "ready-rim", stroke: `url(#${id}rim)` });
+  const svg = make("svg", { class: "ready-shape", viewBox: labels ? "-64 -66 128 108" : "-48 -54 96 82", "aria-hidden": "true" },
+    make("defs", {}, fade("body", [[0, "g1"], [0.55, "g2"], [1, "g3"]], 0.6, 1), fade("rim", [[0, "r1"], [0.45, "r2"], [1, "r3"]], 1, 1), make("clipPath", { id: id + "clip" }, clip)),
+    ...(labels ? [1, 2, 3, 4, 5] : [5]).map((v) => make("polygon", { class: "ready-ring", points: points(corners(reach([v, v, v]))) })),
+    body, make("g", { "clip-path": `url(#${id}clip)` }, ...faces, inner), rim);
+  if (labels) Ranks.RATINGS.forEach((r, i) => svg.append(make("text", { x: [0, 43, -43][i], y: [-56, 38, 38][i], "text-anchor": "middle" }, r.name)));
+  let now = reach(ratings), raf = 0;
+  const paint = () => {
+    const c = corners(now), all = points(c), mid = [(c[1][0] + c[2][0]) / 3, (c[0][1] + c[1][1] + c[2][1]) / 3];
+    for (const n of [body, clip, inner, rim]) n.setAttribute("points", all);
+    faces.forEach((n, i) => n.setAttribute("points", points([c[i], c[(i + 1) % 3], mid])));
+  };
+  svg.grow = (next) => {
+    const from = now, to = reach(next), t0 = performance.now(), ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 420;
+    cancelAnimationFrame(raf);
+    const step = (t) => {
+      const p = Math.min(1, Math.max(0, t - t0) / ms), e = 1 - (1 - p) ** 4;
+      now = p < 1 ? from.map((v, i) => v + (to[i] - v) * e) : to;
+      paint();
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+  paint();
+  return svg;
+}
+const readyNumbers = (c) => Ranks.RATINGS.map((r) => c[r.id]);
+const READY_SAID = { Sharp: "Wait for your setup.", Okay: "Stick to the plan.", Rough: "Trade small, or sit out." };
+
+// ---------------------------------------------------------------- Home: a nudge until you've checked in or traded, then your shape for the day
 function renderCheckinRow() {
   const box = $("#checkinRow"), day = checkinDay();
   $("#checkinMenu").classList.toggle("hidden", !state.checkins);
+  const mine = state.checkins && viewingMe() && state.checkins.get(day);
+  if (mine && Ranks.rated(mine)) return box.replaceChildren(el("button", { class: "checkin-row done glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
+    readyShape(readyNumbers(mine)),
+    el("span", {}, el("b", {}, `${Ranks.band(mine)} today`), el("small", {}, Ranks.RATINGS.map((r) => `${r.name} ${mine[r.id]}`).join(", "))),
+    icon("down")));
   const show = state.checkins && viewingMe() && !state.checkins.has(day) && !Ranks.marketShut()
     && !state.trades.some((t) => isMine(t) && Ranks.dayOf(t.date) === day);
   box.replaceChildren(show ? el("button", { class: "checkin-row glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
@@ -127,10 +175,17 @@ function openCheckin(origin) {
 function drawCheckin(saved) {
   const c = checkinDraft, modal = $("#checkinModal");
   const dirty = () => { modal.dataset.dirty = "1"; $("#checkinError").textContent = ""; };
+  const shape = readyShape(readyNumbers(c), true), word = el("b", {}), advice = el("small", {});
+  const tell = () => {
+    const all = Ranks.rated(c);
+    word.textContent = all ? Ranks.band(c) : "How are you today?";
+    advice.textContent = all ? READY_SAID[Ranks.band(c)] : "Rate all three to see where you stand.";
+  };
+  tell();
   const rating = (r) => {
     const group = el("div", { class: "pill-group", role: "group", "aria-label": r.name }, el("span", { class: "pill-glider", "aria-hidden": "true" }),
       ...[1, 2, 3, 4, 5].map((n) => el("button", { type: "button", class: `pill ${c[r.id] === n ? "active" : ""}`, dataset: { value: n } }, n)));
-    FX.pills(group, (v) => { c[r.id] = Number(v); dirty(); });
+    FX.pills(group, (v) => { c[r.id] = Number(v); dirty(); shape.grow(readyNumbers(c)); tell(); });
     return el("div", { class: "field" }, el("span", { class: "field-label" }, r.name, " ", el("small", { class: "muted" }, r.hint)), group);
   };
   const del = saved ? el("button", { type: "button", class: "btn danger hold", dataset: { hold: "900" } }, el("span", { class: "hold-fill" }), el("span", { class: "hold-label" }, "Hold to delete")) : null;
@@ -139,7 +194,7 @@ function drawCheckin(saved) {
     el("header", { class: "sheet-head" },
       el("div", {}, el("h3", {}, saved ? "Today's check-in" : "Before you trade"), el("p", { class: "muted small" }, "Only you see your answers. The crew sees that you checked in.")),
       el("button", { type: "button", class: "icon-btn", "data-close": "", "aria-label": "Close" }, icon("x"))),
-    el("div", { class: "mind-fields" }, ...Ranks.RATINGS.map(rating)),
+    el("div", { class: "mind-fields" }, el("div", { class: "ready-top" }, shape, el("div", { role: "status" }, word, advice)), ...Ranks.RATINGS.map(rating)),
     el("div", { id: "checkList" }),
     el("div", { class: "sheet-actions" }, el("p", { id: "checkinError", class: "error", role: "alert" }), del,
       el("button", { type: "button", class: "btn", "data-close": "" }, "Cancel"),

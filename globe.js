@@ -275,10 +275,12 @@
       }
       if (shotTex.length && view.photo < 1) { view.photo = still ? 1 : Math.min(1, view.photo + dt / 0.8); moving = true; }
       if (goal.fly) {
-        const g = goal.fly, e = still ? 1 : 1 - Math.exp(-dt * 4.5), dx = wrap(g.lon - view.lon), dy = g.lat - view.lat, dz = g.zoom - view.zoom;
+        const g = goal.fly, e = still ? 1 : 1 - Math.exp(-dt * (g.pace || 4.5)), dx = wrap(g.lon - view.lon), dy = g.lat - view.lat, dz = g.zoom - view.zoom;
         view.lon += dx * e; view.lat += dy * e; view.zoom += dz * e;
         const before = view.lat; limits();
         if (Math.abs(dx) < 0.05 && Math.abs(dz) < 0.002 && (Math.abs(dy) < 0.05 || before !== view.lat)) goal.fly = null;
+        // The opening goes on to its dive before it has fully stopped, so the two read as one move.
+        if (g.then && Math.abs(dx) < 4 && Math.abs(dz) < 0.05) { const d = g.then(); goal.fly = d && { ...d, pace: 1.9 }; if (d) goal.spin = false; }
         moving = true;
       } else if (Math.abs(coast) > 0.5) { view.lon += coast * dt; coast *= Math.exp(-dt * 3); moving = true; }
       else if (goal.spin && !still && !drag && goal.mode === 0) { view.lon += dt * 4; moving = true; }
@@ -355,10 +357,10 @@
       setMode(flat) { goal.mode = flat ? 1 : 0; wake(); },
       zoom(by) { goal.spin = false; goal.fly = { lon: view.lon, lat: view.lat, zoom: clamp((goal.fly?.zoom || view.zoom) * by, 1, 6) }; wake(); },
       home() { coast = 0; goal.fly = { lon: view.lon, lat: 22, zoom: 1 }; goal.spin = true; wake(); },
-      // The opening move: grow from a dot while turning to a place, then drift.
-      arrive(lon, lat) {
-        if (reducedQuery.matches) Object.assign(view, { lon, lat, zoom: 1 });
-        else { Object.assign(view, { lon: lon - 80, lat: lat - 10, zoom: 0.15 }); goal.fly = { lon, lat, zoom: 1 }; }
+      // The opening move: grow from a dot while turning to a place, then dive to wherever `then` says (nowhere: drift).
+      arrive(lon, lat, then) {
+        if (reducedQuery.matches) { Object.assign(view, { lon, lat, zoom: 1 }, then()); goal.spin = false; }
+        else { Object.assign(view, { lon: lon - 80, lat: lat - 10, zoom: 0.15 }); goal.fly = { lon, lat, zoom: 1, then }; }
         redraw();
       },
     };
