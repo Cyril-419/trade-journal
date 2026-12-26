@@ -40,8 +40,9 @@ function renderRanks() {
   const box = $("#rankPanels"), open = box.querySelector("details")?.open;
   box.replaceChildren(
     el("div", { class: "rank-grid" }, myRank(s), todayPanel(s)),
+    rankPath(s),
     people.length > 1 ? el("div", { class: "panel glass" }, el("h3", {}, "Ranks"), el("div", { class: "rank-list" }, ...people.map(rankRow))) : "",
-    ladder(s, open));
+    pointsHelp(open));
 }
 
 function myRank(s) {
@@ -78,51 +79,77 @@ function todayPanel(s) {
 function rankRow({ id, s }, i) {
   return el("button", { class: `rank-row ${id === state.me.id ? "me" : ""}`, type: "button", onclick: () => { setViewing(id); showPage("home"); } },
     el("span", { class: "rank-pos" }, i + 1), avatarEl(id),
-    el("span", { class: "rank-who" }, el("b", {}, nameOf(id)), el("small", { class: "muted" }, s.rank)),
+    el("span", { class: "rank-who" }, el("b", {}, nameOf(id)), el("small", { class: "muted" }, s.rank),
+      el("span", { class: "path-pips", "aria-hidden": "true" }, ...Ranks.RANKS.map((_, n) => el("i", { class: n <= s.level ? "on" : "" })))),
     el("span", { class: "rank-streak" }, el("small", { class: "muted" }, "Streak"), plural(s.streak, "day")),
     el("span", { class: "rank-week" }, el("small", { class: "muted" }, "This week"), points(s.week)),
     el("span", { class: "rank-points" }, el("small", { class: "muted" }, "Points"), el("b", {}, points(s.points))));
 }
 
-function ladder(s, open) {
+// Every rank from first to last, always on show: the ones behind you, the one you're on, and what the rest cost.
+function rankPath(s) {
+  return el("div", { class: "panel glass" },
+    el("div", { class: "panel-head" }, el("h3", {}, "Rank path"), el("span", { class: "muted small" }, s.next ? `${points(s.toNext)} points to ${s.next.name}` : "You made it to the top")),
+    el("ol", { class: "rank-path" }, ...Ranks.RANKS.map((r, i) => el("li", { class: i === s.level ? "now" : i < s.level ? "done" : "", "aria-current": i === s.level ? "step" : null,
+      style: `--fill:${i < s.level ? 100 : i === s.level ? Math.round(s.progress) : 0}%` },
+      el("span", { class: "gem" }, i < s.level ? icon("check") : i + 1), el("b", {}, r.name), el("small", {}, points(r.at))))));
+}
+
+function pointsHelp(open) {
   return el("details", { class: "panel glass howto rank-how", open: open || false },
-    el("summary", {}, "All ranks and how points work"),
-    el("div", { class: "rank-cols" },
-      el("ol", { class: "rank-ladder" }, ...Ranks.RANKS.map((r, i) => el("li", { class: i === s.level ? "now" : i < s.level ? "done" : "" }, el("span", {}, r.name), el("span", {}, points(r.at))))),
-      el("div", {},
-        el("ul", { class: "earn-how" }, ...Ranks.EARN.map((e) => el("li", {}, el("span", {}, el("b", {}, e.name), ` ${e.how}`), el("span", { class: "pts" }, plus(e.points))))),
-        el("p", { class: "muted small" }, "Each line pays once a day, however many trades you take. One missed trading day a week doesn't break a streak."),
-        el("p", { class: "muted small" }, "The crew sees your points. Your check-in ratings and mindset answers stay private: the journal only shares that you answered."))));
+    el("summary", {}, "How points work"),
+    el("ul", { class: "earn-how" }, ...Ranks.EARN.map((e) => el("li", {}, el("span", {}, el("b", {}, e.name), ` ${e.how}`), el("span", { class: "pts" }, plus(e.points))))),
+    el("p", { class: "muted small" }, "Each line pays once a day, however many trades you take. One missed trading day a week doesn't break a streak."),
+    el("p", { class: "muted small" }, "The crew sees your points. Your check-in answers and mindset answers stay private: the journal only shares that you answered."));
 }
 
 // ---------------------------------------------------------------- the readiness shape
-// One corner per rating: energy at the top, focus right, calm left. It grows as you rate yourself.
-// Drawn as a cut piece of glass: see-through body, three faces that catch the light differently, a bright rim.
-const READY_CORNERS = [[0, -1], [0.866, 0.5], [-0.866, 0.5]];
+// One corner per rating, clockwise from the top. It grows as you rate yourself, over a dashed outline of your usual.
+// Drawn as a cut stone: a flat table in the middle, facets round it that catch the light differently, a bright rim.
+const READY_CORNERS = Ranks.RATINGS.map((_, i) => { const a = (i / Ranks.RATINGS.length) * 2 * Math.PI; return [Math.sin(a), -Math.cos(a)]; });
+const FACET_LIGHT = [0.16, 0.04, 0.1, 0.2, 0.34, 0.42]; // the light comes from the upper left
 let readyCount = 0;
-function readyShape(ratings, labels = false) {
-  const NS = "http://www.w3.org/2000/svg", R = 50, id = `ready${++readyCount}`;
+function readyShape(ratings, { labels = false, usual = null } = {}) {
+  const NS = "http://www.w3.org/2000/svg", R = 50, id = `ready${++readyCount}`, N = READY_CORNERS.length;
   const make = (tag, attrs, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
   const corners = (at) => READY_CORNERS.map(([x, y], i) => [x * R * at[i], y * R * at[i]]);
   const points = (list) => list.map((p) => p.map((v) => v.toFixed(2)).join(",")).join(" ");
   const reach = (list) => list.map((v) => (v ? v * 0.2 : 0.06)); // an unrated corner stays at the middle
   const fade = (name, stops, x2, y2) => make("linearGradient", { id: id + name, x1: 0, y1: 0, x2, y2 }, ...stops.map(([offset, cls]) => make("stop", { offset, class: cls })));
-  const body = make("polygon", { class: "ready-body", fill: `url(#${id}body)` }), clip = make("polygon", {});
-  const faces = READY_CORNERS.map((_, i) => make("polygon", { class: `ready-face f${i}` }));
-  const inner = make("polygon", { class: "ready-inner" }), rim = make("polygon", { class: "ready-rim", stroke: `url(#${id}rim)` });
-  const svg = make("svg", { class: "ready-shape", viewBox: labels ? "-64 -66 128 108" : "-48 -54 96 82", "aria-hidden": "true" },
-    make("defs", {}, fade("body", [[0, "g1"], [0.55, "g2"], [1, "g3"]], 0.6, 1), fade("rim", [[0, "r1"], [0.45, "r2"], [1, "r3"]], 1, 1), make("clipPath", { id: id + "clip" }, clip)),
-    ...(labels ? [1, 2, 3, 4, 5] : [5]).map((v) => make("polygon", { class: "ready-ring", points: points(corners(reach([v, v, v]))) })),
-    body, make("g", { "clip-path": `url(#${id}clip)` }, ...faces, inner), rim);
-  if (labels) Ranks.RATINGS.forEach((r, i) => svg.append(make("text", { x: [0, 43, -43][i], y: [-56, 38, 38][i], "text-anchor": "middle" }, r.name)));
+  const body = make("polygon", { class: "ready-body", fill: `url(#${id}body)` });
+  const facets = READY_CORNERS.map((_, i) => make("polygon", { class: "ready-face", "fill-opacity": FACET_LIGHT[i] }));
+  const table = make("polygon", { class: "ready-table" }), rim = make("polygon", { class: "ready-rim", stroke: `url(#${id}rim)` });
+  const dots = labels ? READY_CORNERS.map(() => make("circle", { class: "ready-dot", r: 1.9 })) : [];
+  const ring = (v) => make("polygon", { class: "ready-ring", points: points(corners(READY_CORNERS.map(() => v * 0.2))) });
+  const svg = make("svg", { class: "ready-shape", viewBox: labels ? "-92 -76 184 152" : "-48 -54 96 108", "aria-hidden": "true" },
+    make("defs", {}, fade("body", [[0, "g1"], [0.55, "g2"], [1, "g3"]], 0.6, 1), fade("rim", [[0, "r1"], [0.45, "r2"], [1, "r3"]], 1, 1)),
+    ...(labels ? [1, 2, 3, 4, 5] : [5]).map(ring),
+    ...(labels ? READY_CORNERS.map(([x, y]) => make("line", { class: "ready-ring", x1: 0, y1: 0, x2: x * R, y2: y * R })) : []),
+    body, ...facets, table, rim,
+    ...(usual ? [make("polygon", { class: "ready-usual", points: points(corners(reach(usual))) })] : []), ...dots);
+  const names = labels ? Ranks.RATINGS.map((r, i) => {
+    const [x, y] = READY_CORNERS[i], side = Math.abs(x) > 0.1, at = { x: side ? x * 71 : 0, y: side ? y * 60 : y > 0 ? 62 : -66, "text-anchor": "middle" };
+    const value = make("tspan", { class: "v", x: at.x, dy: 10.5 });
+    const text = make("text", at, make("tspan", {}, r.name), value);
+    svg.append(text);
+    return { text, value };
+  }) : [];
+  const name = (list) => {
+    dots.forEach((n, i) => n.setAttribute("r", list[i] ? 1.9 : 0));
+    const low = Math.min(...list.map((v) => v || 9));
+    names.forEach(({ text, value }, i) => { value.textContent = list[i] || "–"; text.setAttribute("class", list[i] && list[i] === low && low < 4 ? "low" : ""); });
+  };
   let now = reach(ratings), raf = 0;
   const paint = () => {
-    const c = corners(now), all = points(c), mid = [(c[1][0] + c[2][0]) / 3, (c[0][1] + c[1][1] + c[2][1]) / 3];
-    for (const n of [body, clip, inner, rim]) n.setAttribute("points", all);
-    faces.forEach((n, i) => n.setAttribute("points", points([c[i], c[(i + 1) % 3], mid])));
+    const c = corners(now), inner = c.map(([x, y]) => [x * 0.52, y * 0.52]);
+    for (const n of [body, rim]) n.setAttribute("points", points(c));
+    table.setAttribute("points", points(inner));
+    facets.forEach((n, i) => { const j = (i + 1) % N; n.setAttribute("points", points([c[i], c[j], inner[j], inner[i]])); });
+    dots.forEach((n, i) => { n.setAttribute("cx", c[i][0].toFixed(2)); n.setAttribute("cy", c[i][1].toFixed(2)); });
   };
   svg.grow = (next) => {
     const from = now, to = reach(next), t0 = performance.now(), ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 420;
+    name(next);
     cancelAnimationFrame(raf);
     const step = (t) => {
       const p = Math.min(1, Math.max(0, t - t0) / ms), e = 1 - (1 - p) ** 4;
@@ -132,6 +159,7 @@ function readyShape(ratings, labels = false) {
     };
     raf = requestAnimationFrame(step);
   };
+  name(ratings);
   paint();
   return svg;
 }
@@ -143,14 +171,14 @@ function renderCheckinRow() {
   const box = $("#checkinRow"), day = checkinDay();
   $("#checkinMenu").classList.toggle("hidden", !state.checkins);
   const mine = state.checkins && viewingMe() && state.checkins.get(day);
-  if (mine && Ranks.rated(mine)) return box.replaceChildren(el("button", { class: "checkin-row done glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
+  if (mine) return box.replaceChildren(el("button", { class: "checkin-row done glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
     readyShape(readyNumbers(mine)),
-    el("span", {}, el("b", {}, `${Ranks.band(mine)} today`), el("small", {}, Ranks.RATINGS.map((r) => `${r.name} ${mine[r.id]}`).join(", ")), planLine(mine)),
+    el("span", {}, el("b", {}, `${Ranks.band(mine)} today`), el("small", {}, [`${Ranks.ready(mine).toFixed(1)} of 5`, Ranks.weakest(mine) && `watch your ${Ranks.weakest(mine).name.toLowerCase()}`].filter(Boolean).join(", ")), planLine(mine)),
     icon("down")));
   const show = state.checkins && viewingMe() && !state.checkins.has(day) && !Ranks.marketShut()
     && !state.trades.some((t) => isMine(t) && Ranks.dayOf(t.date) === day);
   box.replaceChildren(show ? el("button", { class: "checkin-row glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
-    el("span", {}, el("b", {}, "Before you trade"), el("small", {}, "Three taps, your plan and your checklist")),
+    el("span", {}, el("b", {}, "Before you trade"), el("small", {}, "How you're feeling, your plan and your checklist")),
     el("span", { class: "checkin-go" }, "Check in")) : "");
 }
 
@@ -175,26 +203,45 @@ function openCheckin(origin) {
 function drawCheckin(saved) {
   const c = checkinDraft, modal = $("#checkinModal");
   const dirty = () => { modal.dataset.dirty = "1"; $("#checkinError").textContent = ""; };
-  const shape = readyShape(readyNumbers(c), true), word = el("b", {}), advice = el("small", {});
+  const usual = Ranks.usual(state.checkins, c.day);
+  const shape = readyShape(readyNumbers(c), { labels: true, usual: usual && readyNumbers(usual) }), word = el("b", {}), score = el("span", { class: "ready-score" }), advice = el("small", {}), tip = el("div", { class: "ready-tip", role: "status" });
   const tell = () => {
-    const all = Ranks.rated(c);
-    word.textContent = all ? Ranks.band(c) : "How are you today?";
-    advice.textContent = all ? READY_SAID[Ranks.band(c)] : "Rate all three to see where you stand.";
+    const left = Ranks.RATINGS.filter((r) => c[r.id] === null).length, weak = left ? null : Ranks.weakest(c);
+    word.textContent = left ? "How are you today?" : Ranks.band(c);
+    score.textContent = left ? "" : `${Ranks.ready(c).toFixed(1)} of 5${usual ? `, you're usually ${Ranks.ready(usual).toFixed(1)}` : ""}`;
+    advice.textContent = left ? (left === Ranks.RATINGS.length ? "Rate all six and the shape shows where you're strong and where you're not." : `${left} more to go.`) : READY_SAID[Ranks.band(c)];
+    tip.replaceChildren(...(weak ? [el("b", {}, `Watch your ${weak.name.toLowerCase()}`), el("span", {}, weak.low)] : []));
+    tip.classList.toggle("hidden", !weak);
   };
   tell();
   const rating = (r) => {
     const group = el("div", { class: "pill-group", role: "group", "aria-label": r.name }, el("span", { class: "pill-glider", "aria-hidden": "true" }),
       ...[1, 2, 3, 4, 5].map((n) => el("button", { type: "button", class: `pill ${c[r.id] === n ? "active" : ""}`, dataset: { value: n } }, n)));
-    FX.pills(group, (v) => { c[r.id] = Number(v); dirty(); shape.grow(readyNumbers(c)); tell(); });
-    return el("div", { class: "field" }, el("span", { class: "field-label" }, r.name, " ", el("small", { class: "muted" }, r.hint)), group);
+    const said = el("small", {});
+    const say = () => { said.textContent = c[r.id] ? r.say[c[r.id] - 1] : "Not rated"; };
+    say();
+    FX.pills(group, (v) => { c[r.id] = Number(v); dirty(); say(); shape.grow(readyNumbers(c)); tell(); });
+    return el("div", { class: "rate-row" }, el("span", {}, el("b", {}, r.name), said), group);
   };
+  // Tapping a picked answer clears it: both of these are optional.
+  const chips = (options, isOn, pick) => {
+    const all = options.map((o) => el("button", { type: "button", class: "chip-s", onclick: () => { pick(o.id); dirty(); light(); } }, o.name));
+    const light = () => all.forEach((b, i) => { const on = isOn(options[i].id); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    light();
+    return el("div", { class: "pick-chips" }, ...all);
+  };
+  const extras = el("div", { class: "mind-fields" },
+    el("div", { class: "field" }, el("span", { class: "field-label" }, "Hours of sleep"), chips(Ranks.SLEEP, (id) => c.sleep === id, (id) => { c.sleep = c.sleep === id ? null : id; })),
+    el("div", { class: "field" }, el("span", { class: "field-label" }, "Anything pulling at you? ", el("small", { class: "muted" }, "Pick any")),
+      chips(Ranks.PULLS, (id) => c.pulls.includes(id), (id) => { c.pulls = c.pulls.includes(id) ? c.pulls.filter((x) => x !== id) : [...c.pulls, id]; })));
   const del = saved ? el("button", { type: "button", class: "btn danger hold", dataset: { hold: "900" } }, el("span", { class: "hold-fill" }), el("span", { class: "hold-label" }, "Hold to delete")) : null;
   if (del) FX.hold(del, deleteCheckin);
   modal.replaceChildren(el("form", { class: "sheet-form", novalidate: true, onsubmit: submitCheckin },
     el("header", { class: "sheet-head" },
       el("div", {}, el("h3", {}, saved ? "Today's check-in" : "Before you trade"), el("p", { class: "muted small" }, "Only you see your answers. The crew sees that you checked in.")),
       el("button", { type: "button", class: "icon-btn", "data-close": "", "aria-label": "Close" }, icon("x"))),
-    el("div", { class: "mind-fields" }, el("div", { class: "ready-top" }, shape, el("div", { role: "status" }, word, advice)), ...Ranks.RATINGS.map(rating)),
+    el("div", { class: "mind-fields" }, el("div", { class: "ready-top" }, shape, el("div", { role: "status" }, word, score, advice, usual ? el("span", { class: "ready-key" }, "Your usual") : null)), ...Ranks.RATINGS.map(rating), tip),
+    extras,
     planFields(c, dirty),
     el("div", { id: "checkList" }),
     el("div", { class: "sheet-actions" }, el("p", { id: "checkinError", class: "error", role: "alert" }), del,
@@ -266,7 +313,7 @@ async function submitCheckin(e) {
   const btn = e.submitter || e.target.querySelector(".btn.primary"), c = Ranks.normalizeCheckin(checkinDraft);
   if (!Ranks.rated(c)) {
     const missing = Ranks.RATINGS.filter((r) => c[r.id] === null).map((r) => r.name.toLowerCase());
-    $("#checkinError").textContent = missing.length === 3 ? "Rate all three first." : `Rate your ${missing.join(" and ")} first.`;
+    $("#checkinError").textContent = missing.length > 2 ? `Rate all six first, ${missing.length} to go.` : `Rate your ${missing.join(" and ")} first.`;
     return FX.pulse(btn, "bad");
   }
   btn.disabled = true;
@@ -308,7 +355,14 @@ function renderCheckinReport() {
   const table = (rows) => el("div", { class: "session-table" }, ...rows.map(([name, g]) => mindRow(name, g)));
   const [sharp, okay, rough] = r.bands;
   const enough = sharp.trades >= 3 && rough.trades >= 3;
-  const pairs = r.ratings.flatMap((x) => [[`${x.name} low`, x.low], [`${x.name} high`, x.high]]).filter(([, g]) => g.trades);
+  // One line per rating: what a trade makes on low days against high days, biggest difference first.
+  const gap = (x) => (x.low.trades && x.high.trades ? Math.abs(x.high.avg - x.low.avg) : -1);
+  const pairs = r.ratings.filter((x) => x.low.trades || x.high.trades).sort((a, b) => gap(b) - gap(a));
+  const each = (g) => el("span", { class: g.trades ? pnlClass(g.avg) : "muted" }, g.trades ? signedMoney(g.avg) : "–", el("small", {}, g.trades ? plural(g.trades, "trade") : ""));
+  const compare = () => el("div", { class: "low-high" }, el("div", { class: "lh-head" }, el("span", {}), el("span", {}, "Low days"), el("span", {}, "High days")),
+    ...pairs.map((x) => el("div", {}, el("b", {}, x.name), each(x.low), each(x.high))));
+  const some = (list) => list.filter((g) => g.trades).map((g) => [g.name, g]);
+  const sleep = some(r.sleep), pulls = some(r.pulls);
   const lists = [["All ticked", r.full], ["Something left", r.partial]].filter(([, g]) => g.trades);
   box.replaceChildren(
     el("div", { class: "mind-title" }, el("h2", {}, "Check-ins"), el("span", { class: "muted small" },
@@ -318,7 +372,8 @@ function renderCheckinReport() {
         say(enough ? `You average ${signedMoney(sharp.avg)} a trade when you're sharp, and ${signedMoney(rough.avg)} when you're rough.` : "Once you have three trades on both sharp and rough days, the difference shows here."),
         table([["Sharp", sharp], ["Okay", okay], ["Rough", rough], ["No check-in", r.none]]),
         note("Sharp is an average of 4 or more with nothing below 3. Rough is an average under 2.75, or a 1 on anything.")),
-      panel("What moves it", pairs.length ? table(pairs) : note("No low or high ratings yet."),
-        lists.length ? el("h4", {}, "Your checklist") : null, lists.length ? table(lists) : null,
-        note("Low is a 1 or 2, high is a 4 or 5."))) : "");
+      panel("What moves it", ...(pairs.length ? [compare(), note("The average a trade makes you. Low is a 1 or 2, high is a 4 or 5.")] : [note("No low or high ratings yet.")]),
+        lists.length ? el("h4", {}, "Your checklist") : null, lists.length ? table(lists) : null),
+      sleep.length ? panel("Hours of sleep", table(sleep)) : null,
+      pulls.length ? panel("What was pulling at you", table(pulls), note("A day with two of these counts under both.")) : null) : "");
 }

@@ -140,10 +140,24 @@
   }
 
   // ---- Check-in -----------------------------------------------------------------
+  // In the order they go round the readiness shape. `say` names each rating from 1 to 5, `low` is the advice when it's the weak spot.
   const RATINGS = [
-    { id: "energy", name: "Energy", hint: "1 running on fumes, 5 fully rested" },
-    { id: "focus", name: "Focus", hint: "1 all over the place, 5 locked in" },
-    { id: "calm", name: "Calm", hint: "1 want it all back now, 5 no rush" },
+    { id: "energy", name: "Energy", say: ["Running on fumes", "Tired", "Awake", "Fresh", "Fully rested"], low: "Tired eyes miss stops. Trade half size, or finish early." },
+    { id: "focus", name: "Focus", say: ["All over the place", "Drifting", "Here, mostly", "Tuned in", "Locked in"], low: "Close every tab that isn't the chart before you start." },
+    { id: "patience", name: "Patience", say: ["Itching to click", "Restless", "Can wait a bit", "Can wait", "Happy to sit out"], low: "Set an alert at your level and don't touch anything until it rings." },
+    { id: "calm", name: "Calm", say: ["Want it all back now", "On edge", "Steady enough", "Settled", "No rush at all"], low: "Give it 15 minutes after the open before your first trade." },
+    { id: "confidence", name: "Confidence", say: ["Doubting everything", "Shaky", "Fair", "Trust my setup", "I know my edge"], low: "Only take the setup you know best, at your smallest size." },
+    { id: "headspace", name: "Headspace", say: ["A lot going on", "Something on my mind", "Manageable", "Mostly clear", "Nothing but the chart"], low: "Write down what's on your mind first. If it's still loud, sit out." },
+  ];
+  // Two quick optional questions under the ratings.
+  const SLEEP = [{ id: "under5", name: "Under 5" }, { id: "5to6", name: "5 to 6" }, { id: "7to8", name: "7 to 8" }, { id: "9plus", name: "9 or more" }];
+  const PULLS = [
+    { id: "loss", name: "A loss I want back" },
+    { id: "win", name: "A win I'm protecting" },
+    { id: "missed", name: "A move I missed" },
+    { id: "money", name: "Money pressure" },
+    { id: "rush", name: "Short on time" },
+    { id: "bored", name: "Boredom" },
   ];
   const DEFAULT_CHECKS = ["I know what news is out today", "My levels are marked", "I know which setup I'm waiting for", "I know the loss that ends my day"];
   const MAX_CHECKS = 8, CHECK_LENGTH = 80;
@@ -159,20 +173,35 @@
   const hasPlan = (c) => Boolean(c && (c.plan.bias || c.plan.levels || c.plan.rule));
   const biasName = (c) => BIASES.find((b) => b.id === c.plan.bias)?.name || "";
 
-  // { day, energy, focus, calm: 1-5 | null, checks: [{ text, done }], plan: { bias, levels, rule } }
+  // { day, energy, focus, patience, calm, confidence, headspace: 1-5 | null, sleep: id | null, pulls: [ids], checks: [{ text, done }], plan: { bias, levels, rule } }
   function normalizeCheckin(c = {}) {
     const rate = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null; };
     const checks = (Array.isArray(c.checks) ? c.checks : [])
       .map((x) => ({ text: String(x?.text || "").trim().slice(0, CHECK_LENGTH), done: x?.done === true }))
       .filter((x) => x.text).slice(0, MAX_CHECKS);
-    return { day: String(c.day || "").slice(0, 10), energy: rate(c.energy), focus: rate(c.focus), calm: rate(c.calm), checks, plan: normalizePlan(c.plan), created_at: c.created_at || null };
+    return { day: String(c.day || "").slice(0, 10), ...Object.fromEntries(RATINGS.map((r) => [r.id, rate(c[r.id])])),
+      sleep: SLEEP.some((s) => s.id === c.sleep) ? c.sleep : null, pulls: PULLS.map((p) => p.id).filter((id) => Array.isArray(c.pulls) && c.pulls.includes(id)), checks, plan: normalizePlan(c.plan), created_at: c.created_at || null };
   }
   const rated = (c) => RATINGS.every((r) => c[r.id] !== null);
-  const ready = (c) => S.round2(RATINGS.reduce((a, r) => a + c[r.id], 0) / RATINGS.length);
+  // The first check-ins only asked for three of these, so work with whatever was rated.
+  const given = (c) => RATINGS.filter((r) => c[r.id] != null);
+  const mean = (list) => S.round2(list.reduce((a, b) => a + b, 0) / list.length);
+  const ready = (c) => mean(given(c).map((r) => c[r.id]));
   // One 1 or 2 matters more than a good average: tired but calm is still tired.
   function band(c) {
-    const low = Math.min(...RATINGS.map((r) => c[r.id]));
+    const low = Math.min(...given(c).map((r) => c[r.id]));
     return ready(c) >= 4 && low >= 3 ? "Sharp" : ready(c) < 2.75 || low === 1 ? "Rough" : "Okay";
+  }
+
+  // The rating holding you back today, or null when nothing is below 4. A tie goes to the first round the shape.
+  function weakest(c) {
+    const low = given(c).reduce((a, r) => (a && c[a.id] <= c[r.id] ? a : r), null);
+    return low && c[low.id] < 4 ? low : null;
+  }
+  // Your average for each rating over your last 20 check-ins before `day`. null until there are three to go on.
+  function usual(checkins, day) {
+    const past = [...checkins.values()].filter((c) => c.day < day && rated(c)).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 20);
+    return past.length < 3 ? null : Object.fromEntries(RATINGS.map((r) => [r.id, mean(past.map((c) => c[r.id]))]));
   }
 
   function group(trades) {
@@ -189,13 +218,15 @@
       days: new Set(rows.filter((r) => r.c).map((r) => r.c.day)).size,
       bands: ["Sharp", "Okay", "Rough"].map((name) => ({ name, ...pick((c) => c && band(c) === name) })),
       none: pick((c) => !c),
-      ratings: RATINGS.map((r) => ({ ...r, low: pick((c) => c && c[r.id] <= 2), high: pick((c) => c && c[r.id] >= 4) })),
+      ratings: RATINGS.map((r) => ({ ...r, low: pick((c) => c && c[r.id] !== null && c[r.id] <= 2), high: pick((c) => c && c[r.id] >= 4) })),
+      sleep: SLEEP.map((s) => ({ name: s.name, ...pick((c) => c && c.sleep === s.id) })),
+      pulls: PULLS.map((p) => ({ name: p.name, ...pick((c) => c && c.pulls.includes(p.id)) })),
       full: pick((c) => c && ticked(c)),
       partial: pick((c) => c && c.checks.length > 0 && !ticked(c)),
     };
   }
 
-  const api = { RANKS, EARN, CHALLENGES, RATINGS, DEFAULT_CHECKS, MAX_CHECKS, CHECK_LENGTH, BIASES, RULE_IDEAS, LEVELS_LENGTH, RULE_LENGTH, hasPlan, biasName, LOG_DAYS, dayOf, challengeFor, marketShut, ranPastStop, score, rankFor, normalizeCheckin, rated, band, report };
+  const api = { RANKS, EARN, CHALLENGES, RATINGS, SLEEP, PULLS, ready, weakest, usual, DEFAULT_CHECKS, MAX_CHECKS, CHECK_LENGTH, BIASES, RULE_IDEAS, LEVELS_LENGTH, RULE_LENGTH, hasPlan, biasName, LOG_DAYS, dayOf, challengeFor, marketShut, ranPastStop, score, rankFor, normalizeCheckin, rated, band, report };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Ranks = api;
 })(typeof window !== "undefined" ? window : globalThis);
