@@ -31,7 +31,7 @@ const state = {
   shot: null,          // { blob, url } new screenshot picked in the form, or { removed: true }
   feesTouched: false,
   loadedAt: 0,
-  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "", carAlways: "", carWeek: null },
+  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "", carAlways: "", carWeek: null, odds: null },
 };
 const charts = {};
 const ui = {};
@@ -310,6 +310,7 @@ function renderAccountStrip() {
     total.paidOut ? el("span", { class: "paid-pill" }, "Paid out ", el("b", {}, money(total.paidOut))) : null,
     count("tight") ? el("span", { class: "acc-status tight" }, `${count("tight")} close to a limit`) : null,
     count("breached") ? el("span", { class: "acc-status breached" }, `${count("breached")} limit hit`) : null,
+    list.some((a) => a.kind === "eval") ? el("button", { class: "btn small odds-btn", type: "button", onclick: () => showPage("odds") }, "Pass odds") : null,
     viewingMe() ? el("button", { class: "btn small payout-btn", type: "button", onclick: (e) => openPayout(null, e.currentTarget) }, "+ Payout") : null,
     toggle);
   if (view === "list") {
@@ -626,6 +627,170 @@ function renderAnalytics() {
   renderMindset();
 }
 
+// ---------------------------------------------------------------- render: pass odds
+// The maths is in odds.js. An account's own numbers fill the form; edits here never change the account.
+const ODDS_RULES = ["size", "profit_target", "max_dd", "dd_type", "daily_loss", "lock_buffer"];
+const ODDS_NUMBERS = ["winRate", "perDay", "avgWin", "avgLoss"];
+const ODDS_EXAMPLE = { winRate: 45, perDay: 2, avgWin: 300, avgLoss: 200 };
+const ODDS_CUSTOM = { size: 50000, profit_target: 3000, max_dd: 2000, dd_type: "eod", daily_loss: null, lock_buffer: 0, dd_locks: true };
+const oddsWho = () => (state.viewing === "all" ? state.me.id : state.viewing);
+const saveOdds = (o) => { state.settings.odds = { ...state.settings.odds, ...o }; saveSettings(); };
+let oddsLoaded = "", oddsTimer, oddsRun = 0;
+
+// Everything the page needs to know about the picked account: its rules and where it stands.
+function oddsPicked() {
+  const saved = state.settings.odds || {}, who = oddsWho();
+  const accts = state.accounts.filter((a) => a.active !== false && a.user_id === who)
+    .sort((x, y) => (x.kind === "eval" ? 0 : 1) - (y.kind === "eval" ? 0 : 1) || x.name.localeCompare(y.name, undefined, { numeric: true }));
+  const acct = accts.find((a) => a.id === saved.pick);
+  const preset = !acct && Presets.byId(saved.pick);
+  if (acct || preset || saved.pick === "custom") return { accts, acct, preset, value: saved.pick };
+  return { accts, acct: accts[0], preset: null, value: accts[0]?.id || "custom" };
+}
+
+function renderOdds() {
+  const f = $("#oddsForm").elements, saved = state.settings.odds || {};
+  const { accts, acct, preset, value } = oddsPicked();
+  const option = (v, text) => el("option", { value: v }, text);
+  f.pick.replaceChildren(...[
+    accts.length ? el("optgroup", { label: state.viewing === "all" || viewingMe() ? "My accounts" : `${viewName()}'s accounts` }, ...accts.map((a) => option(a.id, a.name))) : null,
+    option("custom", "My own rules"),
+    ...Presets.firms().map((firm) => el("optgroup", { label: `${firm}, before you buy` }, ...Presets.PRESETS.filter((p) => p.firm === firm && p.kind === "eval").map((p) => option(p.id, p.label)))),
+  ].filter(Boolean));
+  f.pick.value = value;
+
+  // Refill the rules only when the account (or its saved rules) changed, so edits survive a redraw.
+  const from = acct ? { ...acct, consistency: Presets.consistencyFor(acct) } : preset || saved.custom || ODDS_CUSTOM;
+  const sig = JSON.stringify([value, acct || preset ? from : 0]);
+  if (sig !== oddsLoaded) {
+    oddsLoaded = sig;
+    for (const k of [...ODDS_RULES, "consistency"]) f[k].value = from[k] ?? "";
+    f.dd_type.value = from.dd_type || "eod";
+    f.daily_fails.value = from.daily_fails ? "1" : "";
+    f.dd_locks.checked = from.dd_locks !== false;
+  }
+  f.horizon.value = saved.horizon ?? 40;
+  updateOdds();
+}
+
+function onOddsInput(e) {
+  const f = $("#oddsForm").elements, name = e.target.name;
+  if (name === "pick") { saveOdds({ pick: f.pick.value }); return renderOdds(); }
+  if (ODDS_NUMBERS.includes(name)) saveOdds({ numbers: Object.fromEntries(ODDS_NUMBERS.map((k) => [k, f[k].value === "" ? null : Number(f[k].value)])) });
+  else if (name === "horizon") saveOdds({ horizon: Number(f.horizon.value) || null });
+  else if (oddsPicked().value === "custom") saveOdds({ pick: "custom", custom: oddsRules() });
+  clearTimeout(oddsTimer);
+  oddsTimer = setTimeout(updateOdds, 200); // wait for a pause in the typing
+}
+
+function oddsRules() {
+  const f = $("#oddsForm").elements, num = (k) => (f[k].value === "" ? null : Number(f[k].value));
+  return { size: num("size"), profit_target: num("profit_target"), max_dd: num("max_dd"), dd_type: f.dd_type.value, daily_loss: num("daily_loss"),
+    daily_fails: f.daily_fails.value === "1", consistency: num("consistency"), lock_buffer: num("lock_buffer") || 0, dd_locks: f.dd_locks.checked };
+}
+
+function updateOdds() {
+  const run = ++oddsRun, f = $("#oddsForm").elements, saved = state.settings.odds || {};
+  const { acct } = oddsPicked(), rules = oddsRules(), who = oddsWho();
+  const tz = who === state.me.id ? myTz() : browserTz();
+
+  // ----- where the trades come from
+  const all = Odds.historyDays(state.trades.filter((t) => t.user_id === who), tz), allInfo = Odds.describe(all);
+  const own = acct ? Odds.historyDays(state.trades.filter((t) => t.account_id === acct.id), tz) : [], ownInfo = Odds.describe(own);
+  let source = saved.source || (allInfo.enough ? "trades" : "numbers");
+  if ((source === "trades" && !allInfo.enough) || (source === "account" && !ownInfo.enough)) source = allInfo.enough ? "trades" : "numbers";
+  const mineNow = who === state.me.id;
+  const choice = (id, label, info) => el("button", { type: "button", class: `chip-s ${source === id ? "on" : ""}`, "aria-pressed": String(source === id), disabled: info && !info.enough,
+    onclick: () => { saveOdds({ source: id }); updateOdds(); } }, label, info ? el("small", {}, ` ${info.trades}`) : null);
+  $("#oddsSource").replaceChildren(...[choice("trades", mineNow ? "All my trades" : "All their trades", allInfo), acct ? choice("account", "This account's", ownInfo) : null, choice("numbers", "Typed numbers")].filter(Boolean));
+  const days = source === "account" ? own : all, info = source === "account" ? ownInfo : allInfo;
+  $("#oddsNumbers").classList.toggle("hidden", source !== "numbers");
+  let numbers = null;
+  if (source === "numbers") {
+    // Until you type your own: your journal's averages if there's enough of it, otherwise an example.
+    const start = allInfo.enough ? { winRate: allInfo.winRate, perDay: allInfo.perDay, avgWin: allInfo.avgWin, avgLoss: allInfo.avgLoss } : ODDS_EXAMPLE;
+    numbers = saved.numbers || start;
+    for (const k of ODDS_NUMBERS) if (document.activeElement !== f[k]) f[k].value = numbers[k] === null ? "" : Math.round(numbers[k] * 10) / 10;
+  }
+  const need = `Your own trades unlock at ${Odds.MIN_TRADES} trades over ${Odds.MIN_DAYS} trading days. So far: ${allInfo.trades} over ${allInfo.days}.`;
+  $("#oddsSourceNote").textContent = source !== "numbers"
+    ? `Replays ${info.days} past trading days in random order. Averages: ${Math.round(info.winRate)}% wins, ${money(info.avgWin)} a win, ${money(info.avgLoss)} a loss, after fees.`
+    : (saved.numbers ? "After fees, for one account." : allInfo.enough ? "Filled in from your journal. Change anything." : "These are example numbers. Put in yours, after fees, for one account.") + (allInfo.enough ? "" : " " + need);
+
+  // ----- where the account stands
+  let start = null;
+  const from = [];
+  if (acct && rules.size > 0) {
+    const st = S.accountStatus({ ...acct, ...rules }, state.trades, S.tradingToday(), state.payouts, accountTz(acct));
+    const byDay = {};
+    for (const t of state.trades) if (t.account_id === acct.id) { const d = S.tradingDay(t, accountTz(acct)); byDay[d] = (byDay[d] || 0) + S.tradePnl(t); }
+    const bestDay = Math.max(0, ...Object.values(byDay)), left = st.target ? S.round2(st.target - st.net) : 0;
+    const tooBig = rules.consistency > 0 && bestDay > (st.net * rules.consistency) / 100;
+    if (st.blownOn) from.push(`This account was blown on ${shortDay(st.blownOn)}. These are the odds for a fresh one with the same rules.`);
+    else if (st.target && left <= 0 && !tooBig) from.push("This account has already reached its target. These are the odds for a fresh one with the same rules.");
+    else if (st.trades) {
+      start = { net: st.net, balance: st.balance, floor: st.floor, bestDay };
+      from.push(`Starts from where it stands: ${money(st.balance)}${left > 0 ? `, ${money(left)} to go` : st.target ? ", past the target but with one day too big" : ""}.`);
+    } else from.push("No trades on this account yet, so it starts fresh.");
+  } else from.push("A fresh account, from day one.");
+  if (rules.consistency > 0) from.push(`Your best day can't be more than ${rules.consistency}% of the profit.`);
+  $("#oddsFrom").textContent = from.join(" ");
+
+  // ----- the odds
+  const horizon = Math.round(Number(f.horizon.value));
+  const problem = Odds.problem({ rules, numbers, horizon });
+  $("#oddsBody").classList.toggle("hidden", Boolean(problem));
+  if (problem) { $("#oddsBig").textContent = "–"; $("#oddsLine").textContent = problem; return; }
+  const maker = (scale, change) => (numbers ? Odds.fromNumbers({ ...numbers, ...change }, scale) : Odds.fromHistory(days, scale));
+  const base = { rules, start, horizon };
+  const res = Odds.simulate({ ...base, day: maker(1), bands: true });
+  const count = NF.short.format;
+  $("#oddsBig").textContent = Odds.percent(res.passed);
+  $("#oddsLine").textContent = `${count(res.passCount)} of ${count(res.runs)} tries hit the ${compactMoney(rules.profit_target)} target within ${horizon} trading day${horizon === 1 ? "" : "s"}.`;
+  if (numbers && !saved.numbers && !allInfo.enough) $("#oddsLine").append(" This is only an example. ", el("button", { type: "button", class: "link-btn", onclick: () => { f.winRate.scrollIntoView({ block: "center", behavior: FX.reduced() ? "auto" : "smooth" }); f.winRate.focus({ preventScroll: true }); f.winRate.select(); } }, "Put in your numbers"));
+  $("#oddsSplit").replaceChildren(...[["pass", res.passed], ["open", res.open], ["blown", res.blown]].filter(([, p]) => p > 0).map(([k, p]) => el("i", { class: k, style: `flex:${p}` })));
+  const edge = numbers ? (numbers.winRate * numbers.avgWin - (100 - numbers.winRate) * numbers.avgLoss) / 100 : info.edge;
+  const tile = (label, value, note, cls) => el("div", { class: "odds-tile" }, el("small", {}, label), el("b", { class: cls || "" }, value), el("small", {}, note));
+  $("#oddsTiles").replaceChildren(
+    tile("Blow it", Odds.percent(res.blown), rules.daily_fails && rules.daily_loss ? "hit a loss limit first" : "hit the drawdown first", "neg"),
+    tile("Still going", Odds.percent(res.open), `neither by day ${horizon}`),
+    tile("Days to pass", res.daysToPass ?? "–", "typical, when it passes"),
+    tile("Edge per trade", signedMoney(S.round2(edge)), edge > 0 ? "average, after fees" : "losing on average", pnlClass(S.round2(edge))));
+
+  const line = (value, colour) => ({ data: res.bands.map(() => value), borderColor: colour, borderWidth: 1.5, borderDash: [5, 5], pointRadius: 0, pointHitRadius: 0 });
+  const ink = cssVar("--text"), begin = start?.balance ?? rules.size;
+  const goal = S.round2(begin + rules.profit_target - (start?.net ?? 0)), floor = start ? start.floor : S.round2(rules.size - rules.max_dd);
+  const edgeLine = { borderWidth: 0, pointRadius: 0, pointHitRadius: 0 };
+  const names = ["High", "Low", "Middle", "Target", "Floor at the start"];
+  drawChart("oddsChart", {
+    type: "line",
+    data: { labels: res.bands.map((_, i) => i), datasets: [
+      { ...edgeLine, data: res.bands.map((b) => b.high), fill: "+1", backgroundColor: ink + "22" },
+      { ...edgeLine, data: res.bands.map((b) => b.low) },
+      { data: res.bands.map((b) => b.mid), borderColor: ink, borderWidth: 2, pointRadius: 0 },
+      line(goal, cssVar("--pos")), line(floor, cssVar("--neg"))] },
+    options: { interaction: { mode: "index", intersect: false }, plugins: { legend: { display: false },
+      tooltip: { callbacks: { title: (c) => (c[0].dataIndex ? `Day ${c[0].dataIndex}` : "Now"), label: (c) => `${names[c.datasetIndex]} ${money(c.parsed.y)}` } } } },
+  });
+  $("#oddsKey").replaceChildren(el("span", {}, el("i", { class: "k-mid" }), "Middle try"), el("span", {}, el("i", { class: "k-band" }), "8 in 10 tries"),
+    el("span", {}, el("i", { class: "k-goal" }), `Target ${money(goal)}`), el("span", {}, el("i", { class: "k-floor" }), `Floor at the start ${money(floor)}`));
+  $("#oddsAssume").textContent = numbers ? "Each win and loss is drawn between half and one and a half times your average." : "Each try picks whole days from your past, so a day you stopped early or overtraded comes back the way it was.";
+
+  // ----- slower extras, once the main answer is on screen
+  setTimeout(() => {
+    if (run !== oddsRun) return;
+    const same = (day) => Odds.simulate({ ...base, day, runs: 2000 }).passed;
+    const rows = [["Half the size", same(maker(0.5))], [numbers ? "Your numbers" : "As you trade now", res.passed], ["One and a half times the size", same(maker(1.5))], ["Double the size", same(maker(2))]];
+    if (numbers && numbers.winRate >= 5) rows.push(["Win rate 5 points lower", same(maker(1, { winRate: numbers.winRate - 5 }))]);
+    $("#oddsWhat").replaceChildren(...rows.map(([label, p], i) => el("div", { class: `odds-row ${i === 1 ? "now" : ""}` },
+      el("span", {}, label), el("span", { class: "meter target" }, el("i", { style: `width:${p * 100}%` })), el("b", {}, Odds.percent(p)))));
+    if (!numbers) {
+      const r = Odds.range(days, base);
+      $("#oddsLine").append(` With only ${info.trades} trades to go on, the true odds are likely between ${Odds.percent(r.low)} and ${Odds.percent(r.high)}.`);
+    }
+  }, 30);
+}
+
 // ---------------------------------------------------------------- render: calendar
 function renderCalendar() {
   const m = state.calendarMonth;
@@ -701,7 +866,7 @@ function renderAll() {
   renderViewing();
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
-  ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics }[page] || renderHome)();
+  ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds }[page] || renderHome)();
   renderButler(page);
   popNumbers();
 }
@@ -740,6 +905,7 @@ function showPage(name) {
   if (name === "crew") { renderCrew(); ui.crewPills.refresh(); }
   if (name === "journal") renderJournal();
   if (name === "calendar") renderCalendar();
+  if (name === "odds") renderOdds();
   if (name === "settings") renderSettings();
   if (name === "home") ui.periodPills.refresh();
   history.replaceState(null, "", `#${name}`);
@@ -1447,6 +1613,7 @@ function openAccountForm(acct, origin) {
   f.elements.dd_locks.checked = v.dd_locks !== false;
   f.elements.active.checked = v.active !== false;
   $("#deleteAccount").classList.toggle("hidden", !acct);
+  $("#accountOdds").classList.toggle("hidden", !acct || acct.kind !== "eval");
   $("#bulkWrap").classList.toggle("hidden", Boolean(acct));
   f.elements.count.value = 1;
   FX.openSheet($("#accountModal"), origin);
@@ -1737,6 +1904,7 @@ function wire() {
     FX.closeMenu();
     if (action === "export") exportCsv();
     if (action === "import") openImport($("#moreBtn"));
+    if (action === "odds") showPage("odds");
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
     if (action === "theme") toggleTheme();
     if (action === "settings") showPage("settings");
@@ -1869,6 +2037,13 @@ function wire() {
   idrop.addEventListener("drop", (e) => { e.preventDefault(); idrop.classList.remove("over"); readImport(e.dataTransfer.files[0]); });
   $("#addAccountBtn").addEventListener("click", (e) => openAccountForm(null, e.currentTarget));
   $("#accountForm").addEventListener("submit", submitAccount);
+  $("#accountOdds").addEventListener("click", () => {
+    saveOdds({ pick: $("#accountForm").dataset.id });
+    $("#accountModal").close();
+    showPage("odds");
+  });
+  $("#oddsForm").addEventListener("submit", (e) => e.preventDefault());
+  $("#oddsForm").addEventListener("input", onOddsInput);
   // Firm presets, grouped by firm.
   $("#presetSelect").append(...Presets.firms().map((firm) => el("optgroup", { label: firm },
     ...Presets.PRESETS.filter((p) => p.firm === firm).map((p) => el("option", { value: p.id }, p.label)))));
