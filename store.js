@@ -16,8 +16,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")
           || JSON.parse(localStorage.getItem(LEGACY_KEY) || "null") || {};
-        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], mindset: saved.mindset || {}, checkins: saved.checkins || {}, name: saved.name || "You", avatar: saved.avatar || null };
-      } catch { return { trades: [], accounts: [], payouts: [], mindset: {}, checkins: {}, name: "You" }; }
+        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], mindset: saved.mindset || {}, notes: saved.notes || [], checkins: saved.checkins || {}, name: saved.name || "You", avatar: saved.avatar || null };
+      } catch { return { trades: [], accounts: [], payouts: [], mindset: {}, notes: [], checkins: {}, name: "You" }; }
     };
     const write = (data) => localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
 
@@ -91,6 +91,15 @@
         for (const { trade_id, answers } of rows) if (answers) d.mindset[trade_id] = answers; else delete d.mindset[trade_id];
         write(d);
       },
+      async listNotes() { return read().notes; },
+      async saveNote(n) {
+        const d = read(), now = new Date().toISOString();
+        const row = { ...n, created_at: n.created_at || now, updated_at: now };
+        d.notes = [...d.notes.filter((x) => x.id !== n.id), row];
+        write(d);
+        return row;
+      },
+      async deleteNote(id) { const d = read(); d.notes = d.notes.filter((x) => x.id !== id); write(d); },
       async listCheckins() { return Object.values(read().checkins); },
       async saveCheckin(c) {
         const d = read();
@@ -137,6 +146,7 @@
     const urlCache = new Map();
     const fail = (error) => { if (error) throw new Error(error.message || String(error)); };
     const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,copy_group,session,created_at";
+    const NCOLS = "id,kind,title,body,week,trade_ids,pinned,created_at,updated_at";
     const PCOLS = "id,user_id,account_id,date,amount,note,created_at";
     const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,created_at";
     const CCOLS = "day,energy,focus,calm,checks,created_at";
@@ -329,6 +339,29 @@
           const { error } = await sb.from("trade_mindset").delete().in("trade_id", clear.slice(i, i + 100)).eq("user_id", user.id);
           fail(error);
         }
+      },
+      // The notebook is private: the database only shows a note to the person who wrote it.
+      async listNotes() {
+        const out = [], PAGE = 1000;
+        for (let from = 0; ; from += PAGE) {
+          const { data, error } = await sb.from("notes").select(NCOLS).eq("user_id", user.id).order("id").range(from, from + PAGE - 1);
+          fail(error);
+          out.push(...data);
+          if (data.length < PAGE) return out;
+        }
+      },
+      async saveNote(n) {
+        const row = { kind: n.kind, title: n.title, body: n.body, week: n.week, trade_ids: n.trade_ids, pinned: n.pinned, updated_at: new Date().toISOString() };
+        const q = n.created_at // only notes that came from the server have this
+          ? sb.from("notes").update(row).eq("id", n.id).eq("user_id", user.id)
+          : sb.from("notes").insert({ id: n.id, ...row });
+        const { data, error } = await q.select(NCOLS).single();
+        fail(error);
+        return data;
+      },
+      async deleteNote(id) {
+        const { error } = await sb.from("notes").delete().eq("id", id).eq("user_id", user.id);
+        fail(error);
       },
       // Check-ins are private too: one a day, only readable by the person who wrote it.
       async listCheckins() {

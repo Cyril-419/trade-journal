@@ -11,6 +11,7 @@
     up: ["Well played, {n}. I shall tell no one.", "In the green, {n}. Now protect it.", "Good work, {n}. Know when to stop."],
     down: ["A scratch, {n}. We've survived worse.", "Not our day, {n}. Write down why.", "A loss, {n}. Not a habit."],
     journal: ["Every move you've made, {n}. Filed and dated.", "The records, {n}. They do not flatter.", "Your case files, {n}."],
+    notebook: ["Put it in writing, {n}.", "The plan first, {n}. Then the trades.", "You've paid for these lessons, {n}. Keep them."],
     crew: ["Know the room, {n}.", "The table, {n}. See where you stand."],
     analytics: ["The numbers have been talking, {n}.", "Your habits, {n}. Some of them are even good.", "I found a pattern, {n}. It's you."],
     odds: ["The odds, {n}. The discipline is up to you.", "Know the odds before you pay the fee, {n}.", "Their rules, your numbers, {n}."],

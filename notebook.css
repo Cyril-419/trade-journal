@@ -1,0 +1,71 @@
+/* The Notebook page, the note sheet, and the notes on a trade. */
+.panel-head h3 + span { white-space: nowrap; }
+.book-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
+.book-top .panel { margin: 0; display: flex; flex-direction: column; gap: 0.6rem; align-items: stretch; }
+.book-top .panel > p { margin: 0; }
+.book-top .panel-head { margin: 0; }
+.plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.3rem; }
+.book-top > .panel > .link-btn { align-self: flex-start; padding-left: 0; }
+.plan-open { font: inherit; color: var(--text); text-align: left; background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; gap: 0.4rem; flex: 1; border-radius: 12px; }
+.plan-open b { font-size: 1.1rem; letter-spacing: -0.015em; }
+.plan-open .lesson-title { font-size: clamp(1.15rem, 1.8vw, 1.4rem); line-height: 1.25; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.plan-text { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; overflow: hidden; }
+.plan-head { color: var(--muted); font-size: 0.85rem; }
+.week-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; font-variant-numeric: tabular-nums; }
+.week-result b { font-size: 1.35rem; letter-spacing: -0.03em; }
+.week-result .link-btn { padding: 0; }
+
+.note-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+.note-tools input { flex: 1 1 150px; min-width: 0; width: auto; }
+.note-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.9rem; }
+/* No live blur on these: there can be hundreds. */
+.note-card { font: inherit; color: var(--text); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 0.45rem; min-height: 11rem; padding: 1rem 1.1rem; border-radius: 24px;
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--rim); transition: transform 0.3s var(--spring); }
+.note-card:hover { transform: translateY(-2px); }
+.note-card:active { transform: scale(0.98); }
+.note-card > b { font-size: 1.02rem; line-height: 1.3; letter-spacing: -0.015em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.note-top { display: flex; align-items: center; gap: 0.5rem; }
+.note-kind { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.note-unsaved { font-size: 0.78rem; font-weight: 600; color: var(--warn); }
+.note-pin { margin-left: auto; color: var(--muted); }
+.note-text { white-space: pre-line; overflow-wrap: anywhere; color: var(--muted); font-size: 0.9rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.note-foot { margin-top: auto; padding-top: 0.3rem; display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ----- the sheet */
+@media (min-width: 861px) { #noteModal { width: min(760px, calc(100vw - 3rem)); } }
+#notePills { align-self: flex-start; }
+.note-week { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.note-week > b { min-width: 9.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+#noteWeekResult { margin-left: auto; }
+body[data-theme] #noteForm input[name="title"] { background: transparent; border-radius: 0; border: 0; box-shadow: none; padding: 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.03em; }
+body[data-theme] #noteForm textarea { background: transparent; border: 0; box-shadow: none; padding: 0; border-radius: 0; font-size: 1.02rem; line-height: 1.7; min-height: 34vh; resize: none; overflow: hidden; }
+.note-trades { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; border-top: 1px solid var(--hairline); padding-top: 0.9rem; }
+.note-trades > :not(button) { width: 100%; }
+.note-trades > :empty { display: none; }
+.note-link { display: flex; align-items: center; gap: 0.4rem; border-bottom: 1px solid var(--hairline); }
+.note-link:last-child { border-bottom: 0; }
+.note-link .trade-item { border: 0; min-width: 0; flex: 1; }
+.note-link .icon-btn { flex: none; }
+.note-pick { display: flex; flex-direction: column; gap: 0.5rem; }
+#notePickList { max-height: 17rem; overflow: auto; }
+
+/* ----- on a trade */
+.trade-notes { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.trade-notes .chip-s { color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.book-switch { display: none !important; }
+@media (max-width: 860px) {
+  /* The tab bar is full, so on phones the Notebook shares the Journal tab. */
+  .sidebar .pill[data-page="notebook"] { display: none; }
+  .book-switch { display: grid !important; grid-template-columns: 1fr 1fr; margin-bottom: 1rem; width: 100%; }
+  .book-switch .pill { text-align: center; min-height: 42px; }
+  .book-top { grid-template-columns: minmax(0, 1fr); }
+  #noteKinds { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; order: 1; }
+  #noteKinds .pill { text-align: center; padding-left: 0.2rem; padding-right: 0.2rem; }
+  .note-card { min-height: 0; }
+  #notePills { align-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  #notePills .pill { text-align: center; min-height: 42px; }
+  #noteWeekResult { margin-left: 0; width: 100%; }
+  .note-week > b { flex: 1; }
+  .trade-notes .chip-s { min-height: 38px; }
+}
