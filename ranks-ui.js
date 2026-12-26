@@ -97,33 +97,35 @@ function ladder(s, open) {
 
 // ---------------------------------------------------------------- the readiness shape
 // One corner per rating: energy at the top, focus right, calm left. It grows as you rate yourself.
+// Drawn as a cut piece of glass: see-through body, three faces that catch the light differently, a bright rim.
 const READY_CORNERS = [[0, -1], [0.866, 0.5], [-0.866, 0.5]];
+let readyCount = 0;
 function readyShape(ratings, labels = false) {
-  const NS = "http://www.w3.org/2000/svg", R = 38;
-  const make = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  const NS = "http://www.w3.org/2000/svg", R = 50, id = `ready${++readyCount}`;
+  const make = (tag, attrs, ...kids) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); n.append(...kids); return n; };
   const corners = (at) => READY_CORNERS.map(([x, y], i) => [x * R * at[i], y * R * at[i]]);
-  // A soft outline through the three corners and a point between each pair.
-  const outline = (at) => {
-    const p = at.flatMap((v, i) => [[i * 120 - 90, v], [i * 120 - 30, (v + at[(i + 1) % 3]) * 0.41]]).map(([deg, v]) => [Math.cos(deg * Math.PI / 180) * R * v, Math.sin(deg * Math.PI / 180) * R * v]);
-    const n = (v) => v.toFixed(2), get = (i) => p[(i + 6) % 6];
-    return `M${get(0).map(n)}` + p.map((a, i) => { const z = get(i - 1), b = get(i + 1), c = get(i + 2); return `C${n(a[0] + (b[0] - z[0]) / 5)},${n(a[1] + (b[1] - z[1]) / 5)} ${n(b[0] - (c[0] - a[0]) / 5)},${n(b[1] - (c[1] - a[1]) / 5)} ${n(b[0])},${n(b[1])}`; }).join("") + "Z";
-  };
-  const reach = (list) => list.map((v) => (v ? 0.12 + v * 0.176 : 0.05)); // a 1 still shows, an unrated corner stays at the middle
-  const svg = make("svg", { class: "ready-shape", viewBox: labels ? "-62 -56 124 98" : "-42 -42 84 84", "aria-hidden": "true" });
-  for (const v of labels ? [1, 2, 3, 4, 5] : [5]) svg.append(make("circle", { class: "ready-ring", r: R * reach([v])[0] }));
-  const fill = make("path", { class: "ready-fill" }), dots = READY_CORNERS.map(() => make("circle", { class: "ready-dot", r: labels ? 2.6 : 0 }));
-  svg.append(fill, ...dots);
-  if (labels) Ranks.RATINGS.forEach((r, i) => { const t = make("text", { x: [0, 38, -38][i], y: [-45, 34, 34][i], "text-anchor": ["middle", "start", "end"][i] }); t.textContent = r.name; svg.append(t); });
+  const points = (list) => list.map((p) => p.map((v) => v.toFixed(2)).join(",")).join(" ");
+  const reach = (list) => list.map((v) => (v ? v * 0.2 : 0.06)); // an unrated corner stays at the middle
+  const fade = (name, stops, x2, y2) => make("linearGradient", { id: id + name, x1: 0, y1: 0, x2, y2 }, ...stops.map(([offset, cls]) => make("stop", { offset, class: cls })));
+  const body = make("polygon", { class: "ready-body", fill: `url(#${id}body)` }), clip = make("polygon", {});
+  const faces = READY_CORNERS.map((_, i) => make("polygon", { class: `ready-face f${i}` }));
+  const inner = make("polygon", { class: "ready-inner" }), rim = make("polygon", { class: "ready-rim", stroke: `url(#${id}rim)` });
+  const svg = make("svg", { class: "ready-shape", viewBox: labels ? "-64 -66 128 108" : "-48 -54 96 82", "aria-hidden": "true" },
+    make("defs", {}, fade("body", [[0, "g1"], [0.55, "g2"], [1, "g3"]], 0.6, 1), fade("rim", [[0, "r1"], [0.45, "r2"], [1, "r3"]], 1, 1), make("clipPath", { id: id + "clip" }, clip)),
+    ...(labels ? [1, 2, 3, 4, 5] : [5]).map((v) => make("polygon", { class: "ready-ring", points: points(corners(reach([v, v, v]))) })),
+    body, make("g", { "clip-path": `url(#${id}clip)` }, ...faces, inner), rim);
+  if (labels) Ranks.RATINGS.forEach((r, i) => svg.append(make("text", { x: [0, 43, -43][i], y: [-56, 38, 38][i], "text-anchor": "middle" }, r.name)));
   let now = reach(ratings), raf = 0;
   const paint = () => {
-    fill.setAttribute("d", outline(now));
-    corners(now).forEach(([x, y], i) => { dots[i].setAttribute("cx", x.toFixed(2)); dots[i].setAttribute("cy", y.toFixed(2)); });
+    const c = corners(now), all = points(c), mid = [(c[1][0] + c[2][0]) / 3, (c[0][1] + c[1][1] + c[2][1]) / 3];
+    for (const n of [body, clip, inner, rim]) n.setAttribute("points", all);
+    faces.forEach((n, i) => n.setAttribute("points", points([c[i], c[(i + 1) % 3], mid])));
   };
   svg.grow = (next) => {
-    const from = now, to = reach(next), t0 = performance.now(), ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 520;
+    const from = now, to = reach(next), t0 = performance.now(), ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 420;
     cancelAnimationFrame(raf);
     const step = (t) => {
-      const p = Math.min(1, Math.max(0, t - t0) / ms), e = 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2; // goes a touch past, then settles
+      const p = Math.min(1, Math.max(0, t - t0) / ms), e = 1 - (1 - p) ** 4;
       now = p < 1 ? from.map((v, i) => v + (to[i] - v) * e) : to;
       paint();
       if (p < 1) raf = requestAnimationFrame(step);
