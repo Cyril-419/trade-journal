@@ -10,24 +10,27 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226p" />
-  <link rel="stylesheet" href="brand.css?v=20261226p" />
-  <script src="boot.js?v=20261226p"></script>
-  <script src="config.js?v=20261226p" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226r" />
+  <link rel="stylesheet" href="brand.css?v=20261226r" />
+  <link rel="stylesheet" href="ranks.css?v=20261226r" />
+  <script src="boot.js?v=20261226r"></script>
+  <script src="config.js?v=20261226r" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226p" defer></script>
-  <script src="store.js?v=20261226p" defer></script>
-  <script src="mindset.js?v=20261226p" defer></script>
-  <script src="fx.js?v=20261226p" defer></script>
-  <script src="holo.js?v=20261226p" defer></script>
-  <script src="import.js?v=20261226p" defer></script>
-  <script src="presets.js?v=20261226p" defer></script>
-  <script src="odds.js?v=20261226p" defer></script>
-  <script src="voice.js?v=20261226p" defer></script>
-  <script src="cars.js?v=20261226p" defer></script>
-  <script src="share.js?v=20261226p" defer></script>
-  <script src="app.js?v=20261226p" defer></script>
+  <script src="stats.js?v=20261226r" defer></script>
+  <script src="store.js?v=20261226r" defer></script>
+  <script src="mindset.js?v=20261226r" defer></script>
+  <script src="ranks.js?v=20261226r" defer></script>
+  <script src="fx.js?v=20261226r" defer></script>
+  <script src="holo.js?v=20261226r" defer></script>
+  <script src="import.js?v=20261226r" defer></script>
+  <script src="presets.js?v=20261226r" defer></script>
+  <script src="odds.js?v=20261226r" defer></script>
+  <script src="voice.js?v=20261226r" defer></script>
+  <script src="cars.js?v=20261226r" defer></script>
+  <script src="share.js?v=20261226r" defer></script>
+  <script src="app.js?v=20261226r" defer></script>
+  <script src="ranks-ui.js?v=20261226r" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -134,6 +137,7 @@
         <h1 id="butler" class="butler"></h1>
         <!-- Home -->
         <section id="home-page" class="page active">
+          <div id="checkinRow"></div>
           <div class="stage" data-theme="dark">
           <!-- The picture stays put while the P&L and the accounts scroll over it. -->
           <div class="stage-scene" id="stageScene">
@@ -225,6 +229,7 @@
 
         <!-- Crew -->
         <section id="crew-page" class="page">
+          <div id="rankPanels"></div>
           <div class="crew-head">
             <h2 class="shimmer">Crew leaderboard</h2>
             <div class="pill-group" id="crewPeriodPills" role="tablist" aria-label="Period">
@@ -263,6 +268,7 @@
             <div class="table-wrap"><table class="trades-table" id="instrumentTable"></table></div>
           </div>
           <div id="mindsetPanels"></div>
+          <div id="checkinPanels"></div>
         </section>
 
         <!-- Pass odds -->
@@ -382,7 +388,7 @@
                 <button id="loadDemo" class="btn solo-only">Load demo data</button>
               </div>
               <p class="muted small">Import takes exports from Tradovate, NinjaTrader, Rithmic and TopstepX, or this journal's own CSV.</p>
-              <button id="clearAll" class="btn danger hold" data-hold="1600"><span class="hold-fill"></span><span class="hold-label">Hold to delete all my trades</span></button>
+              <button id="clearAll" class="btn danger hold" data-hold="1600"><span class="hold-fill"></span><span class="hold-label">Hold to delete all my trades and check-ins</span></button>
             </div>
             <div class="panel glass settings">
               <h3>Cars on Home</h3>
@@ -409,6 +415,7 @@
   <div id="viewingMenu" class="menu glass hidden" role="menu"></div>
   <div id="moreMenu" class="menu glass hidden" role="menu">
     <button role="menuitem" data-action="payout">Log a payout</button>
+    <button role="menuitem" data-action="checkin" id="checkinMenu">Check in</button>
     <button role="menuitem" data-action="odds">Pass odds</button>
     <button role="menuitem" data-action="import">Import trades</button>
     <button role="menuitem" data-action="export">Export my CSV</button>
@@ -686,6 +693,9 @@
   <dialog id="detailModal" class="sheet">
     <div id="detailBody"></div>
   </dialog>
+
+  <!-- ============================================================ Check-in (filled in by ranks-ui.js) -->
+  <dialog id="checkinModal" class="sheet"></dialog>
 
   <div id="toast" popover="manual" class="toast glass" role="status" aria-live="polite"></div>
 </body>
