@@ -41,3 +41,11 @@ test("every page's car has a close-up, small enough for a phone", () => {
   assert.ok(cars.length >= 7);
   for (const id of cars) assert.ok(fs.statSync(path.join(__dirname, "..", "cars", "close", `${id}.webp`)).size < 90 * 1024, id);
 });
+
+test("every car has a start screen picture and knows where its headlights are", () => {
+  const start = fs.readFileSync(path.join(__dirname, "..", "start.js"), "utf8");
+  for (const { id } of Cars.CARS) {
+    assert.ok(fs.statSync(path.join(__dirname, "..", "cars", "start", `${id}.webp`)).size < 110 * 1024, id);
+    assert.match(start, new RegExp(`^ {4}"?${id}"?: \\[`, "m"), id);
+  }
+});

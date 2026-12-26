@@ -2056,8 +2056,10 @@ function showIntro(which) {
   ["#loginForm", "#soloStart", "#notMember", "#configError"].forEach((s) => $(s).classList.add("hidden"));
   if (which) $(which).classList.remove("hidden");
   $("#intro").classList.remove("opening");
+  $("#intro").classList.toggle("signin", which !== "#soloStart");
   document.body.dataset.theme = "dark"; // the start screen is always dark; your theme comes back when you go in
   document.body.classList.add("at-intro");
+  if (state.me) loadSettings(); // your own pick of car, before the picture loads
   window.StartScene?.start(Cars.forDate(state.settings, new Date()).id);
   if (which === "#soloStart") {
     // Signed in: the butler greets you by name as soon as we know it.

@@ -11,7 +11,19 @@
   const VERSION = new URL(document.currentScript.src).search;
 
   // Where each car's headlights are in its picture (0 to 1, from the top left).
-  const LAMPS = { gwagon: [0.3176, 0.6484, 0.683, 0.6484], aventador: [0.2888, 0.7089, 0.711, 0.7089] };
+  const LAMPS = {
+    cybertruck: [0.2666, 0.609, 0.7334, 0.609], // on its light bar
+    aventador: [0.2888, 0.7089, 0.711, 0.7089],
+    gt3rs: [0.2831, 0.6575, 0.717, 0.6575],
+    cullinan: [0.3026, 0.6248, 0.6981, 0.6248],
+    "720s": [0.2698, 0.6972, 0.7302, 0.6972],
+    gwagon: [0.3176, 0.6484, 0.683, 0.6484],
+    laferrari: [0.2859, 0.6917, 0.7141, 0.6917],
+    corvette: [0.27, 0.6719, 0.7072, 0.6719],
+    jesko: [0.2467, 0.6837, 0.7535, 0.6837],
+    chiron: [0.271, 0.681, 0.729, 0.681],
+    utopia: [0.2757, 0.688, 0.7243, 0.688],
+  };
   const PIC = { ratio: 4 / 3, floor: 0.757, top: 0.285 }; // height over width; where the arch meets the floor, and its top
 
   const VERT = `#version 300 es
@@ -21,7 +33,7 @@
     uniform sampler2D tex; uniform vec2 res; uniform vec4 rect; uniform float w[6]; uniform vec4 lamps; uniform float reveal, gain, seed;
     out vec4 color;
     float light(int i, vec2 uv, float lod) {
-      vec2 inset = vec2(0.004), q = clamp(uv, inset, 1.0 - inset);
+      vec2 inset = vec2(lod > 0.0 ? 0.05 : 0.004), q = clamp(uv, inset, 1.0 - inset);
       return pow(textureLod(tex, (q + vec2(i % 3, i / 3)) / vec2(3.0, 2.0), lod).r, 2.2);
     }
     void main() {
@@ -47,7 +59,7 @@
       color = vec4(vec3(x), 1.0);
     }`;
 
-  let gl = null, u = null, tex = null, car = "", ready = false;
+  let gl = null, u = null, tex = null, car = "", ready = false, isFlat = false;
   let running = false, raf = 0, bornAt = 0, opening = 0, box = null, last = 0, quality = 1, slow = 0;
   let aim = 1.5, at = 1.5, touched = -1e9, down = null, start = null;
   let canOpen = () => true, onOpened = () => {};
@@ -71,6 +83,13 @@
     tex = gl.createTexture();
   }
 
+  // No graphics, or the picture didn't load: show the picture from Home instead, standing still.
+  function flat(id) {
+    isFlat = true; canvas.classList.add("hidden");
+    stage.style.backgroundImage = `url("${Cars.CARS.find((c) => c.id === id).src}${VERSION}")`;
+    measure();
+  }
+
   async function load(id) {
     const img = new Image();
     img.src = `cars/start/${id}.webp${VERSION}`;
@@ -88,10 +107,21 @@
   function measure() {
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3e6 / (w * h))) * quality;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    const s = stage.getBoundingClientRect(), pw = Math.min(s.width * 1.24, s.height / PIC.ratio * 1.12), ph = pw * PIC.ratio;
+    const r = stage.getBoundingClientRect(), foot = intro.querySelector(".start-foot");
+    // The sign-in form is tall, so there the car moves up above it.
+    const s = { left: r.left, top: r.top, width: r.width, height: intro.classList.contains("signin") ? Math.max(180, foot.offsetTop + 30) : r.height };
+    if (isFlat) { // the same place and size as on Home
+      const w = Math.min(s.width * (s.width < 860 ? 1.78 : 1), 1240), h = w * 0.4673;
+      stage.style.backgroundSize = `${w}px ${h}px`;
+      stage.style.backgroundPosition = `50% ${s.height * 0.45 - h / 2}px`;
+      intro.style.setProperty("--arch-top", `${s.height * 0.45 - h * 0.27}px`);
+      intro.style.setProperty("--arch-width", `${w * 0.3}px`);
+      return;
+    }
+    const pw = Math.min(s.width * 1.24, s.height / PIC.ratio * 1.12), ph = pw * PIC.ratio;
     box = { dpr, x: s.left + s.width / 2 - pw / 2, y: s.top + s.height * 0.45 - ph * 0.53, w: pw, h: ph };
     // Lets the words sit inside the arch.
-    intro.style.setProperty("--arch-top", `${(box.y - s.top + ph * (PIC.top + 0.078)).toFixed(1)}px`);
+    intro.style.setProperty("--arch-top", `${(box.y - s.top + ph * (PIC.top + 0.072)).toFixed(1)}px`);
     intro.style.setProperty("--arch-width", `${(pw * 0.5).toFixed(1)}px`);
   }
 
@@ -120,7 +150,7 @@
   }
 
   function tick(now) {
-    if (!running) return;
+    if (!running || isFlat) return;
     raf = requestAnimationFrame(tick);
     if (!ready || gl.isContextLost()) return;
     if (!box) measure();
@@ -132,7 +162,7 @@
 
   function open() {
     if (opening || !canOpen()) return;
-    if (reduced() || !ready) { onOpened(); return; }
+    if (reduced() || !ready || isFlat) { onOpened(); return; }
     opening = performance.now(); intro.classList.add("opening");
     setTimeout(() => { if (opening) onOpened(); }, 860);
   }
@@ -146,18 +176,23 @@
   stage.addEventListener("click", (e) => { if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) < 10) open(); });
   stage.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   const remeasure = () => { if (running) measure(); };
+  // Phones can take the graphics away while the page is in the background: set it all up again.
+  canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
+  canvas.addEventListener("webglcontextrestored", () => { const id = car; gl = null; car = ""; if (running) window.StartScene.start(id); });
   addEventListener("resize", remeasure);
   addEventListener("scroll", remeasure, { passive: true });
-  new ResizeObserver(remeasure).observe(stage);
+  const watch = new ResizeObserver(remeasure);
+  watch.observe(stage); watch.observe(intro.querySelector(".start-foot"));
 
   window.StartScene = {
     start(id) {
-      try { if (!gl) setup(); } catch (e) { console.warn("Start scene off:", e.message); gl = null; }
-      intro.classList.toggle("flat", !gl);
-      if (!gl) return;
-      opening = 0; quality = 1; slow = 0; bornAt = last = performance.now(); measure();
-      if (id !== car) { car = id; ready = false; load(id).catch(() => intro.classList.add("flat")); }
-      if (!running) { running = true; raf = requestAnimationFrame(tick); }
+      try { if (!gl) setup(); } catch (e) { console.warn("Start screen without motion:", e.message); gl = null; }
+      running = true; opening = 0; quality = 1; slow = 0; touched = -1e9; bornAt = last = performance.now();
+      if (!gl) { flat(id); return; }
+      measure();
+      if (id !== car) { car = id; ready = false; load(id).catch((e) => { console.warn("Start picture not loaded:", e.message); if (id === car) { car = ""; flat(id); } }); }
+      cancelAnimationFrame(raf);
+      if (!isFlat) raf = requestAnimationFrame(tick);
     },
     stop() { running = false; opening = 0; cancelAnimationFrame(raf); },
     open,
