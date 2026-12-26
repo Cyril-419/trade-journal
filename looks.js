@@ -30,18 +30,26 @@ function sparkLine(values, color, { w = 200, h = 40, cls = "spark", bottom = h }
     svgEl("path", { class: "spark-line", d, pathLength: 1, style: `stroke:${color}` }));
 }
 
-// ---------------------------------------------------------------- Home: the P&L line behind the car
-// Only on wide screens: on a phone the arch fills the picture and would hide it. The picture is drawn on top
+// ---------------------------------------------------------------- Home: the P&L line
+// On a phone the arch fills the screen and would hide the line, so there it runs across the floor in front of the car.
+// On wide screens it runs behind the car. The picture is drawn on top
 // with only its bright parts showing, and the opening of the arch is cut out so the P&L stays easy to read.
 let curveKey = "";
 function renderHeroCurve(trades) {
   const scene = $("#stageScene"), W = scene.clientWidth, H = scene.clientHeight, pic = $("#heroCar").clientWidth;
-  const list = S.sortByDate(trades), old = scene.querySelector(".hero-curve");
-  if (innerWidth <= 860 || W < 760 || list.length < 2) { old?.remove(); curveKey = ""; return; }
-  const values = running(list), key = [W, state.viewing, values.length, ...values.slice(-3), values[1]].join();
+  const list = S.sortByDate(trades), old = $(".stage .hero-curve"), phone = innerWidth <= 860;
+  if (list.length < 2 || !W || (!phone && W < 760)) { old?.remove(); curveKey = ""; return; }
+  const values = running(list), key = [`${W}${phone}`, state.viewing, values.length, ...values.slice(-3), values[1]].join();
   if (old && key === curveKey) return;
   const sameLine = old && curveKey.slice(curveKey.indexOf(",")) === key.slice(key.indexOf(",")); // only the window changed size
   curveKey = key;
+  if (phone) {
+    const line = sparkLine(values, tone(values.at(-1)), { w: W, h: 56, cls: "hero-curve on-floor", bottom: 84 });
+    line.classList.toggle("still", Boolean(sameLine) || FX.reduced());
+    old?.remove();
+    $("#heroStats").before(line);
+    return;
+  }
   const curve = sparkLine(values, tone(values.at(-1)), { w: W, h: Math.round(H * 0.5), cls: "hero-curve", bottom: Math.round(H * 0.82) });
   curve.classList.toggle("still", Boolean(sameLine) || FX.reduced());
   // The arch in the pictures, measured from their middle: the hole's edge runs along the middle of the white ring.
