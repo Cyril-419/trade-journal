@@ -25,6 +25,7 @@ That creates:
 - `trades`: everyone on the list can **see** every trade, but can only **add, edit or delete their own**. This is enforced by the database, not just the website.
 - `profiles`: display names.
 - `accounts`: each person's prop accounts (same rule: everyone can view, only the owner edits).
+- `checkins`: each person's check-ins, only visible to them. The `crew_effort` function tells the crew that someone checked in, never what they answered.
 - `allowed_emails`: the invite list. Anyone not on it sees nothing, even if they get an account.
 - A private `screenshots` storage bucket with the same rules.
 

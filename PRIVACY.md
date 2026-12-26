@@ -19,6 +19,8 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 | Trade times and import IDs from platform exports (Tradovate, NinjaTrader, Rithmic, TopstepX) | So imported trades aren't added twice | All members |
 | Each trade's session (Asia, London, NY AM, NY PM) | To show P&L by session | All members |
 | Mindset answers (optional): whether you followed your plan, what broke it, focus and confidence | To show you what breaking your plan costs and how you trade after a loss | Only you. Other members can't see them in the journal. The organizer runs the database, so they could look there. |
+| Check-ins (optional): your energy, focus and calm ratings and your checklist | To show you how you trade on good and bad days | Only you. As with mindset answers, the organizer runs the database, so they could look there. |
+| Rank points | Worked out from your trades, plus the day and time you checked in and which trades you answered the plan question on | All members can see your points, rank and streak, and the journal shares those check-in times and answered trades to work them out. It never shares your ratings, your checklist or whether you followed your plan. |
 | Payouts you log: date, amount, account and an optional note | Shown on the calendar, your account balances and the Crew board | All members can view them. Only you can add, edit or delete yours. |
 | Chart screenshots you attach | Shown with the trade | All members, through short-lived private links. The storage bucket is not public. |
 
@@ -50,7 +52,7 @@ Nothing is shared outside the group by the journal. If you save or share a P&L c
 ## Keeping and deleting your data
 
 - **Delete a trade:** deleting it also deletes its screenshot from storage.
-- **Delete all your trades:** Settings → "Hold to delete all my trades" removes every trade of yours and every screenshot in your storage folder.
+- **Delete all your trades:** Settings → "Hold to delete all my trades and check-ins" removes every trade and check-in of yours, and every screenshot in your storage folder.
 - **Export your data:** Settings → Export my CSV downloads your trades at any time.
 - **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts and payouts, and then delete your screenshot and profile picture folders. See "To remove someone" in [SETUP.md](SETUP.md).
 - If you are removed from the invite list, you lose access straight away; your data stays until you ask for it to be deleted.
