@@ -1,0 +1,50 @@
+/* The day dial, instrument lines and the losing streak warning. */
+.dial-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; align-items: center; }
+.dial-wrap .hh-top { grid-template-columns: 1fr; margin: 0; }
+.dial { width: 100%; max-height: 330px; display: block; cursor: pointer; touch-action: manipulation; border-radius: 24px; -webkit-tap-highlight-color: transparent; }
+.dial:focus { outline: none; } .dial:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.spoke circle { fill: var(--text); fill-opacity: 0.28; transition: fill-opacity 0.2s; }
+.spoke .lit { fill-opacity: 0.75; animation: dial-light 0.5s both; animation-delay: calc(var(--n) * 9ms); }
+.spoke.pos .lit { fill: var(--pos); } .spoke.neg .lit { fill: var(--neg); }
+.spoke.on circle { fill-opacity: 0.6; } .spoke.on .lit { fill-opacity: 1; filter: drop-shadow(0 0 2.5px currentColor); }
+.spoke.pos { color: var(--pos); } .spoke.neg { color: var(--neg); }
+@keyframes dial-light { from { fill-opacity: 0; } }
+.dial-middle circle { fill: color-mix(in srgb, var(--text) 5%, transparent); stroke: var(--glass-edge); stroke-width: 0.8; }
+.dial-net { font-size: 14px; font-weight: 700; letter-spacing: -0.04em; fill: var(--text); font-variant-numeric: tabular-nums; }
+.dial-net.long { font-size: 11.5px; }
+.dial-net.pos { fill: var(--pos); } .dial-net.neg { fill: var(--neg); }
+.dial-when { font-size: 7.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.dial-hour { font-size: 8px; fill: var(--muted); }
+
+.ins-row { width: 100%; display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 13rem; gap: 1.25rem; align-items: center; padding: 0.8rem 0.1rem; font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-bottom: 1px solid var(--hairline); cursor: pointer; font-variant-numeric: tabular-nums; }
+.ins-row:last-child { border-bottom: 0; }
+.ins-row:focus-visible, .streak-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ins-name, .ins-net { display: flex; flex-direction: column; min-width: 0; }
+.ins-row b { font-size: 1.05rem; letter-spacing: -0.02em; }
+.ins-row small { color: var(--muted); font-size: 0.8rem; }
+.ins-row .warn-text { color: var(--warn); }
+.ins-share { height: 3px; border-radius: 3px; margin-top: 0.35rem; background: color-mix(in srgb, var(--text) 45%, transparent); }
+.ins-line { width: 100%; height: 48px; overflow: visible; }
+.ins-line polyline { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ins-row.pos polyline { stroke: var(--pos); } .ins-row.neg polyline { stroke: var(--neg); }
+.ins-line line { stroke: color-mix(in srgb, var(--text) 22%, transparent); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.ins-net { text-align: right; }
+
+.streak-row { display: flex; align-items: center; gap: 0.9rem; width: 100%; margin: 0 0 1rem; padding: 0.7rem 1.2rem; border-radius: 28px; color: var(--text); font: inherit; text-align: left; }
+button.streak-row { cursor: pointer; }
+body .streak-row.caution { border-color: color-mix(in srgb, var(--warn) 60%, transparent); }
+.streak-row b { display: block; }
+.streak-row small { color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+.streak-pips { flex: none; display: flex; gap: 4px; }
+.streak-pips i { width: 5px; height: 26px; border-radius: 5px; background: var(--warn); }
+
+@media (max-width: 860px) {
+  .ins-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 0.8rem; }
+  .ins-line { grid-row: 2; grid-column: 1 / -1; height: 42px; }
+  .ins-net small { max-width: 11rem; }
+}
+@media (max-width: 560px) {
+  .dial-wrap { grid-template-columns: minmax(0, 1fr); }
+  .dial-wrap .hh-top { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .spoke .lit { animation: none; } }

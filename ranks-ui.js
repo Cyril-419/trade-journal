@@ -145,12 +145,12 @@ function renderCheckinRow() {
   const mine = state.checkins && viewingMe() && state.checkins.get(day);
   if (mine && Ranks.rated(mine)) return box.replaceChildren(el("button", { class: "checkin-row done glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
     readyShape(readyNumbers(mine)),
-    el("span", {}, el("b", {}, `${Ranks.band(mine)} today`), el("small", {}, Ranks.RATINGS.map((r) => `${r.name} ${mine[r.id]}`).join(", "))),
+    el("span", {}, el("b", {}, `${Ranks.band(mine)} today`), el("small", {}, Ranks.RATINGS.map((r) => `${r.name} ${mine[r.id]}`).join(", ")), planLine(mine)),
     icon("down")));
   const show = state.checkins && viewingMe() && !state.checkins.has(day) && !Ranks.marketShut()
     && !state.trades.some((t) => isMine(t) && Ranks.dayOf(t.date) === day);
   box.replaceChildren(show ? el("button", { class: "checkin-row glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
-    el("span", {}, el("b", {}, "Before you trade"), el("small", {}, "Three taps and your checklist")),
+    el("span", {}, el("b", {}, "Before you trade"), el("small", {}, "Three taps, your plan and your checklist")),
     el("span", { class: "checkin-go" }, "Check in")) : "");
 }
 
@@ -195,6 +195,7 @@ function drawCheckin(saved) {
       el("div", {}, el("h3", {}, saved ? "Today's check-in" : "Before you trade"), el("p", { class: "muted small" }, "Only you see your answers. The crew sees that you checked in.")),
       el("button", { type: "button", class: "icon-btn", "data-close": "", "aria-label": "Close" }, icon("x"))),
     el("div", { class: "mind-fields" }, el("div", { class: "ready-top" }, shape, el("div", { role: "status" }, word, advice)), ...Ranks.RATINGS.map(rating)),
+    planFields(c, dirty),
     el("div", { id: "checkList" }),
     el("div", { class: "sheet-actions" }, el("p", { id: "checkinError", class: "error", role: "alert" }), del,
       el("button", { type: "button", class: "btn", "data-close": "" }, "Cancel"),
@@ -223,6 +224,36 @@ function checkInput(x, dirty, add) {
     onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); if (x.text.trim() && checkinDraft.checks.length < Ranks.MAX_CHECKS) add(); } } });
   input.value = x.text;
   return input;
+}
+
+// ---------------------------------------------------------------- today's plan: written in the check-in, shown on Home and above a new trade
+function planFields(c, dirty) {
+  const p = c.plan, focus = state.reviews && Reviews.focusFor(state.reviews, Reviews.mondayOf(c.day));
+  const bias = el("div", { class: "pill-group", role: "group", "aria-label": "Which way you lean" }, el("span", { class: "pill-glider", "aria-hidden": "true" }),
+    ...Ranks.BIASES.map((b) => el("button", { type: "button", class: `pill ${p.bias === b.id ? "active" : ""}`, dataset: { value: b.id } }, b.name)));
+  FX.pills(bias, (v) => { p.bias = v; dirty(); });
+  // Enter moves on instead of sending the check-in.
+  const line = (key, max, placeholder, label) => {
+    const input = el("input", { maxlength: max, placeholder, autocomplete: "off", "aria-label": label, oninput: () => { p[key] = input.value; dirty(); light(); }, onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } } });
+    input.value = p[key];
+    return input;
+  };
+  const levels = line("levels", Ranks.LEVELS_LENGTH, "NQ 21,450 and 21,380", "Your levels"), rule = line("rule", Ranks.RULE_LENGTH, "The one that matters today", "Your rule for today");
+  const ideas = Ranks.RULE_IDEAS.map((text) => el("button", { type: "button", class: "chip-s", onclick: () => { p.rule = rule.value = p.rule === text ? "" : text; dirty(); light(); } }, text));
+  function light() { ideas.forEach((b) => { const on = b.textContent === p.rule.trim(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); }
+  light();
+  return el("div", { class: "mind-fields plan-fields" },
+    el("div", { class: "check-head" }, el("b", {}, "Today's plan"), el("small", { class: "muted" }, "Optional")),
+    focus ? el("p", { class: "week-focus" }, el("small", {}, "This week's focus"), focus) : null,
+    bias,
+    el("div", { class: "field" }, el("span", { class: "field-label" }, "Levels"), levels),
+    el("div", { class: "field" }, el("span", { class: "field-label" }, "One rule"), rule, el("div", { class: "rule-ideas" }, ...ideas)));
+}
+function planLine(c, titled = false) {
+  if (!Ranks.hasPlan(c)) return null;
+  const { levels, rule } = c.plan;
+  return el("span", { class: "plan-line" }, titled ? el("small", {}, "Today's plan") : null,
+    c.plan.bias ? el("i", { class: "plan-bias" }, Ranks.biasName(c)) : null, rule ? el("b", {}, rule) : null, levels ? el("span", {}, levels) : null);
 }
 
 const CHECKIN_SAID = {
