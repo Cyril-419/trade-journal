@@ -405,7 +405,7 @@ function renderHome() {
   renderCheckinRow();
   renderStreakRow();
   renderReviewRow();
-  NewsPage.home();
+  NewsPage.home(replayCount);
   renderHero();
   renderAccountStrip();
   renderShareCard();

@@ -47,6 +47,21 @@ test("the warning counts down, holds after the release, then moves on", () => {
   assert.equal(w("2028-06-01T09:00-04:00"), null);
 });
 
+test("the banner rests for an hour, with one extra run when a release is close", () => {
+  const at = (iso) => { const now = ny(iso); return [N.warning(now), now]; };
+  const due = (iso, seen) => N.bannerDue(at(iso)[0], seen, ny(iso));
+  assert.equal(due("2027-01-13T07:00-05:00", null), true);
+  const seen = N.bannerSeen(at("2027-01-13T07:30-05:00")[0], null, ny("2027-01-13T07:30-05:00"));
+  assert.equal(due("2027-01-13T07:50-05:00", seen), false);
+  assert.equal(due("2027-01-13T08:05-05:00", seen), true); // CPI in 25 minutes
+  const again = N.bannerSeen(at("2027-01-13T08:05-05:00")[0], seen, ny("2027-01-13T08:05-05:00"));
+  assert.equal(due("2027-01-13T08:20-05:00", again), false);
+  assert.equal(due("2027-01-13T08:35-05:00", again), false);
+  assert.equal(due("2027-01-13T09:06-05:00", again), true);
+  assert.equal(due("2027-01-13T06:00-05:00", again), true); // a clock set back can't hide it for good
+  assert.equal(N.bannerDue(null, null, 0), true);
+});
+
 test("an old or finished list says so", () => {
   assert.equal(N.freshness(ny("2026-12-26T09:00-05:00")).stale, false);
   assert.equal(N.freshness(ny("2027-03-26T09:00-05:00")).stale, true);

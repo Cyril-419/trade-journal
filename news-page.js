@@ -1,4 +1,4 @@
-// The News page (globe, releases, headlines) and the news line on Home. Logic is in news.js, drawing the world in globe.js.
+// The News page (globe, releases, headlines) and the news banner on Home. Logic is in news.js, drawing the world in globe.js.
 "use strict";
 
 (function () {
@@ -208,24 +208,49 @@
   }
   const close = () => globe?.stop();
 
-  // ---------------------------------------------------------------- the line on Home
-  let told = "";
-  function home() {
-    const box = $("#newsLine"), now = Date.now(), w = N.warning(now), fresh = N.freshness(now);
-    if (!w) {
-      box.className = "news-line glass";
-      return box.replaceChildren(el("span", { class: "nl-main" }, el("b", {}, "News warnings have run out of dates"), el("small", {}, "Check the official calendars before you trade.")));
-    }
-    const names = w.together.map((e) => e.short).join(" + "), e = w.event;
-    const title = w.stage === "out" ? `${names} just came out` : `${names} in ${N.countdown(w.gap)}`;
-    const tip = fresh.stale ? `Times last checked ${plainDate(fresh.checked)}, so confirm this one.`
-      : w.stage === "now" || w.stage === "out" ? "Expect fast moves. Some firms limit trading around news." : "";
-    box.className = `news-line glass ${w.stage}`;
-    box.replaceChildren(el("i", { class: "nl-dot", "aria-hidden": "true" }),
-      el("span", { class: "nl-main" }, el("b", {}, title), el("small", {}, `${dayName(e.ms, now, tz())}, ${when(e)}`), tip ? el("small", { class: "nl-tip" }, tip) : null),
-      icon("news"));
+  // ---------------------------------------------------------------- the banner on Home
+  // It scrolls past once, folds away, and comes back an hour later (rules in news.js). The X ends it early.
+  const SEEN = "tradeJournal.newsSeen", PACE = 75; // pixels a second, slow enough to read
+  let told = "", seen = null, running = false, still = 0;
+  function bannerText(now, w) {
+    if (!w) return ["News warnings have run out of dates", "Check the official calendars before you trade."];
+    const fresh = N.freshness(now), e = w.event, names = w.together.map((x) => x.short).join(" + ");
+    const after = N.upcoming(now).find((x) => x.tier >= 2 && x.ms > e.ms);
+    return [w.stage === "out" ? `${names} just came out` : `${names} in ${N.countdown(w.gap)}`,
+      `${dayName(e.ms, now, tz())}, ${when(e)}`,
+      fresh.stale ? `Times last checked ${plainDate(fresh.checked)}, so confirm this one.` : w.stage === "now" || w.stage === "out" ? "Expect fast moves. Some firms limit trading around news." : "",
+      after ? `Then ${after.short}, ${dayName(after.ms, now, tz())}` : ""].filter(Boolean);
+  }
+  function home(arriving = false) {
+    const box = $("#newsLine"), now = Date.now(), w = N.warning(now);
     // One nudge per release if the journal is open when it gets close.
-    if (w.stage === "now" && w.gap <= 15 * N.MIN && told !== e.key) { told = e.key; toast(`${names} in ${N.countdown(w.gap)}. Mind your open trades.`); }
+    if (w?.stage === "now" && w.gap <= 15 * N.MIN && told !== w.event.key) { told = w.event.key; toast(`${w.together.map((e) => e.short).join(" + ")} in ${N.countdown(w.gap)}. Mind your open trades.`); }
+    // Never pushes the page down while you're reading further along.
+    if ((running && !arriving) || !box.parentElement.offsetHeight || (!arriving && scrollY > 8) || !N.bannerDue(w, seen, now)) return;
+    running = true;
+    const text = bannerText(now, w), done = () => finish(w);
+    const line = el("span", { class: "nl-text", onanimationend: done }, el("b", {}, text[0]), ...text.slice(1).map((t) => el("span", {}, t)));
+    box.className = `news-line glass ${w ? w.stage : ""} ${FX.reduced() ? "still" : ""}`;
+    box.replaceChildren(el("i", { class: "nl-dot", "aria-hidden": "true" }),
+      el("button", { type: "button", class: "nl-go", "aria-label": `${text.join(". ")}. Open News`, onclick: () => { tab = "ahead"; finish(w, true); openPage(); } }, line),
+      el("button", { type: "button", class: "row-x", "aria-label": "Close for an hour", onclick: done }, icon("x")));
+    line.style.setProperty("--run", `${((line.offsetWidth + line.parentElement.clientWidth) / PACE).toFixed(1)}s`);
+    clearTimeout(still);
+    if (FX.reduced()) still = setTimeout(done, 15_000); // no movement: it just stays long enough to read
+    if (!arriving) FX.fold(box, true);
+  }
+  async function finish(w, atOnce) {
+    if (!running) return;
+    const box = $("#newsLine"), stage = $("#stageScene").parentElement;
+    clearTimeout(still);
+    seen = N.bannerSeen(w, seen, Date.now());
+    try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch { /* storage full: remembered until you close the journal */ }
+    const above = box.getBoundingClientRect().bottom < 0, top = stage.getBoundingClientRect().top;
+    if (!atOnce && !above) await FX.fold(box);
+    box.classList.add("hidden");
+    box.replaceChildren();
+    if (above) scrollBy({ top: stage.getBoundingClientRect().top - top, behavior: "instant" }); // scrolled past it: hold your place
+    running = false;
   }
 
   function tick() {
@@ -236,7 +261,7 @@
 
   function init(deps) {
     ({ el, icon, tz, toast, openPage, isOpen } = deps);
-    $("#newsLine").addEventListener("click", () => { tab = "ahead"; openPage(); });
+    try { seen = JSON.parse(localStorage.getItem(SEEN) || "null"); } catch { /* shows it again */ }
     $("#newsTabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { tab = b.dataset.tab; render(); $("#newsList").scrollTop = 0; } });
     $("#globeMode").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { flat = b.dataset.mode === "2d"; globe?.setMode(flat); render(); } });
     $("#globeIn").addEventListener("click", () => globe?.zoom(1.6));

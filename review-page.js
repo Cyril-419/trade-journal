@@ -18,12 +18,26 @@ function reviewDraft(key) {
 }
 function clearReviewDraft() { try { localStorage.removeItem(REVIEW_DRAFT + state.me.id); } catch { /* nothing stored */ } }
 
+// The review you closed on Home with the X. It stays closed on this device; the next day or week is offered again.
+const REVIEW_CLOSED = "tradeJournal.reviewClosed.";
+const closedReview = () => { try { return localStorage.getItem(REVIEW_CLOSED + state.me.id); } catch { return null; } };
+
 // ---------------------------------------------------------------- Home: offered once you've traded, and for the week once the market shuts
 function renderReviewRow() {
   const due = state.reviews && viewingMe() && Reviews.due(S.collapseCopies(myTrades()), state.reviews, today(), Ranks.marketShut());
-  $("#reviewRow").replaceChildren(due ? el("button", { class: "checkin-row glass", type: "button", onclick: (e) => openReview(due, e.currentTarget) },
-    el("span", {}, el("b", {}, due.period === "week" ? "Week done?" : "Done for today?"), el("small", {}, "What worked, what to change")),
-    el("span", { class: "checkin-go" }, due.period === "week" ? "Review week" : "Review day")) : "");
+  if (!due || closedReview() === Reviews.keyOf(due)) return $("#reviewRow").replaceChildren();
+  const week = due.period === "week";
+  const row = el("div", { class: "review-row" },
+    el("button", { class: "checkin-row glass", type: "button", onclick: (e) => openReview(due, e.currentTarget) },
+      el("span", {}, el("b", {}, week ? "Week done?" : "Done for today?"), el("small", {}, "What worked, what to change")),
+      el("span", { class: "checkin-go" }, week ? "Review week" : "Review day")),
+    el("button", { class: "row-x", type: "button", "aria-label": "Close until the next review", onclick: async () => {
+      try { localStorage.setItem(REVIEW_CLOSED + state.me.id, Reviews.keyOf(due)); } catch { /* it comes back on the next draw */ }
+      toast(`Closed for ${week ? "this week" : "today"}. You can still review it in your Notebook.`);
+      await FX.fold(row);
+      row.remove();
+    } }, icon("x")));
+  $("#reviewRow").replaceChildren(row);
 }
 
 // ---------------------------------------------------------------- Notebook: the week's days, your streak, and what you wrote before
