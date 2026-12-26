@@ -17,15 +17,14 @@
       return { key: `${r.id} ${date}`, id: r.id, name: r.name, short: r.short, tier: r.tier, place: r.place, source: r.source, noTime: Boolean(r.noTime), expected: Boolean(r.expectedFrom && date >= r.expectedFrom), ms: clock.ms, ny: clock.date };
     })).sort((a, b) => a.ms - b.ms || b.tier - a.tier);
   }
-  const nyDay = (now) => new Intl.DateTimeFormat("en-CA", { timeZone: NY, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   const JUST_OUT = 15 * MIN; // how long a release counts as "just out"
 
   const upcoming = (now, list = events()) => list.filter((e) => e.ms > now - JUST_OUT);
   const nextHigh = (now, list = events()) => list.find((e) => e.tier >= 2 && e.ms > now) || null;
 
-  // The day's risk, by its biggest release: { level, today, high }.
+  // The trading day's risk, by its biggest release: { level, today, high }. The day starts at 6 PM New York, like the futures.
   function risk(now, list = events()) {
-    const day = nyDay(now), today = list.filter((e) => e.ny === day), high = today.filter((e) => e.tier >= 2);
+    const day = S.tradingToday(now), today = list.filter((e) => e.ny === day), high = today.filter((e) => e.tier >= 2);
     const level = today.some((e) => e.tier === 3) ? "Extreme" : high.length ? "High" : today.length ? "Medium" : "Low";
     return { level, today, high };
   }
@@ -178,7 +177,7 @@
     return { lat: Math.asin(Math.sin(e) * Math.sin(l)) / rad, lon: ((((ra - gmst) % 360) + 540) % 360) - 180 };
   }
 
-  const News = { NY, MIN, HOUR, DAY, MAX_AGE, HEADLINES_URL, SOURCES: Data.SOURCES, PLACES, events, nyDay, upcoming, nextHigh, risk, warning, freshness, countdown, ago, place, placeByIso, placeOf, topicOf, headlines, markers, sun };
+  const News = { NY, MIN, HOUR, DAY, MAX_AGE, HEADLINES_URL, SOURCES: Data.SOURCES, PLACES, events, upcoming, nextHigh, risk, warning, freshness, countdown, ago, place, placeByIso, placeOf, topicOf, headlines, markers, sun };
   if (node) module.exports = News;
   else root.News = News;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -9,7 +9,7 @@
   let el, icon, tz, toast, openPage, isOpen;
   const $ = (s) => document.querySelector(s);
 
-  const feed = { list: [], at: 0, state: "idle", retryAt: 0 };
+  const feed = { list: [], at: 0, state: "idle", retryAt: 0, fails: 0 };
   let globe = null, globeState = "idle", tab = "ahead", picked = null, flat = false, clock = 0;
 
   // One formatter per zone and shape: they're slow to make on a phone.
@@ -41,22 +41,23 @@
     if (feed.state === "loading" || now - feed.at < FRESH || now < feed.retryAt) return;
     feed.state = "loading";
     drawHeadlinesStatus();
-    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 20_000);
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45_000);
     try {
       const res = await fetch(N.HEADLINES_URL, { signal: stop.signal, credentials: "omit", referrerPolicy: "no-referrer" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const list = N.headlines(await res.json(), Date.now());
       if (!list.length) throw new Error("no headlines came back");
-      Object.assign(feed, { list, at: Date.now(), state: "ok" });
+      Object.assign(feed, { list, at: Date.now(), state: "ok", fails: 0 });
       try { localStorage.setItem(CACHE, JSON.stringify({ list, at: feed.at })); } catch { /* storage full: keep them in memory */ }
     } catch (e) {
       console.warn("Headlines not loaded:", e.message);
-      Object.assign(feed, { state: "failed", retryAt: Date.now() + 2 * N.MIN });
+      // The free service is often busy, so try again soon, then less and less.
+      Object.assign(feed, { state: "failed", retryAt: Date.now() + Math.min(5, 0.3 * 2 ** feed.fails++) * N.MIN });
     } finally { clearTimeout(timer); }
     if (isOpen()) render();
   }
   const feedLine = () => (feed.state === "loading" && !feed.at ? "Getting headlines…"
-    : feed.state === "failed" ? (feed.at ? `Couldn't update. These are from ${N.ago(Date.now() - feed.at)}.` : "Couldn't get headlines. Release times still work.")
+    : feed.state === "failed" ? (feed.at ? `Couldn't update. These are from ${N.ago(Date.now() - feed.at)}.` : "The headline service is busy. Trying again soon. Release times still work.")
       : feed.at ? `Updated ${N.ago(Date.now() - feed.at)}` : "Getting headlines…");
   const drawHeadlinesStatus = () => { const n = $("#newsFeedLine"); if (n) n.textContent = feedLine(); };
 
@@ -68,10 +69,11 @@
     try {
       const res = await fetch("world.json" + VERSION);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      globe = window.Globe.create({ stage: $("#globeStage"), canvas: $("#globeCanvas"), layer: $("#globeMarkers"), world: await res.json(), onPick: ({ iso, name }) => pick(iso && (N.placeByIso(iso)?.id || { name })) });
+      globe = window.Globe.create({ stage: $("#globeStage"), canvas: $("#globeCanvas"), layer: $("#globeMarkers"), world: await res.json(), photos: ["earth-day.webp", "earth-night.webp"].map((f) => f + VERSION), onPick: ({ iso, name }) => pick(iso && (N.placeByIso(iso)?.id || { name })) });
       if (!globe) throw new Error("WebGL isn't available");
       globeState = "ok";
-      globe.face(-60, 24);
+      const next = N.nextHigh(Date.now()), p = N.place(next?.place || "us");
+      globe.arrive(p.lon + 35, 24);
       globe.setMode(flat);
       drawMarkers();
       if (isOpen()) globe.start();
@@ -145,7 +147,7 @@
       el("h4", {}, "On the map"),
       el("ul", { class: "key-list" }, row("l3", "High impact release in the next 24 hours"), row("l2", "Conflict in the headlines, or a medium release today"), row("l1", "In today's market headlines")),
       el("h4", {}, "Event risk"),
-      el("p", { class: "small" }, "It follows the New York day. Extreme: CPI, the jobs report or a Fed decision. High: another high impact release. Medium: only smaller ones. Low: nothing on our list."),
+      el("p", { class: "small" }, "It follows the trading day, which starts at 6 PM New York. Extreme: CPI, the jobs report or a Fed decision. High: another high impact release. Medium: only smaller ones. Low: nothing on our list."),
       el("h4", {}, "What this can't warn you about"),
       el("p", { class: "small" }, "Fed speeches, weekly jobless claims, surprise news, and releases that move after our last check. Firms set their own news rules, so check yours."),
       el("h4", {}, "Where the times come from"),
@@ -160,7 +162,7 @@
     const stat = (label, value, note, cls) => el("div", { class: "news-stat" }, el("small", {}, label), el("b", { class: cls || "" }, value), el("small", {}, note));
     const conflict = new Set(feed.list.filter((h) => h.topic === "Conflict" && h.place).map((h) => h.place)).size;
     $("#newsStats").replaceChildren(
-      stat("Event risk today", r.level, r.today.length ? "New York day" : "Nothing on our list", { Extreme: "hot", High: "hot", Medium: "warm" }[r.level]),
+      stat("Event risk today", r.level, r.today.length ? "Trading day from 6 PM NY" : "Nothing on our list", { Extreme: "hot", High: "hot", Medium: "warm" }[r.level]),
       stat("Releases today", String(r.today.length), `${r.high.length} high impact`),
       stat("Next high impact", next ? N.countdown(next.ms - now) : "–", next ? `${next.short}, ${dayName(next.ms, now, tz()).replace(/^To/, "to")}` : "The list has run out"),
       stat("Conflict in the news", feed.at ? String(conflict) : "–", feed.at ? (conflict === 1 ? "place, last 24 hours" : "places, last 24 hours") : "No headlines yet"));

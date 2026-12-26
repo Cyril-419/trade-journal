@@ -31,7 +31,8 @@ test("a day's risk follows its biggest release", () => {
   assert.equal(N.risk(ny("2027-01-14T06:00-05:00")).level, "High"); // PPI
   assert.equal(N.risk(ny("2027-02-02T06:00-05:00")).level, "Medium"); // job openings
   assert.equal(N.risk(ny("2027-01-02T06:00-05:00")).level, "Low");
-  assert.equal(N.risk(ny("2027-01-13T23:30-05:00")).level, "Extreme"); // still the 13th in New York
+  assert.equal(N.risk(ny("2027-01-12T17:59-05:00")).level, "Low");
+  assert.equal(N.risk(ny("2027-01-12T18:01-05:00")).level, "Extreme"); // the 13th's session has opened
 });
 
 test("the warning counts down, holds after the release, then moves on", () => {

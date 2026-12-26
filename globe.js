@@ -1,4 +1,5 @@
 // The world on the News page: a globe that unrolls into a flat map. Plain WebGL, no library.
+// The land is NASA's satellite picture in black and white, with city lights on the side where it's night.
 // Country shapes (world.json, Natural Earth, public domain) are painted onto one picture that wraps the globe;
 // borders are drawn as real lines on top, so they stay sharp when you zoom in.
 // It only draws while it's on screen, and only when something moves.
@@ -27,13 +28,19 @@
       vMap = vec2((a.x + uLon) / 6.2831853 + 0.5, 0.5 - a.y / 3.14159265);
       gl_Position = vec4(vPos.xy * uView, 0.0, 1.0);
     }`;
-  const LAND_FS = `precision highp float; varying vec2 vMap; varying vec3 vPos, vN; uniform sampler2D uTex; uniform vec3 uSun; uniform float uMorph;
+  const LAND_FS = `precision highp float; varying vec2 vMap; varying vec3 vPos, vN; uniform sampler2D uTex, uDay, uNight; uniform vec3 uSun; uniform float uMorph, uPhoto;
     void main() {
       if (vPos.z < 0.0) discard;
       vec4 t = texture2D(uTex, vMap);
       float day = smoothstep(-0.16, 0.2, dot(normalize(vN), uSun));
       vec3 sea = vec3(0.026, 0.027, 0.03) + 0.02 * day;
-      vec3 c = mix(sea, t.rgb * mix(0.62, 1.12, day), t.a);
+      vec3 fill = t.rgb * mix(0.62, 1.12, day);
+      vec3 c = mix(sea, fill, smoothstep(0.0, 0.45, t.a));
+      float shot = pow(texture2D(uDay, vMap).r, 1.25), lights = texture2D(uNight, vMap).r;
+      vec3 photo = vec3(0.012) + shot * vec3(0.93, 0.96, 1.0) * mix(0.24, 0.86, day) + vec3(0.95, 0.93, 0.88) * lights * (1.0 - day);
+      float lit = dot(photo, vec3(0.333));
+      photo = mix(photo, t.rgb * (0.75 + 1.6 * lit), 0.8 * smoothstep(0.6, 1.0, t.a)); // countries in the news keep their relief
+      c = mix(c, photo, uPhoto * (1.0 - uMorph)); // the flat map stays a plain map
       float edge = pow(1.0 - clamp(vPos.z, 0.0, 1.0), 3.0);
       c += (1.0 - uMorph) * vec3(0.30, 0.31, 0.33) * edge * (0.35 + 0.65 * day);
       gl_FragColor = vec4(c, 1.0);
@@ -49,7 +56,7 @@
       vZ = here.z; vA = b.z;
       gl_Position = vec4((here.xy + n * b.y * uPx) * uView, 0.0, 1.0);
     }`;
-  const LINE_FS = `precision mediump float; varying float vZ, vA; void main() { if (vZ < 0.0) discard; float a = vA * smoothstep(0.0, 0.25, vZ); gl_FragColor = vec4(vec3(a), a * 0.0); }`;
+  const LINE_FS = `precision mediump float; varying float vZ, vA; uniform float uInk; void main() { if (vZ < 0.0) discard; float a = vA * uInk * smoothstep(0.0, 0.25, vZ); gl_FragColor = vec4(vec3(a), 0.0); }`;
   const GLOW_VS = `attribute vec2 a; varying vec2 v; uniform vec2 uView; uniform float uR; void main() { v = a * 1.5; gl_Position = vec4(v * uR * uView, 0.0, 1.0); }`;
   const GLOW_FS = `precision mediump float; varying vec2 v; uniform float uMorph; void main() { float d = length(v); float g = exp(-(d - 1.0) * 9.0) * smoothstep(1.5, 1.2, d) * step(0.985, d); gl_FragColor = vec4(vec3(0.2) * g * (1.0 - uMorph), 0.0); }`;
 
@@ -57,14 +64,14 @@
     return rings.map((r) => { const pts = []; let x = 0, y = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; y += r[i + 1]; pts.push([x / 20, y / 20]); } return pts; });
   }
 
-  function create({ stage, canvas, layer, world, onPick }) {
+  function create({ stage, canvas, layer, world, photos, onPick }) {
     const countries = Object.entries(world).map(([iso, c]) => ({ iso, name: c.n, rings: decode(c.r) }));
     const paint = document.createElement("canvas");
     paint.width = TEX_W; paint.height = TEX_H;
     const ctx = paint.getContext("2d");
     let gl, prog = {}, buf = {}, tex, w = 0, h = 0, dpr = 1, visible = false, on = false, raf = 0, last = 0, dirty = true, texDirty = true, lost = false;
     let keepOut = [], tint = new Map(), markers = [], picked = null, sun = { lat: 0, lon: 0 };
-    const view = { lon: -40, lat: 22, zoom: 1, morph: 0 }, goal = { mode: 0, fly: null, spin: true };
+    const view = { lon: -40, lat: 22, zoom: 1, morph: 0, photo: 0 }, goal = { mode: 0, fly: null, spin: true };
     const listeners = {};
 
     function compile(vs, fs) {
@@ -121,9 +128,16 @@
       prog = { land: compile(LAND_VS, LAND_FS), line: compile(LINE_VS, LINE_FS), glow: compile(GLOW_VS, GLOW_FS) };
       buildGrid(); buildLines();
       tex = gl.createTexture();
+      if (shots) sendShots();
       texDirty = dirty = true;
       return true;
     }
+
+    // The satellite pictures arrive after the globe is already up, and fade in.
+    let shots = null, shotTex = [];
+    function sendShots() { shotTex = shots.map((s) => { const x = gl.createTexture(); send(x, s, gl.LUMINANCE); return x; }); }
+    if (photos) Promise.all(photos.map((src) => { const i = new Image(); i.src = src; return i.decode().then(() => i); }))
+      .then((list) => { shots = list; if (!lost) sendShots(); redraw(); }).catch((e) => console.warn("Satellite pictures not loaded:", e.message));
 
     // Land in grey, places in the news in amber, a big release in red.
     const FILL = { 0: "#1d1e20", 1: "#3a3b3f", 2: "#4d3712", 3: "#5e1b28" };
@@ -133,18 +147,23 @@
       for (const c of countries) {
         ctx.beginPath();
         for (const r of c.rings) r.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"](X(x), Y(y)));
+        ctx.globalAlpha = tint.has(c.iso) ? 1 : 0.5; // how the shader tells news countries from the rest
         ctx.fillStyle = FILL[tint.get(c.iso) || 0];
         ctx.fill("evenodd");
-        ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1; ctx.stroke(); // closes hairline gaps between neighbours
+        if (tint.has(c.iso)) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1; ctx.stroke(); }
       }
-      gl.bindTexture(gl.TEXTURE_2D, tex);
+      send(tex, paint, gl.RGBA);
+      texDirty = false;
+    }
+    function send(texture, picture, format) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paint);
+      gl.texImage2D(gl.TEXTURE_2D, 0, format, format, gl.UNSIGNED_BYTE, picture);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      texDirty = false;
     }
 
     // Everything is measured in units where the stage is 2 units tall.
@@ -205,12 +224,15 @@
       gl.disable(gl.BLEND);
       common(prog.land);
       gl.uniform3f(prog.land.u.uSun, Math.cos(sa) * Math.sin(sl), Math.sin(sa), Math.cos(sa) * Math.cos(sl));
-      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1f(prog.land.u.uPhoto, view.photo);
+      [tex, ...shotTex].forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); });
+      gl.uniform1i(prog.land.u.uTex, 0); gl.uniform1i(prog.land.u.uDay, 1); gl.uniform1i(prog.land.u.uNight, 2);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.grid); bind(prog.land.a.a, 2, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.gridIdx);
       gl.drawElements(gl.TRIANGLES, buf.gridCount, gl.UNSIGNED_SHORT, 0);
       gl.enable(gl.BLEND);
       common(prog.line);
+      gl.uniform1f(prog.line.u.uInk, 1 - 0.42 * view.photo * (1 - f.m)); // quieter borders over the satellite picture
       gl.uniform1f(prog.line.u.uPx, (1.1 / h) * (dpr > 1 ? 0.75 : 1));
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.lines); bind(prog.line.a.a, 4, 32, 0); bind(prog.line.a.b, 4, 32, 16);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.lineIdx);
@@ -251,6 +273,7 @@
         view.morph = still ? goal.mode : clamp(view.morph + Math.sign(goal.mode - view.morph) * dt / 0.9, Math.min(view.morph, goal.mode), Math.max(view.morph, goal.mode));
         moving = true;
       }
+      if (shotTex.length && view.photo < 1) { view.photo = still ? 1 : Math.min(1, view.photo + dt / 0.8); moving = true; }
       if (goal.fly) {
         const g = goal.fly, e = still ? 1 : 1 - Math.exp(-dt * 4.5), dx = wrap(g.lon - view.lon), dy = g.lat - view.lat, dz = g.zoom - view.zoom;
         view.lon += dx * e; view.lat += dy * e; view.zoom += dz * e;
@@ -332,8 +355,12 @@
       setMode(flat) { goal.mode = flat ? 1 : 0; wake(); },
       zoom(by) { goal.spin = false; goal.fly = { lon: view.lon, lat: view.lat, zoom: clamp((goal.fly?.zoom || view.zoom) * by, 1, 6) }; wake(); },
       home() { coast = 0; goal.fly = { lon: view.lon, lat: 22, zoom: 1 }; goal.spin = true; wake(); },
-      face(lon, lat) { view.lon = lon; view.lat = lat; redraw(); },
-      view,
+      // The opening move: grow from a dot while turning to a place, then drift.
+      arrive(lon, lat) {
+        if (reducedQuery.matches) Object.assign(view, { lon, lat, zoom: 1 });
+        else { Object.assign(view, { lon: lon - 80, lat: lat - 10, zoom: 0.15 }); goal.fly = { lon, lat, zoom: 1 }; }
+        redraw();
+      },
     };
   }
 

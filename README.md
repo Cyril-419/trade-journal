@@ -39,6 +39,7 @@ news.js         release times, event risk, warnings, headline sorting, no DOM
 news-page.js    the News page and the news line on Home
 globe.js        the globe and flat map, plain WebGL
 world.json      country shapes (Natural Earth, public domain)
+earth-*.webp    NASA Blue Marble and city lights (public domain), in black and white
 wallpaper.webp  light mode background
 cars.js         the cars on Home and which one shows each day
 cybertruck.webp the Cybertruck for the top of Home (our own 3D model and render)
