@@ -230,7 +230,7 @@ function countUp(node, target, format) {
   node.countFrame = requestAnimationFrame(step);
 }
 
-// Today's car. Only this one picture is downloaded, never all seven.
+// Today's car. Only this one picture is downloaded, never all of them.
 const ASSET_VERSION = new URL(document.currentScript.src).search;
 function renderCar() {
   const car = Cars.forDate(state.settings, new Date()), src = car.src + ASSET_VERSION, img = $("#heroCar");

@@ -182,7 +182,7 @@ function showJournalView(view) {
 const journalView = () => $("#journal-page").dataset.view;
 
 // ---------------------------------------------------------------- a car at the top of each page
-const PAGE_CARS = { journal: "cullinan", notebook: "gwagon", crew: "720s", analytics: "gt3rs", odds: "aventador", calendar: "laferrari", settings: "cybertruck" };
+const PAGE_CARS = { journal: "chiron", notebook: "utopia", crew: "corvette", analytics: "jesko", odds: "aventador", calendar: "laferrari", settings: "cybertruck" };
 function renderPageCar(page) {
   const top = $("#pageTop"), img = $("#pageCar"), car = PAGE_CARS[page];
   top.classList.toggle("has-car", Boolean(car));
