@@ -546,11 +546,30 @@ function renderJournal() {
     th.dataset.dir = th.dataset.sort === key ? (dir > 0 ? "▲" : "▼") : "";
   });
   $("#emptyJournal").classList.toggle("hidden", rows.length > 0);
-  const on = ["#accountFilter", "#symbolFilter", "#sideFilter", "#sessionFilter", "#resultFilter", "#fromFilter", "#toFilter"].filter((x) => $(x).value).length;
-  $("#filterToggle").textContent = on ? `Filters · ${on}` : "Filters";
-  $("#filterToggle").classList.toggle("on", on > 0);
+  renderFilterState();
   $("#sortSelect").value = [...$("#sortSelect").options].some((o) => o.value === `${key}:${dir}`) ? `${key}:${dir}` : "";
   renderPayoutList();
+}
+
+const JOURNAL_FILTERS = ["#accountFilter", "#symbolFilter", "#sideFilter", "#resultFilter", "#sessionFilter", "#fromFilter", "#toFilter"];
+
+// The filters sit behind one button, so each one that's on also shows as a chip you can tap off.
+function renderFilterState() {
+  const on = JOURNAL_FILTERS.map((x) => $(x)).filter((f) => f.value);
+  const day = (v) => new Date(v + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const label = (f) => f.id === "fromFilter" ? `From ${day(f.value)}` : f.id === "toFilter" ? `To ${day(f.value)}` : f.selectedOptions[0].textContent;
+  $("#filterToggle").textContent = on.length ? `Filters · ${on.length}` : "Filters";
+  $("#filterToggle").classList.toggle("on", on.length > 0);
+  $("#filterClear").disabled = !on.length;
+  $("#filterChips").replaceChildren(...on.map((f) => el("button", { class: "chip-s", type: "button", "aria-label": `Remove filter: ${label(f)}`,
+    onclick: () => { f.value = ""; renderJournal(); ($("#filterChips button") || $("#filterToggle")).focus({ preventScroll: true }); } }, label(f), el("span", { "aria-hidden": "true" }, "×"))));
+}
+
+function openFilters(open) {
+  $("#filterPanel").hidden = !open;
+  $("#filterToggle").setAttribute("aria-expanded", String(open));
+  // On a phone the panel is taller than what's left of the screen, so bring its top up.
+  if (window.matchMedia("(max-width: 860px)").matches) $(".toolbar").scrollIntoView({ block: "start", behavior: FX.reduced() ? "auto" : "smooth" });
 }
 
 function renderPayoutList() {
@@ -2265,10 +2284,11 @@ function wire() {
 
   // Journal
   ["#groupCopies", "#searchInput", "#accountFilter", "#sessionFilter", "#symbolFilter", "#sideFilter", "#resultFilter", "#fromFilter", "#toFilter"].forEach((s) => $(s).addEventListener("input", renderJournal));
-  $("#filterToggle").addEventListener("click", (e) => {
-    const open = $(".toolbar").classList.toggle("open");
-    e.currentTarget.setAttribute("aria-expanded", String(open));
-  });
+  $("#filterToggle").addEventListener("click", () => openFilters($("#filterPanel").hidden));
+  $("#filterDone").addEventListener("click", () => { openFilters(false); $("#filterToggle").focus({ preventScroll: true }); });
+  $("#filterClear").addEventListener("click", () => { JOURNAL_FILTERS.forEach((x) => { $(x).value = ""; }); renderJournal(); $("#filterDone").focus({ preventScroll: true }); });
+  document.addEventListener("pointerdown", (e) => { if (!$("#filterPanel").hidden && !e.target.closest("#filterPanel, #filterToggle")) openFilters(false); });
+  $("#filterPanel").addEventListener("keydown", (e) => { if (e.key === "Escape") { openFilters(false); $("#filterToggle").focus({ preventScroll: true }); } });
   $("#sortSelect").addEventListener("change", (e) => {
     const [key, dir] = e.target.value.split(":");
     state.sort = { key, dir: Number(dir) };

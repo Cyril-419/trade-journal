@@ -213,26 +213,32 @@
             <button class="pill active" type="button" data-value="journal">Trades</button>
             <button class="pill" type="button" data-value="notebook">Notebook</button>
           </div>
-          <div class="pill-group" id="journalViews">
-            <span class="pill-glider" aria-hidden="true"></span>
-            <button class="pill active" type="button" data-value="list">List</button>
-            <button class="pill" type="button" data-value="days">Days</button>
-            <button class="pill" type="button" data-value="best">Highlights</button>
+          <div class="journal-bar">
+            <div class="pill-group" id="journalViews">
+              <span class="pill-glider" aria-hidden="true"></span>
+              <button class="pill active" type="button" data-value="list">List</button>
+              <button class="pill" type="button" data-value="days">Days</button>
+              <button class="pill" type="button" data-value="best">Highlights</button>
+            </div>
+            <div class="toolbar not-best">
+              <input id="searchInput" type="search" placeholder="Search trades" aria-label="Search setup or notes" />
+              <button id="filterToggle" class="btn" type="button" aria-expanded="false" aria-controls="filterPanel">Filters</button>
+              <select id="sortSelect" class="phone-only only-list" aria-label="Sort"><option value="" hidden>Sort</option><option value="date:-1">Newest</option><option value="date:1">Oldest</option><option value="pnl:-1">Best P&amp;L</option><option value="pnl:1">Worst P&amp;L</option></select>
+              <div id="filterPanel" class="filter-panel glass" role="group" aria-label="Filters" hidden>
+                <label>Account<select id="accountFilter"><option value="">All accounts</option></select></label>
+                <label>Instrument<select id="symbolFilter"><option value="">All instruments</option></select></label>
+                <label>Side<select id="sideFilter"><option value="">Long &amp; short</option><option value="long">Long</option><option value="short">Short</option></select></label>
+                <label>Result<select id="resultFilter"><option value="">All results</option><option value="win">Winners</option><option value="loss">Losers</option><option value="be">Break even</option></select></label>
+                <label class="wide">Session<select id="sessionFilter"><option value="">All sessions</option><option value="asia">Asia</option><option value="london">London</option><option value="nyam">NY AM</option><option value="nypm">NY PM</option><option value="none">No session</option></select></label>
+                <label>From<input id="fromFilter" type="date" /></label>
+                <label>To<input id="toFilter" type="date" /></label>
+                <label class="switch wide"><input type="checkbox" id="groupCopies" checked /> <span>Group copies</span></label>
+                <div class="filter-foot wide"><button id="filterClear" class="btn" type="button">Clear all</button><button id="filterDone" class="btn primary" type="button">Done</button></div>
+              </div>
+            </div>
           </div>
+          <div id="filterChips" class="filter-chips not-best" role="group" aria-label="Filters that are on"></div>
           <div id="bestCards" class="best-cards only-best"></div>
-          <div class="toolbar not-best">
-            <input id="searchInput" type="search" placeholder="Search setup or notes…" aria-label="Search trades" />
-            <button id="filterToggle" class="btn phone-only" type="button" aria-expanded="false">Filters</button>
-            <select id="sortSelect" class="phone-only only-list" aria-label="Sort"><option value="" hidden>Sort</option><option value="date:-1">Newest</option><option value="date:1">Oldest</option><option value="pnl:-1">Best P&amp;L</option><option value="pnl:1">Worst P&amp;L</option></select>
-            <select id="accountFilter" aria-label="Account"><option value="">All accounts</option></select>
-            <select id="symbolFilter" aria-label="Instrument"><option value="">All instruments</option></select>
-            <select id="sideFilter" aria-label="Side"><option value="">Long &amp; short</option><option value="long">Long</option><option value="short">Short</option></select>
-            <label class="switch toolbar-switch"><input type="checkbox" id="groupCopies" checked /> <span>Group copies</span></label>
-            <select id="sessionFilter" aria-label="Session"><option value="">All sessions</option><option value="asia">Asia</option><option value="london">London</option><option value="nyam">NY AM</option><option value="nypm">NY PM</option><option value="none">No session</option></select>
-            <select id="resultFilter" aria-label="Result"><option value="">All results</option><option value="win">Winners</option><option value="loss">Losers</option><option value="be">Break even</option></select>
-            <input id="fromFilter" type="date" aria-label="From date" />
-            <input id="toFilter" type="date" aria-label="To date" />
-          </div>
           <div id="dayList" class="day-list panel glass only-days" style="padding:0"></div>
           <button id="moreDays" class="btn only-days hidden" type="button"></button>
           <div class="table-wrap glass only-list">
