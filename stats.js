@@ -439,6 +439,39 @@
     return { kind, count };
   }
 
+  // One running total per instrument, best first. `recent` is its last 10 trades (or the
+  // newer half of fewer), once there are 8 to go on.
+  function instrumentLines(trades) {
+    const by = new Map();
+    for (const t of sortByDate(trades)) { if (!by.has(t.symbol)) by.set(t.symbol, []); by.get(t.symbol).push(t); }
+    return [...by].map(([symbol, list]) => {
+      let run = 0;
+      const curve = [0, ...list.map((t) => (run = round2(run + tradePnl(t))))];
+      const count = Math.min(10, Math.floor(list.length / 2));
+      const recent = list.length >= 8 ? { count, net: round2(run - curve.at(-1 - count)) } : null;
+      return { symbol, trades: list, net: run, curve, recent };
+    }).sort((a, b) => b.net - a.net);
+  }
+
+  // On a losing streak of two or more: how the next trade went the other times it got this far, and every
+  // other trade to compare with. `after` is how many losses that looks back on: as many as there are now,
+  // or fewer when that hasn't happened often enough to say anything. null when there's no such streak.
+  function afterLosses(trades, tz) {
+    const now = streak(trades, tz);
+    if (now.kind !== "loss" || now.count < 2) return null;
+    const rows = byTradingDay(trades, tz).map((r) => r.t), before = [];
+    let run = 0;
+    for (const t of rows) {
+      before.push(run);
+      const o = outcome(t);
+      run = o === "loss" ? run + 1 : o === "win" ? 0 : run;
+    }
+    const pick = (n) => rows.filter((_, i) => before[i] >= n), decided = (list) => list.filter((t) => outcome(t) !== "be").length;
+    let after = now.count;
+    while (after > 2 && decided(pick(after)) < MIN_SAMPLE + 2) after--;
+    return { count: now.count, after, next: pick(after), rest: rows.filter((_, i) => before[i] < after), lastDate: rows.at(-1).date };
+  }
+
   // One month's results by week (Monday to Sunday), cut at the month's edges so the weeks add up to the month.
   // month is 0 to 11. Weeks with no trades and no payouts are left out.
   function monthWeeks(trades, payouts, year, month) {
@@ -708,7 +741,7 @@
     INSTRUMENTS, canonicalSymbol, pointValue, tickSize,
     tradePnl, tradePoints, tradeTicks, plannedRisk, plannedReward, rMultiple, levelWarnings, outcome,
     summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, weekdayBars, dailyPnl,
-    SESSIONS, tradingDay, tradingToday, sessionAt, sessionOf, nyClock, byTradingDay, weekdaySessionGrid, halfHours, standout, rSpread, streak, monthWeeks, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
+    SESSIONS, tradingDay, tradingToday, sessionAt, sessionOf, nyClock, byTradingDay, weekdaySessionGrid, halfHours, standout, rSpread, streak, instrumentLines, afterLosses, MIN_SAMPLE, monthWeeks, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
     periodRange, tradesInRange, periodStats, accountTotals, defaultPayoutAccount, accountStatus, collapseCopies,
     typoWarnings, newFromOwnCsv, toCsv, fromCsv, parseCsvRows, normalizeTrade, validateTrade, sortByDate, newId, round2,
   };

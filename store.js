@@ -16,8 +16,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")
           || JSON.parse(localStorage.getItem(LEGACY_KEY) || "null") || {};
-        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], mindset: saved.mindset || {}, notes: saved.notes || [], checkins: saved.checkins || {}, name: saved.name || "You", avatar: saved.avatar || null };
-      } catch { return { trades: [], accounts: [], payouts: [], mindset: {}, notes: [], checkins: {}, name: "You" }; }
+        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], mindset: saved.mindset || {}, notes: saved.notes || [], checkins: saved.checkins || {}, reviews: saved.reviews || {}, name: saved.name || "You", avatar: saved.avatar || null };
+      } catch { return { trades: [], accounts: [], payouts: [], mindset: {}, notes: [], checkins: {}, reviews: {}, name: "You" }; }
     };
     const write = (data) => localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
 
@@ -108,6 +108,14 @@
         return row;
       },
       async deleteCheckin(day) { const d = read(); delete d.checkins[day]; write(d); },
+      async listReviews() { return Object.values(read().reviews); },
+      async saveReview(r) {
+        const d = read(), key = `${r.period}:${r.start}`, now = new Date().toISOString();
+        const row = d.reviews[key] = { ...r, created_at: d.reviews[key]?.created_at || now, updated_at: now };
+        write(d);
+        return row;
+      },
+      async deleteReview(r) { const d = read(); delete d.reviews[`${r.period}:${r.start}`]; write(d); },
       async crewEffort() { return { checkins: [], answered: [] }; }, // only you here, and your own is already loaded
       async deleteTrade(t) { const d = read(); d.trades = d.trades.filter((x) => x.id !== t.id); delete d.mindset[t.id]; write(d); },
       async deleteAllMine() { const d = read(); d.trades = []; d.mindset = {}; d.checkins = {}; write(d); },
@@ -149,7 +157,8 @@
     const NCOLS = "id,kind,title,body,week,trade_ids,pinned,created_at,updated_at";
     const PCOLS = "id,user_id,account_id,date,amount,note,created_at";
     const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,created_at";
-    const CCOLS = "day,energy,focus,calm,checks,created_at";
+    const CCOLS = "day,energy,focus,calm,checks,plan,created_at";
+    const RCOLS = "period,start,score,worked,change,focus,created_at,updated_at";
     const toRow = (t) => ({
       date: t.date, symbol: t.symbol, side: t.side, qty: t.qty, entry: t.entry, exit: t.exit,
       stop: t.stop, target: t.target, fees: t.fees, setup: t.setup, notes: t.notes, screenshot: t.screenshot,
@@ -371,13 +380,30 @@
       },
       async saveCheckin(c) {
         const { data, error } = await sb.from("checkins")
-          .upsert({ user_id: user.id, day: c.day, energy: c.energy, focus: c.focus, calm: c.calm, checks: c.checks }, { onConflict: "user_id,day" })
+          .upsert({ user_id: user.id, day: c.day, energy: c.energy, focus: c.focus, calm: c.calm, checks: c.checks, plan: c.plan }, { onConflict: "user_id,day" })
           .select(CCOLS).single();
         fail(error);
         return data;
       },
       async deleteCheckin(day) {
         const { error } = await sb.from("checkins").delete().eq("user_id", user.id).eq("day", day);
+        fail(error);
+      },
+      // Reviews are private too: one a day and one a week, only readable by the person who wrote it.
+      async listReviews() {
+        const { data, error } = await sb.from("reviews").select(RCOLS).eq("user_id", user.id).order("start", { ascending: false }).limit(1000);
+        fail(error);
+        return data;
+      },
+      async saveReview(r) {
+        const { data, error } = await sb.from("reviews")
+          .upsert({ user_id: user.id, period: r.period, start: r.start, score: r.score, worked: r.worked, change: r.change, focus: r.focus, updated_at: new Date().toISOString() }, { onConflict: "user_id,period,start" })
+          .select(RCOLS).single();
+        fail(error);
+        return data;
+      },
+      async deleteReview(r) {
+        const { error } = await sb.from("reviews").delete().eq("user_id", user.id).eq("period", r.period).eq("start", r.start);
         fail(error);
       },
       // What the crew's points need from the private tables: who checked in when, and which trades have

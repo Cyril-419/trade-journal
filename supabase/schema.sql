@@ -280,6 +280,39 @@ $$;
 revoke all on function public.crew_effort() from public, anon;
 grant execute on function public.crew_effort() to authenticated;
 
+-- 3g. Today's plan and reviews ------------------------------------------------------
+-- (Safe to run on an existing journal: it only adds what's missing.)
+-- The plan for the day sits on the check-in, so it's private in the same way: { bias, levels, rule }.
+alter table public.checkins add column if not exists plan jsonb not null default '{}'
+  check (jsonb_typeof(plan) = 'object' and pg_column_size(plan) <= 2000);
+-- Private: how you say a day or a week went is only visible to you. One review for each.
+create table if not exists public.reviews (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  period text not null check (period in ('day', 'week')),
+  start date not null, -- the trading day, or the Monday of the week
+  score smallint not null check (score between 1 and 5),
+  worked text not null default '' check (char_length(worked) <= 1000),
+  change text not null default '' check (char_length(change) <= 1000),
+  focus text not null default '' check (char_length(focus) <= 160),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, period, start),
+  check (period = 'day' or extract(isodow from start) = 1)
+);
+alter table public.reviews enable row level security;
+drop policy if exists "read own reviews" on public.reviews;
+drop policy if exists "insert own reviews" on public.reviews;
+drop policy if exists "update own reviews" on public.reviews;
+drop policy if exists "delete own reviews" on public.reviews;
+create policy "read own reviews" on public.reviews
+  for select to authenticated using (user_id = auth.uid() and public.is_member());
+create policy "insert own reviews" on public.reviews
+  for insert to authenticated with check (user_id = auth.uid() and public.is_member());
+create policy "update own reviews" on public.reviews
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member());
+create policy "delete own reviews" on public.reviews
+  for delete to authenticated using (user_id = auth.uid() and public.is_member());
+
 -- 4. Screenshot storage --------------------------------------------------------
 -- Private bucket. Files live at <user id>/<file>. Members can view all, upload/delete only their own.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -349,12 +382,13 @@ revoke all on public.accounts from anon;
 revoke all on public.payouts from anon;
 revoke all on public.trade_mindset from anon;
 revoke all on public.notes from anon;
+revoke all on public.reviews from anon;
 revoke all on public.checkins from anon;
 
 -- Signed-in users need table access for the rules above to apply. Newer Supabase
 -- projects don't grant it automatically, so grant it here (the policies still decide
 -- which rows each person can see or change).
-grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts, public.trade_mindset, public.notes, public.checkins to authenticated;
+grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts, public.trade_mindset, public.notes, public.checkins, public.reviews to authenticated;
 
 -- The trigger functions are only meant to run as triggers, never be called through the API.
 revoke execute on function public.check_trade_account() from public, anon, authenticated;

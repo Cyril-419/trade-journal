@@ -1,0 +1,73 @@
+/* Reviews (Home nudge, Notebook panel, sheet) and today's plan. */
+#reviewPanel { margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }
+#reviewPanel.hidden { display: none; }
+#reviewPanel .panel-head { margin: 0; }
+#reviewPanel { scroll-margin-top: 6rem; }
+.review-runs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
+.day-tile .narrow { display: none; }
+.review-runs .tag { text-transform: none; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); font-variant-numeric: tabular-nums; }
+.review-week { display: flex; align-items: center; gap: 0.5rem; }
+.review-week > b { min-width: 9.5rem; text-align: center; font-variant-numeric: tabular-nums; }
+.review-week .btn { margin-left: auto; }
+.review-week .icon-btn:disabled { opacity: 0.3; cursor: default; }
+.day-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; }
+.day-tile { font: inherit; color: var(--text); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 0.3rem; min-height: 6.2rem; padding: 0.8rem 0.9rem; border-radius: 20px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--rim); transition: transform 0.3s var(--spring); font-variant-numeric: tabular-nums; }
+.day-tile:not(:disabled):hover { transform: translateY(-2px); }
+.day-tile:disabled { cursor: default; opacity: 0.45; box-shadow: none; }
+.day-tile.now { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+.day-tile small { color: var(--muted); font-size: 0.8rem; }
+.day-tile b { font-size: 1.05rem; letter-spacing: -0.02em; white-space: nowrap; }
+.day-todo { margin-top: auto; font-size: 0.8rem; font-weight: 600; min-height: 1em; }
+.day-tile .score-dots { margin-top: auto; }
+.score-dots { display: inline-flex; gap: 4px; align-items: center; min-height: 1em; }
+.score-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.score-dots i.on { background: var(--text); }
+.review-list { display: flex; flex-direction: column; }
+.review-item { font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-top: 1px solid var(--hairline); padding: 0.75rem 0.1rem; cursor: pointer; display: grid; grid-template-columns: 14rem minmax(0, 1fr) auto; gap: 0.2rem 1rem; align-items: center; font-variant-numeric: tabular-nums; }
+.review-when { display: flex; flex-direction: column; gap: 0.15rem; }
+.review-said { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#reviewPanel > .link-btn { align-self: flex-start; padding-left: 0; }
+
+.review-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); gap: 0.6rem; }
+.review-stats > div { padding: 0.7rem 0.9rem; border-radius: 18px; background: var(--field); display: flex; flex-direction: column; }
+.review-stats small { color: var(--muted); font-size: 0.78rem; }
+.review-stats b { font-size: 1.2rem; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.review-see { align-self: flex-start; padding: 0; }
+body[data-theme] #reviewModal textarea { resize: none; overflow: hidden; line-height: 1.5; }
+.review-plan { display: flex; flex-direction: column; gap: 0.3rem; }
+.review-plan > small, .week-focus small { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+.week-focus { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+/* ----- today's plan */
+.plan-fields .check-head small { font-size: 0.8rem; }
+.plan-fields > .pill-group { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
+.rule-ideas { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.15rem; }
+.plan-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; min-width: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+.plan-line > small { color: var(--muted); font-size: 0.8rem; }
+.plan-line b { font-weight: 600; font-size: inherit; }
+.plan-line > span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.plan-bias { font-style: normal; font-weight: 600; padding: 0.12rem 0.6rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
+.checkin-row.done .plan-line { flex: 1 0 100%; margin: 0.2rem 0 0.15rem; }
+.checkin-row.done:has(.plan-line) { border-radius: 28px; padding-block: 0.6rem; }
+#planNote:empty { display: none; }
+#planNote .plan-line { padding: 0.65rem 0.9rem; border-radius: 16px; background: var(--field); }
+
+@media (max-width: 860px) {
+  .day-tiles { gap: 0.35rem; }
+  .day-tile { padding: 0.6rem 0.5rem; border-radius: 16px; min-height: 5.6rem; }
+  .day-tile b { font-size: 0.82rem; letter-spacing: -0.04em; }
+  .day-tile small span { display: block; }
+  .day-tile .wide { display: none; } .day-tile .narrow { display: inline; }
+  .review-stats > :nth-child(1):nth-last-child(5) { grid-column: 1 / -1; }
+  /* With a plan under it, the ratings would push the car off a phone screen. */
+  .checkin-row.done > span:has(.plan-line) > small { display: none; }
+  .day-tile .score-dots { gap: 2px; } .day-tile .score-dots i { width: 6px; height: 6px; }
+  .day-todo { font-size: 0.75rem; }
+  .review-week { flex-wrap: wrap; }
+  .review-week > b { flex: 1; min-width: 0; }
+  .review-week .btn { flex: 1 0 100%; margin: 0; }
+  .review-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .review-said { grid-row: 2; grid-column: 1 / -1; }
+  .rule-ideas .chip-s { min-height: 38px; }
+  .review-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

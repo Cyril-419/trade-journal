@@ -148,13 +148,24 @@
   const DEFAULT_CHECKS = ["I know what news is out today", "My levels are marked", "I know which setup I'm waiting for", "I know the loss that ends my day"];
   const MAX_CHECKS = 8, CHECK_LENGTH = 80;
 
-  // { day, energy, focus, calm: 1-5 | null, checks: [{ text, done }] }
+  // The plan for the day is optional: which way you lean, your levels, and the one rule that matters today.
+  const BIASES = [{ id: "bullish", name: "Bullish" }, { id: "bearish", name: "Bearish" }, { id: "neutral", name: "Neutral" }];
+  const RULE_IDEAS = ["Two trades max", "Only A+ setups", "Stop after two losses", "No trades into news", "Full size only on my best setup"];
+  const LEVELS_LENGTH = 200, RULE_LENGTH = 120;
+  function normalizePlan(p) {
+    const text = (v, max) => String(v || "").trim().slice(0, max);
+    return { bias: BIASES.some((b) => b.id === p?.bias) ? p.bias : null, levels: text(p?.levels, LEVELS_LENGTH), rule: text(p?.rule, RULE_LENGTH) };
+  }
+  const hasPlan = (c) => Boolean(c && (c.plan.bias || c.plan.levels || c.plan.rule));
+  const biasName = (c) => BIASES.find((b) => b.id === c.plan.bias)?.name || "";
+
+  // { day, energy, focus, calm: 1-5 | null, checks: [{ text, done }], plan: { bias, levels, rule } }
   function normalizeCheckin(c = {}) {
     const rate = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null; };
     const checks = (Array.isArray(c.checks) ? c.checks : [])
       .map((x) => ({ text: String(x?.text || "").trim().slice(0, CHECK_LENGTH), done: x?.done === true }))
       .filter((x) => x.text).slice(0, MAX_CHECKS);
-    return { day: String(c.day || "").slice(0, 10), energy: rate(c.energy), focus: rate(c.focus), calm: rate(c.calm), checks, created_at: c.created_at || null };
+    return { day: String(c.day || "").slice(0, 10), energy: rate(c.energy), focus: rate(c.focus), calm: rate(c.calm), checks, plan: normalizePlan(c.plan), created_at: c.created_at || null };
   }
   const rated = (c) => RATINGS.every((r) => c[r.id] !== null);
   const ready = (c) => S.round2(RATINGS.reduce((a, r) => a + c[r.id], 0) / RATINGS.length);
@@ -184,7 +195,7 @@
     };
   }
 
-  const api = { RANKS, EARN, CHALLENGES, RATINGS, DEFAULT_CHECKS, MAX_CHECKS, CHECK_LENGTH, LOG_DAYS, dayOf, challengeFor, marketShut, ranPastStop, score, rankFor, normalizeCheckin, rated, band, report };
+  const api = { RANKS, EARN, CHALLENGES, RATINGS, DEFAULT_CHECKS, MAX_CHECKS, CHECK_LENGTH, BIASES, RULE_IDEAS, LEVELS_LENGTH, RULE_LENGTH, hasPlan, biasName, LOG_DAYS, dayOf, challengeFor, marketShut, ranPastStop, score, rankFor, normalizeCheckin, rated, band, report };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Ranks = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -33,6 +33,7 @@ function renderNotebook() {
   if (!ready) return;
   const all = myTrades(), rows = S.collapseCopies(all);
   renderWeekPlan(rows);
+  renderReviews(rows);
   renderLesson();
   renderNoteGrid(rows, all);
 }
@@ -44,15 +45,16 @@ function renderWeekPlan(rows) {
   const head = el("div", { class: "panel-head" }, el("h3", {}, ahead ? "Next week" : "This week"), el("span", { class: "muted small" }, Notes.weekLabel(week)));
   // At the weekend, the week that just ended is still one tap away.
   const back = ahead ? Notes.planFor(state.notes, now) : null;
-  const foot = back ? el("button", { class: "link-btn small", type: "button", onclick: (e) => openNote(back, e.currentTarget) }, "Write how last week went") : null;
-  const result = ahead ? null : weekResult(week, rows);
+  const foot = back ? el("button", { class: "link-btn small", type: "button", onclick: (e) => openNote(back, e.currentTarget) }, "Open this week's plan") : null;
+  const focus = state.reviews && Reviews.focusFor(state.reviews, week);
+  const result = [ahead ? null : weekResult(week, rows), focus ? el("p", { class: "week-focus" }, el("small", {}, "Your focus"), focus) : null];
   if (plan) {
     const text = Notes.preview(plan);
-    box.replaceChildren(...[head, result,
+    box.replaceChildren(...[head, ...result,
       el("button", { class: "plan-open", type: "button", onclick: (e) => openNote(plan, e.currentTarget) },
         plan.title ? el("b", {}, plan.title) : null, el("span", { class: "plan-text" }, ...(text ? planLines(text) : ["Nothing under the headings yet. Tap to fill it in."]))), foot].filter(Boolean));
   } else {
-    box.replaceChildren(...[head, result,
+    box.replaceChildren(...[head, ...result,
       el("p", { class: "mind-say" }, ahead ? "Decide now what you'll trade, before the market decides for you." : "No plan for this week yet."),
       el("p", { class: "muted small" }, "What you're watching, your levels and your rules. Your results for the week show up beside it."),
       el("div", { class: "plan-actions" }, el("button", { class: "btn primary", type: "button", onclick: (e) => openNote({ kind: "plan", week }, e.currentTarget) }, ahead ? "Plan next week" : "Plan this week"), foot)].filter(Boolean));

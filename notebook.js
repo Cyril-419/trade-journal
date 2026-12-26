@@ -14,7 +14,7 @@
   const MAX_TITLE = 120, MAX_BODY = 20000, MAX_TRADES = 50;
 
   // A new plan starts with these, so there's never a blank page to stare at.
-  const PLAN_TEMPLATE = "What I'm watching\n\n\nMy levels\n\n\nMy rules this week\n\n\nHow it went\n";
+  const PLAN_TEMPLATE = "What I'm watching\n\n\nMy levels\n\n\nMy rules this week\n";
 
   // Dates are YYYY-MM-DD, read at noon so no time zone or clock change can move the day.
   const asDate = (ymd) => new Date(`${ymd}T12:00:00`);
@@ -50,9 +50,10 @@
     };
   }
 
-  const HEADINGS = PLAN_TEMPLATE.split("\n").filter(Boolean);
+  // Plans from before reviews existed also end with "How it went".
+  const HEADINGS = [...PLAN_TEMPLATE.split("\n").filter(Boolean), "How it went"];
   const isHeading = (line) => HEADINGS.includes(line);
-  const isTemplate = (body) => body.trim() === PLAN_TEMPLATE.trim();
+  const isTemplate = (body) => Boolean(body.trim()) && body.split("\n").every((l) => !l.trim() || isHeading(l.trim()));
   const isBlank = (n) => !n.title.trim() && (!n.body.trim() || isTemplate(n.body));
   // What's wrong with a note, or null. `notes` are the others: there's one plan per week.
   function problem(n, notes) {
