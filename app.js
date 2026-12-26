@@ -1972,7 +1972,7 @@ function fetchData() {
 }
 
 // Start loading the journal while the start screen is still showing (and while
-// the hologram opens), so it's ready the moment you go in. The result is used once, then thrown away.
+// the headlights flare), so it's ready the moment you go in. The result is used once, then thrown away.
 let preloaded = null;
 function preload() {
   if (!Store || !state.me || preloaded) return preloaded;
@@ -2058,30 +2058,24 @@ function showIntro(which) {
   $("#intro").classList.remove("opening");
   document.body.dataset.theme = "dark"; // the start screen is always dark; your theme comes back when you go in
   document.body.classList.add("at-intro");
-  window.Holo?.start();
+  window.StartScene?.start(Cars.forDate(state.settings, new Date()).id);
   if (which === "#soloStart") {
     // Signed in: the butler greets you by name as soon as we know it.
-    preload()?.then(({ profile, data }) => {
+    preload()?.then(({ profile }) => {
       if (!profile) return;
       loadSettings();
       renderCar(); // starts the download while the start screen is up
-      window.Holo?.show(holoWins(data[1]));
       $("#introLine").textContent = Voice.line(Voice.partOfDay(new Date().getHours()), Voice.names(profile.display_name, state.settings.alsoCallMe), butlerTurn);
     }).catch(() => {});
   }
   document.body.classList.remove("booting");
 }
 
-// The hologram calls out your own ten biggest winners. With none yet, it shows what a point is worth.
-function holoWins(trades) {
-  const mine = S.collapseCopies(trades.filter((t) => t.user_id === state.me.id)).filter((t) => S.tradePnl(t) > 0);
-  const wins = mine.map((t) => ({ label: `${t.symbol} ${t.side}`, amount: S.tradePnl(t) })).sort((a, b) => b.amount - a.amount).slice(0, 10);
-  return wins.length ? wins : Object.keys(S.INSTRUMENTS).map((sym) => ({ label: sym, note: `$${S.pointValue(sym)} a point` }));
-}
-
 async function enterApp() {
-  window.Holo?.stop();
+  window.StartScene?.stop();
   document.body.classList.remove("at-intro");
+  document.body.classList.add("arriving");
+  setTimeout(() => document.body.classList.remove("arriving"), 900);
   document.body.dataset.theme = state.settings.theme;
   $("#intro").classList.add("hidden");
   $("#app").classList.remove("hidden");
@@ -2135,9 +2129,9 @@ function wire() {
   FX.tilt($("#shareCard"));
 
   // Landing
-  $("#startBtn").addEventListener("click", () => enterApp());
-  // Double-tapping the hologram flies you into the journal (only when the journal can open).
-  window.Holo?.onOpen(() => {
+  $("#startBtn").addEventListener("click", () => (window.StartScene ? window.StartScene.open() : enterApp()));
+  // Tapping the car drives you into the journal (only when the journal can open).
+  window.StartScene?.onOpen(() => {
     if ($("#soloStart").classList.contains("hidden")) {
       const f = $("#loginForm");
       if (!f.classList.contains("hidden")) { FX.pulse(f, "bad"); f.elements.email.focus(); toast("Sign in first, then you can go in."); }
