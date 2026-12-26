@@ -56,7 +56,25 @@
 .stat-split i { height: 8px; border-radius: 99px; min-width: 4px; } .stat-split .pos { background: var(--pos); } .stat-split .neg { background: var(--neg); }
 
 /* ---- Journal: List, Days, Highlights */
-#journalViews { margin-bottom: 1rem; }
+/* Journal: views, search and one Filters button on a single row. The filters open in a panel under it. */
+.journal-bar { position: relative; z-index: 2; display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1rem; }
+.toolbar { scroll-margin-top: 5rem; flex: 1; min-width: 0; display: flex; gap: 0.5rem; }
+.toolbar input[type="search"] { flex: 1 1 8rem; min-width: 0; }
+.toolbar #sortSelect { width: auto; flex: none; }
+#filterToggle { flex: none; font-variant-numeric: tabular-nums; }
+#filterToggle.on { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+.filter-panel { position: absolute; z-index: 6; top: calc(100% + 0.5rem); right: 0; width: min(25rem, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem 0.7rem; padding: 1.1rem; border-radius: 26px; transform-origin: top right; animation: filtersIn 0.26s var(--spring); }
+body[data-theme] .filter-panel.glass { background: color-mix(in srgb, var(--sheet-solid) 90%, transparent); }
+.filter-panel[hidden] { display: none; }
+@keyframes filtersIn { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
+.filter-panel :is(select, input[type="date"]) { width: 100%; min-width: 0; }
+.filter-panel .wide { grid-column: 1 / -1; }
+.filter-foot { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: -0.3rem 0 0.9rem; }
+.filter-chips:empty { display: none; }
+.filter-chips .chip-s { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--text); }
+@media (min-width: 861px) and (max-width: 1560px) { #journal-page .trades-table :is(th, td) { padding-inline: 0.55rem; } }
+@media (prefers-reduced-motion: reduce) { .filter-panel { animation: none; } }
 #journal-page:not([data-view="days"]) .only-days, #journal-page:not([data-view="best"]) .only-best { display: none; }
 #journal-page:not([data-view="list"]) .only-list, #journal-page[data-view="best"] .not-best { display: none !important; }
 .day-list { overflow: hidden; margin-bottom: 1rem; }
@@ -96,6 +114,12 @@
   .sess-labels small { font-size: 0.68rem; line-height: 1.3; }
   .last-trades { gap: 3px; } .last-trades button { height: 28px; border-radius: 5px; }
   #metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .journal-bar { flex-wrap: wrap; gap: 0.75rem; } .toolbar { flex-basis: 100%; }
+  .toolbar #sortSelect { max-width: 7.2rem; }
+  /* On a phone the panel pushes the list down, so it never covers it or runs past the end of the page. */
+  .toolbar { flex-wrap: wrap; } .toolbar input[type="search"] { flex-basis: 6rem; }
+  .filter-panel { position: static; width: 100%; } .filter-foot .btn { flex: 1; min-height: 46px; }
+  .filter-chips .chip-s { min-height: 38px; }
   #journalViews { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
   #journalViews .pill { text-align: center; min-height: 42px; }
   .day-row { grid-template-columns: 5.6rem minmax(0, 1fr) auto; gap: 0.75rem; padding: 0.8rem 1rem; }

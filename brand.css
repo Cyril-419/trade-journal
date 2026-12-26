@@ -132,15 +132,6 @@ body[data-theme] .switch input:checked { background: var(--accent); }
   .sheet-actions .btn.primary { flex: 1; }
 
   /* Journal: a card per trade instead of a wide table, filters tucked behind a button. */
-  .toolbar { display: grid; grid-template-columns: 1fr auto; }
-  .toolbar #sortSelect { width: auto; }
-  .toolbar input[type="search"] { grid-column: 1 / -1; }
-  .toolbar #filterToggle { justify-self: stretch; }
-  .toolbar #filterToggle.on { color: var(--accent); }
-  .toolbar:not(.open) > :not(input[type="search"]):not(.phone-only) { display: none; }
-  .toolbar.open > :not(.phone-only) { width: 100%; }
-  .toolbar.open { grid-template-columns: 1fr 1fr; }
-  .toolbar.open #sortSelect { width: 100%; }
   #journal-page .trades-table, #journal-page tbody { display: block; }
   #journal-page thead { display: none; }
   #journal-page tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--hairline); }
@@ -437,10 +428,10 @@ button.hh-card { cursor: pointer; }
 .odds-split i { border-radius: 4px; min-width: 3px; }
 .odds-split .pass { background: var(--pos); } .odds-split .blown { background: var(--neg); }
 .odds-split .open { background: color-mix(in srgb, var(--text) 28%, transparent); }
-.odds-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
-.odds-tile { display: flex; flex-direction: column; min-width: 0; }
+.odds-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.odds-tile { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; padding: 0.85rem 0.95rem; border-radius: 20px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--rim); }
 .odds-tile small { color: var(--muted); font-size: 0.78rem; }
-.odds-tile b { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.odds-tile b { font-size: 1.55rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .odds-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; margin: 0; }
 .odds-key span { display: inline-flex; align-items: center; gap: 0.45rem; font-variant-numeric: tabular-nums; }
 .odds-key i { width: 16px; height: 0; border-top: 2px solid var(--text); }

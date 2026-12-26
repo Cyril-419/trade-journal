@@ -352,9 +352,6 @@ input[type="date"] { min-height: 2.6rem; }
 @keyframes handoff { from { opacity: 0; filter: blur(8px); transform: scale(0.985); } }
 
 /* ================================================================ journal */
-.toolbar { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
-.toolbar input[type="search"] { flex: 1 1 220px; }
-.toolbar select, .toolbar input[type="date"] { width: auto; flex: 0 1 auto; }
 .table-wrap { overflow-x: auto; border-radius: 22px; }
 .trades-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .trades-table th, .trades-table td { padding: 0.7rem 0.85rem; text-align: left; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
@@ -618,7 +615,6 @@ button.acc-tr:hover { background: var(--glass); }
 .tag.copies { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); text-transform: none; }
 .col-account { display: none; }
 body.has-accounts .col-account { display: table-cell; }
-.toolbar-switch { flex-direction: row; align-items: center; font-size: 0.85rem; padding: 0 0.25rem; }
 .creator { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
 .creator select { flex: 1; min-width: 180px; width: auto; }
 
