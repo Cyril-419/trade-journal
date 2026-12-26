@@ -42,6 +42,15 @@
     return { stage, event, gap, together: high.filter((e) => e.ms === event.ms) };
   }
 
+  // The banner on Home runs once, then stays away for an hour. A release under 30 minutes out gets one extra run.
+  const QUIET = HOUR;
+  const urgentKey = (w) => (w?.stage === "now" ? w.event.key : null);
+  function bannerDue(w, seen, now) {
+    if (!seen || !(now >= seen.at && now - seen.at < QUIET)) return true;
+    return Boolean(urgentKey(w)) && urgentKey(w) !== seen.urgent;
+  }
+  const bannerSeen = (w, seen, now) => ({ at: now, urgent: urgentKey(w) || seen?.urgent || null });
+
   // Is the list still safe to lean on? Dates move, so an old check has to say so.
   const MAX_AGE = 45;
   function freshness(now, sources = Data.SOURCES, list = events()) {
@@ -225,7 +234,7 @@
     return { lat: Math.asin(Math.sin(e) * Math.sin(l)) / rad, lon: ((((ra - gmst) % 360) + 540) % 360) - 180 };
   }
 
-  const News = { NY, MIN, HOUR, DAY, MAX_AGE, HEADLINES_URL, SOURCES: Data.SOURCES, PLACES, events, upcoming, nextHigh, risk, warning, freshness, countdown, ago, place, placeByIso, placeOf, topicOf, isHigh, headlines, fileUrls, fromFile, merge, markers, sun };
+  const News = { NY, MIN, HOUR, DAY, MAX_AGE, HEADLINES_URL, SOURCES: Data.SOURCES, PLACES, events, upcoming, nextHigh, risk, warning, bannerDue, bannerSeen, freshness, countdown, ago, place, placeByIso, placeOf, topicOf, isHigh, headlines, fileUrls, fromFile, merge, markers, sun };
   if (node) module.exports = News;
   else root.News = News;
 })(typeof window !== "undefined" ? window : globalThis);

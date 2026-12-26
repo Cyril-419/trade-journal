@@ -249,5 +249,15 @@
     })(t0);
   }
 
-  window.FX = { pills, pulse, hold, menu, closeMenu, openSheet, tilt, reduced, confetti };
+  // ---------------------------------------------------------------- fold a row away (or open it) so the page slides instead of jumping
+  function fold(node, open = false) {
+    if (reduced() || !node.animate || !node.offsetHeight) return Promise.resolve();
+    const css = getComputedStyle(node), shut = { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0, opacity: 0 };
+    const full = { height: css.height, paddingTop: css.paddingTop, paddingBottom: css.paddingBottom, marginBottom: css.marginBottom, opacity: 1 };
+    node.style.overflow = "hidden";
+    return node.animate(open ? [shut, full] : [full, shut], { duration: 340, easing: "cubic-bezier(0.3, 0.8, 0.3, 1)" }).finished
+      .catch(() => {}).then(() => { node.style.overflow = ""; });
+  }
+
+  window.FX = { pills, pulse, hold, menu, closeMenu, openSheet, tilt, reduced, confetti, fold };
 })();
