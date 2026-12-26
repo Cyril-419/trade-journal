@@ -204,6 +204,40 @@ create policy "update own mindset" on public.trade_mindset
 create policy "delete own mindset" on public.trade_mindset
   for delete to authenticated using (user_id = auth.uid() and public.is_member());
 
+-- 3e. Notebook ------------------------------------------------------------------
+-- (Safe to run on an existing journal: it only adds what's missing.)
+-- Private, like the mindset answers: a note is only visible to the person who wrote it.
+-- trade_ids are the trades a note links to. A deleted trade simply drops off the note.
+create table if not exists public.notes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('plan', 'lesson', 'note')),
+  title text not null default '' check (char_length(title) <= 120),
+  body text not null default '' check (char_length(body) <= 20000),
+  week date check (extract(isodow from week) = 1),
+  trade_ids uuid[] not null default '{}' check (cardinality(trade_ids) <= 50),
+  pinned boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check ((kind = 'plan') = (week is not null))
+);
+create index if not exists notes_user on public.notes (user_id);
+-- One plan a week each.
+create unique index if not exists notes_one_plan_a_week on public.notes (user_id, week) where kind = 'plan';
+alter table public.notes enable row level security;
+drop policy if exists "read own notes" on public.notes;
+drop policy if exists "insert own notes" on public.notes;
+drop policy if exists "update own notes" on public.notes;
+drop policy if exists "delete own notes" on public.notes;
+create policy "read own notes" on public.notes
+  for select to authenticated using (user_id = auth.uid() and public.is_member());
+create policy "insert own notes" on public.notes
+  for insert to authenticated with check (user_id = auth.uid() and public.is_member());
+create policy "update own notes" on public.notes
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member());
+create policy "delete own notes" on public.notes
+  for delete to authenticated using (user_id = auth.uid() and public.is_member());
+
 -- 3f. Check-ins and crew ranks ----------------------------------------------------
 -- (Safe to run on an existing journal: it only adds what's missing.)
 -- Private: how you rated yourself before trading is only visible to you. One a day.
@@ -314,12 +348,13 @@ revoke all on public.trades from anon;
 revoke all on public.accounts from anon;
 revoke all on public.payouts from anon;
 revoke all on public.trade_mindset from anon;
+revoke all on public.notes from anon;
 revoke all on public.checkins from anon;
 
 -- Signed-in users need table access for the rules above to apply. Newer Supabase
 -- projects don't grant it automatically, so grant it here (the policies still decide
 -- which rows each person can see or change).
-grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts, public.trade_mindset, public.checkins to authenticated;
+grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts, public.trade_mindset, public.notes, public.checkins to authenticated;
 
 -- The trigger functions are only meant to run as triggers, never be called through the API.
 revoke execute on function public.check_trade_account() from public, anon, authenticated;
