@@ -1,4 +1,4 @@
-The car pictures in this folder (and the close-ups in close/ and front views in start/) are our own renders of 3D models by other people.
+The car pictures in this folder (and the close-ups in close/, front views in start/ and light mode versions in light/) are our own renders of 3D models by other people.
 We repainted and relit the models. The models themselves are not in this repository.
 
 aventador.webp  "Lamborghini Aventador SVJ SDC (FREE)" by SDC PERFORMANCE (Lambo_SC04)

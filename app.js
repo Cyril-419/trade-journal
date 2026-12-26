@@ -235,14 +235,14 @@ function countUp(node, target, format) {
 // Today's car. Only this one picture is downloaded, never all of them.
 const ASSET_VERSION = new URL(document.currentScript.src).search;
 function renderCar() {
-  const car = Cars.forDate(state.settings, new Date()), src = car.src + ASSET_VERSION, img = $("#heroCar");
+  const today = Cars.forDate(state.settings, new Date()), car = state.settings.theme === "light" ? today.light : today, src = car.src + ASSET_VERSION, img = $("#heroCar");
   if (img.getAttribute("src") !== src) {
     img.src = src;
     $(".hero-total").style.setProperty("--ink", `url("${new URL(car.ink + ASSET_VERSION, location.href)}")`);
   }
 }
 
-// Keeps each P&L line's bright-spot map lined up with the picture, which stays put while the page scrolls.
+// Keeps each P&L line's map lined up with the picture, which stays put while the page scrolls.
 function placeInk() {
   const top = $("#stageScene").getBoundingClientRect().top;
   const lines = ["#heroLabel", "#heroPnl", "#heroToday"].map($);
@@ -2422,6 +2422,7 @@ function toggleTheme() {
   state.settings.theme = state.settings.theme === "dark" ? "light" : "dark";
   saveSettings();
   renderAll();
+  renderPageCar(document.body.dataset.page);
 }
 
 async function init() {

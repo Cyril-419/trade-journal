@@ -284,7 +284,7 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
 
 /* ================================================================ home: the Cybertruck scene */
 /* cybertruck.webp fades to pure black at its edges, so in dark mode Home is black and the scene has no visible frame.
-   In light mode it sits on the wallpaper as a dark card. --w is how wide the picture is drawn. */
+   In light mode the car and arch are cut out (cars/light) and stand on a gray card. --w is how wide the picture is drawn. */
 body[data-page="home"][data-theme="dark"]:not(.at-intro) { --bg: #000; }
 body[data-page="home"][data-theme="dark"] .bg i { display: none; }
 body[data-page="home"][data-theme="dark"] .topbar::before { -webkit-mask-image: none; mask-image: none; }
@@ -297,8 +297,8 @@ body[data-page="home"][data-theme="dark"] .topbar::before { -webkit-mask-image: 
 .hero-total > span:not(.sr-only), .hero-total small { display: block; color: var(--muted); font-size: clamp(0.62rem, calc(var(--w) * 0.017), 0.9rem); font-weight: 500; line-height: 1.4; }
 .hero-total b { display: block; line-height: 1.15; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 1.15em;
   font-size: min(calc(var(--w) * 0.053), calc(var(--w) * 0.51 / var(--chars, 8))); }
-/* Where the P&L crosses the arch or a tall car, it switches to a darker shade of its own colour: the text is filled with its colour,
-   with the picture's bright-spot map (cars/ink) laid over it. */
+/* Where the P&L crosses the arch or a tall car, it switches to a darker shade of its own colour (lighter in light mode): the text is filled with its colour,
+   with the picture's map (cars/ink, cars/light/ink) laid over it. */
 .hero-total.inked > :is(#heroLabel, #heroPnl, #heroToday) { -webkit-text-fill-color: transparent; background: var(--ink, none) 50% var(--ink-y, 0px) / var(--w) var(--h) no-repeat currentColor; -webkit-background-clip: text; background-clip: text; }
 .hero-stats { display: flex; justify-content: center; }
 .hero-stat { display: flex; flex-direction: column; min-width: 0; }
@@ -315,17 +315,15 @@ body[data-theme] .stage :is(.acc-summary, .acc-table) { background: none; border
 .stage .acc-summary { padding: 0 0.5rem 0.6rem; }
 .stage .acc-summary .acc-status { align-self: center; }
 .stage .acc-tr { grid-template-columns: minmax(150px, 1.6fr) 1fr 1fr 1fr 1.2fr 1.2fr 0.9fr 14px; border-radius: 0; padding-block: 0.7rem; }
-.stage .acc-tr:not(.acc-th) .muted { color: #b2b2b2; }
+[data-theme="dark"] .stage .acc-tr:not(.acc-th) .muted { color: #b2b2b2; }
 .stage .acc-table .meter { max-width: 9rem; height: 4px; }
 
-[data-theme="light"] .stage { background: #000; border-radius: 28px; overflow: clip; box-shadow: var(--drop); }
+[data-theme="light"] .stage { --muted: #2c2c2c; background: #b9b9b9; border-radius: 28px; overflow: clip; box-shadow: var(--drop); }
 [data-theme="light"] .stage .account-strip { padding: 0 1rem 1rem; }
-[data-theme="light"] .stage .pill { color: var(--muted); }
-[data-theme="light"] .stage .pill.active { color: #fff; }
-[data-theme="light"] .stage .pill-glider { background: rgba(255, 255, 255, 0.16); }
-[data-theme="light"] .stage .btn { --glass: rgba(255, 255, 255, 0.1); color: #fff; }
-[data-theme="light"] .stage .btn:not(.primary):hover { background: rgba(255, 255, 255, 0.18); }
-[data-theme="light"] .stage .acc-kind { background: rgba(255, 255, 255, 0.08); }
+body[data-theme="light"] .stage .pill-group { background: rgba(255, 255, 255, 0.3); }
+[data-theme="light"] .stage .btn:not(.primary) { --glass: rgba(255, 255, 255, 0.4); }
+[data-theme="light"] .stage .btn:not(.primary):hover { background: rgba(255, 255, 255, 0.6); }
+[data-theme="light"] .stage .acc-kind { background: rgba(255, 255, 255, 0.35); }
 @media (min-width: 861px) {
   /* Two stats each side of the truck, level with it. */
   .hero-stats { position: absolute; inset: 0; pointer-events: none; }

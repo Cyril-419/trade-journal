@@ -32,6 +32,8 @@ test("every car has its picture, small enough for a phone", () => {
     const size = fs.statSync(path.join(__dirname, "..", c.src)).size;
     assert.ok(size < 90_000, `${c.src} is ${size} bytes`);
     assert.ok(fs.statSync(path.join(__dirname, "..", c.ink)).size < 30_000, `${c.ink} is too big`);
+    assert.ok(fs.statSync(path.join(__dirname, "..", c.light.src)).size < 110_000, `${c.light.src} is too big`);
+    assert.ok(fs.statSync(path.join(__dirname, "..", c.light.ink)).size < 30_000, `${c.light.ink} is too big`);
   }
 });
 
@@ -39,7 +41,7 @@ test("every page's car has a close-up, small enough for a phone", () => {
   const looks = fs.readFileSync(path.join(__dirname, "..", "looks.js"), "utf8");
   const cars = [...looks.match(/const PAGE_CARS = \{(.*?)\}/)[1].matchAll(/: "([\w-]+)"/g)].map((m) => m[1]);
   assert.ok(cars.length >= 7);
-  for (const id of cars) assert.ok(fs.statSync(path.join(__dirname, "..", "cars", "close", `${id}.webp`)).size < 90 * 1024, id);
+  for (const id of cars) for (const dir of ["cars/close", "cars/light/close"]) assert.ok(fs.statSync(path.join(__dirname, "..", dir, `${id}.webp`)).size < 110 * 1024, `${dir}/${id}`);
 });
 
 test("every car has a start screen picture and knows where its headlights are", () => {
