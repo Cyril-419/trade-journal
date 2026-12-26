@@ -10,43 +10,45 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226zc" />
-  <link rel="stylesheet" href="brand.css?v=20261226zc" />
-  <link rel="stylesheet" href="ranks.css?v=20261226zc" />
-  <link rel="stylesheet" href="notebook.css?v=20261226zc" />
-  <link rel="stylesheet" href="review.css?v=20261226zc" />
-  <link rel="stylesheet" href="news.css?v=20261226zc" />
-  <link rel="stylesheet" href="looks.css?v=20261226zc" />
-  <script src="boot.js?v=20261226zc"></script>
-  <script src="config.js?v=20261226zc" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226zd" />
+  <link rel="stylesheet" href="brand.css?v=20261226zd" />
+  <link rel="stylesheet" href="ranks.css?v=20261226zd" />
+  <link rel="stylesheet" href="notebook.css?v=20261226zd" />
+  <link rel="stylesheet" href="review.css?v=20261226zd" />
+  <link rel="stylesheet" href="charts.css?v=20261226zd" />
+  <link rel="stylesheet" href="news.css?v=20261226zd" />
+  <link rel="stylesheet" href="looks.css?v=20261226zd" />
+  <script src="boot.js?v=20261226zd"></script>
+  <script src="config.js?v=20261226zd" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226zc" defer></script>
-  <script src="store.js?v=20261226zc" defer></script>
-  <script src="mindset.js?v=20261226zc" defer></script>
-  <script src="edge.js?v=20261226zc" defer></script>
-  <script src="ranks.js?v=20261226zc" defer></script>
-  <script src="notebook.js?v=20261226zc" defer></script>
-  <script src="review.js?v=20261226zc" defer></script>
-  <script src="fx.js?v=20261226zc" defer></script>
-  <script src="start.js?v=20261226zc" defer></script>
-  <script src="import.js?v=20261226zc" defer></script>
-  <script src="presets.js?v=20261226zc" defer></script>
-  <script src="odds.js?v=20261226zc" defer></script>
-  <script src="voice.js?v=20261226zc" defer></script>
-  <script src="cars.js?v=20261226zc" defer></script>
-  <script src="records.js?v=20261226zc" defer></script>
-  <script src="looks.js?v=20261226zc" defer></script>
-  <script src="share.js?v=20261226zc" defer></script>
-  <script src="report.js?v=20261226zc" defer></script>
-  <script src="news-data.js?v=20261226zc" defer></script>
-  <script src="news.js?v=20261226zc" defer></script>
-  <script src="globe.js?v=20261226zc" defer></script>
-  <script src="news-page.js?v=20261226zc" defer></script>
-  <script src="app.js?v=20261226zc" defer></script>
-  <script src="ranks-ui.js?v=20261226zc" defer></script>
-  <script src="notebook-page.js?v=20261226zc" defer></script>
-  <script src="review-page.js?v=20261226zc" defer></script>
+  <script src="stats.js?v=20261226zd" defer></script>
+  <script src="store.js?v=20261226zd" defer></script>
+  <script src="mindset.js?v=20261226zd" defer></script>
+  <script src="edge.js?v=20261226zd" defer></script>
+  <script src="ranks.js?v=20261226zd" defer></script>
+  <script src="notebook.js?v=20261226zd" defer></script>
+  <script src="review.js?v=20261226zd" defer></script>
+  <script src="fx.js?v=20261226zd" defer></script>
+  <script src="charts.js?v=20261226zd" defer></script>
+  <script src="start.js?v=20261226zd" defer></script>
+  <script src="import.js?v=20261226zd" defer></script>
+  <script src="presets.js?v=20261226zd" defer></script>
+  <script src="odds.js?v=20261226zd" defer></script>
+  <script src="voice.js?v=20261226zd" defer></script>
+  <script src="cars.js?v=20261226zd" defer></script>
+  <script src="records.js?v=20261226zd" defer></script>
+  <script src="looks.js?v=20261226zd" defer></script>
+  <script src="share.js?v=20261226zd" defer></script>
+  <script src="report.js?v=20261226zd" defer></script>
+  <script src="news-data.js?v=20261226zd" defer></script>
+  <script src="news.js?v=20261226zd" defer></script>
+  <script src="globe.js?v=20261226zd" defer></script>
+  <script src="news-page.js?v=20261226zd" defer></script>
+  <script src="app.js?v=20261226zd" defer></script>
+  <script src="ranks-ui.js?v=20261226zd" defer></script>
+  <script src="notebook-page.js?v=20261226zd" defer></script>
+  <script src="review-page.js?v=20261226zd" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -156,6 +158,7 @@
         <!-- Home -->
         <section id="home-page" class="page active">
           <div id="checkinRow"></div>
+          <div id="streakRow"></div>
           <div id="reviewRow"></div>
           <button id="newsLine" type="button" class="news-line glass"></button>
           <div class="stage" data-theme="dark">
@@ -315,7 +318,7 @@
           <div class="panel glass edge" id="edgePanel"></div>
           <div class="grid-2">
             <div class="panel glass"><h3>When you trade best</h3><div id="bestGridTop" class="best-top"></div><div id="bestGrid" class="best-grid"></div><p id="bestGridNote" class="muted small"></p></div>
-            <div class="panel glass"><h3>Best half hour</h3><div id="halfHourTop" class="hh-top"></div><div class="chart-box short-box" id="halfHourBox"><canvas id="halfHourChart"></canvas></div><p id="halfHourNote" class="muted small"></p></div>
+            <div class="panel glass"><h3>Your trading day</h3><div class="dial-wrap"><div id="dayDial"></div><div id="halfHourTop" class="hh-top"></div></div><p id="halfHourNote" class="muted small"></p></div>
           </div>
           <div class="panel glass">
             <h3>How your trades spread out in R</h3>
@@ -323,8 +326,8 @@
             <div class="chart-box short-box" id="rBox"><canvas id="rChart"></canvas></div>
             <p id="rNote" class="muted small"></p>
           </div>
+          <div class="panel glass"><h3>P&amp;L by instrument</h3><div id="instrumentLines"></div></div>
           <div class="grid-2">
-            <div class="panel glass"><h3>P&amp;L by instrument</h3><div class="chart-box"><canvas id="symbolChart"></canvas></div></div>
             <div class="panel glass"><h3>P&amp;L by setup</h3><div class="chart-box"><canvas id="setupChart"></canvas></div></div>
             <div class="panel glass"><h3>P&amp;L by weekday</h3><div class="chart-box"><canvas id="weekdayChart"></canvas></div></div>
             <div class="panel glass"><h3>Long vs short</h3><div class="chart-box"><canvas id="sideChart"></canvas></div></div>

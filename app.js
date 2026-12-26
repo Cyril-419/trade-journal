@@ -153,35 +153,37 @@ function drawChart(id, config) {
   charts[id]?.destroy();
   const text = cssVar("--muted");
   const grid = cssVar("--hairline");
+  const bars = config.type === "bar";
   config.options = {
     responsive: true,
     maintainAspectRatio: false,
     animation: FX.reduced() ? false : { duration: 500 },
     plugins: {
       legend: { display: config.type === "doughnut", labels: { color: text } },
-      tooltip: { callbacks: { label: (c) => money(c.parsed.y ?? c.parsed) } },
+      tooltip: { enabled: !bars, callbacks: { label: (c) => money(c.parsed.y ?? c.parsed) } },
     },
+    ...(bars && { layout: { padding: { top: 6 } } }),
     ...(config.type !== "doughnut" && {
       scales: {
         x: { ticks: { color: text, maxRotation: 0, autoSkipPadding: 16 }, grid: { display: false } },
-        y: { ticks: { color: text, callback: (v) => compactMoney(v) }, grid: { color: grid } },
+        y: { ticks: { color: text, callback: (v) => compactMoney(v) }, grid: { color: grid }, ...(bars && { grace: "12%" }) },
       },
     }),
     ...config.options,
   };
+  if (bars) config.plugins = [swellBars]; // thin until you point at one, then its number shows (charts.js)
   charts[id] = new Chart(document.getElementById(id), config);
+  if (bars) charts[id].$say = config.say || ((i) => signedMoney(config.data.datasets[0].data[i]));
 }
 
-// `tip` can replace the tooltip's text: { title(index), label(index) }.
-function barChart(id, pairs, tip) {
+function barChart(id, pairs) {
   const pos = cssVar("--pos"), neg = cssVar("--neg");
   drawChart(id, {
     type: "bar",
     data: {
       labels: pairs.map((p) => p[0]),
-      datasets: [{ data: pairs.map((p) => p[1]), backgroundColor: pairs.map((p) => (p[1] >= 0 ? pos : neg)), borderRadius: pairs.length > 16 ? 3 : 8, maxBarThickness: 48 }],
+      datasets: [{ data: pairs.map((p) => p[1]), backgroundColor: pairs.map((p) => (p[1] >= 0 ? pos : neg)), borderRadius: 8, maxBarThickness: 56 }],
     },
-    ...(tip && { options: { plugins: { legend: { display: false }, tooltip: { callbacks: { title: (c) => tip.title(c[0].dataIndex), label: (c) => tip.label(c.dataIndex) } } } } }),
   });
 }
 
@@ -401,6 +403,7 @@ function renderStreak(trades) {
 
 function renderHome() {
   renderCheckinRow();
+  renderStreakRow();
   renderReviewRow();
   NewsPage.home();
   renderHero();
@@ -653,11 +656,8 @@ function renderHalfHours(trades) {
       el("span", { class: "muted small" }, `${plural(s.trades.length, "trade")}${sum.wins + sum.losses ? ` · ${Math.round(sum.winRate)}% won` : ""}${s.early ? " · early days" : ""}`));
   };
   $("#halfHourTop").replaceChildren(card("Best half hour", best), card("Worst half hour", worst));
-  $("#halfHourBox").classList.toggle("hidden", !slots.length);
-  if (slots.length) barChart("halfHourChart", slots.map((s) => [clockLabel(s.start), s.net]), {
-    title: (i) => halfHourLabel(slots[i].start), label: (i) => (slots[i].trades.length ? `${signedMoney(slots[i].net)} · ${plural(slots[i].trades.length, "trade")}` : "No trades"),
-  });
-  $("#halfHourNote").textContent = (slots.length ? `By entry time, on the New York clock${best && ahead ? `. ${clockLabel(best.start)} there is ${mineAt(best.start)} for you right now` : ""}.` : "Add an entry time when you log a trade and your best half hour shows here.")
+  $("#dayDial").replaceChildren(slots.length ? dayDial(slots) : "");
+  $("#halfHourNote").textContent = (slots.length ? `Each spoke is a half hour, by entry time on the New York clock. More dots lit means more made or lost${best && ahead ? `. ${clockLabel(best.start)} there is ${mineAt(best.start)} for you right now` : ""}.` : "Add an entry time when you log a trade and your best half hour shows here.")
     + (untimed && slots.length ? ` ${plural(untimed, "trade")} with no entry time left out.` : "");
 }
 
@@ -673,12 +673,13 @@ function renderRSpread(trades) {
     const muted = cssVar("--muted");
     drawChart("rChart", {
       type: "bar",
-      data: { labels: R_TICKS, datasets: [{ data: r.bands.map((b) => b.trades.length), backgroundColor: r.bands.map((b) => colour[b.kind]), borderRadius: 8, maxBarThickness: 48 }] },
+      data: { labels: R_TICKS, datasets: [{ data: r.bands.map((b) => b.trades.length), backgroundColor: r.bands.map((b) => colour[b.kind]), borderRadius: 8, maxBarThickness: 56 }] },
+      say: (i) => plural(r.bands[i].trades.length, "trade"),
       options: {
-        plugins: { legend: { display: false }, tooltip: { callbacks: { title: (c) => r.bands[c[0].dataIndex].label, label: (c) => plural(c.parsed.y, "trade") } } },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
         scales: {
           x: { ticks: { color: muted, maxRotation: 0, autoSkip: false, font: { size: 10 } }, grid: { display: false } },
-          y: { ticks: { color: muted, precision: 0 }, grid: { color: cssVar("--hairline") } },
+          y: { ticks: { color: muted, precision: 0 }, grace: "12%", grid: { color: cssVar("--hairline") } },
         },
       },
     });
@@ -695,7 +696,7 @@ function renderAnalytics() {
   renderBestGrid(trades);
   renderHalfHours(trades);
   renderRSpread(trades);
-  barChart("symbolChart", S.groupPnl(trades, (t) => t.symbol));
+  renderInstrumentLines(trades);
   barChart("setupChart", S.groupPnl(trades, (t) => t.setup).slice(0, 12));
   barChart("weekdayChart", S.weekdayBars(trades));
   barChart("sideChart", S.groupPnl(trades, (t) => capital(t.side)));

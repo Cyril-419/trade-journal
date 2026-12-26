@@ -358,3 +358,26 @@ test("weeks in a month are cut at its edges and add up to it", () => {
   const w = S.monthWeeks(list, [{ date: "2026-12-20", amount: 500 }], 2026, 11);
   assert.deepEqual(w.map((x) => [x.start, x.end, x.net, x.paidOut]), [["2026-12-01", "2026-12-06", 150, 0], ["2026-12-07", "2026-12-13", -50, 0], ["2026-12-14", "2026-12-20", 0, 500], ["2026-12-28", "2026-12-31", 200, 0]]);
 });
+
+test("a line per instrument adds up, and shows how its newest trades went", () => {
+  const run = (symbol, points) => points.map((p, i) => t({ symbol, date: `2026-12-${String(i + 1).padStart(2, "0")}`, entry: 100, exit: 100 + p }));
+  const [es, nq] = S.instrumentLines([...run("NQ", [1, -2]), ...run("ES", [4, 4, 4, 4, 4, -1, -1, -1, -1, -1])]);
+  assert.deepEqual([es.symbol, es.net, es.curve.length, es.curve.at(-1)], ["ES", 750, 11, 750]);
+  assert.deepEqual(es.recent, { count: 5, net: -250 });
+  assert.deepEqual([nq.net, nq.recent], [-20, null]);
+  assert.deepEqual(S.instrumentLines([]), []);
+});
+
+test("after losses in a row, it looks back at what the next trade did", () => {
+  const seq = (s) => [...s].map((c, i) => t({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, exit: c === "W" ? 6010 : c === "L" ? 5990 : 6000 }));
+  assert.equal(S.afterLosses(seq("WLLW")), null); // the streak is over
+  assert.equal(S.afterLosses(seq("WL")), null);
+  const x = S.afterLosses(seq("LLWLLWLLWLLLWLL"));
+  assert.deepEqual([x.count, x.after, x.next.length], [2, 2, 5]);
+  assert.equal(x.next.filter((r) => S.outcome(r) === "win").length, 4);
+  assert.equal(x.next.length + x.rest.length, 15);
+  assert.equal(x.lastDate, "2026-11-15");
+  // Four in a row has never happened before, so it looks at two or more instead. Break even doesn't end a streak.
+  const y = S.afterLosses(seq("LLWLLWLLWLLBLL"));
+  assert.deepEqual([y.count, y.after], [4, 2]);
+});

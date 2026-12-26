@@ -38,6 +38,7 @@ mindset.js      plan breaks, after a loss, revenge trades, no DOM
 edge.js         the edge score and what drags it down, no DOM
 notebook.js     plans, lessons and notes: weeks, search, linked trades, no DOM
 notebook-page.js  the Notebook page and the note sheet (notebook.css is its look)
+charts.js       the day dial, instrument lines, swelling bars and the losing streak warning (charts.css styles them)
 review.js       day and week reviews: numbers, streaks, which one is due, no DOM
 review-page.js  the review sheet, its Notebook panel and the nudge on Home (review.css styles them)
 ranks.js        points, ranks, streaks, daily challenges and check-in results, no DOM
