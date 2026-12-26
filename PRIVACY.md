@@ -19,6 +19,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 | Trade times and import IDs from platform exports (Tradovate, NinjaTrader, Rithmic, TopstepX) | So imported trades aren't added twice | All members |
 | Each trade's session (Asia, London, NY AM, NY PM) | To show P&L by session | All members |
 | Mindset answers (optional): whether you followed your plan, what broke it, focus and confidence | To show you what breaking your plan costs and how you trade after a loss | Only you. Other members can't see them in the journal. The organizer runs the database, so they could look there. |
+| Notebook (optional): your weekly plans, lessons and notes, and which trades they link to | To plan your week and keep what your trades taught you | Only you. Other members can't see them in the journal. The organizer runs the database, so they could look there. |
 | Payouts you log: date, amount, account and an optional note | Shown on the calendar, your account balances and the Crew board | All members can view them. Only you can add, edit or delete yours. |
 | Chart screenshots you attach | Shown with the trade | All members, through short-lived private links. The storage bucket is not public. |
 
@@ -27,7 +28,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 - In solo mode (no shared journal), your trades and screenshots are kept in your browser's local storage and never leave your device.
 - Small preferences: theme, last instrument used, fee per contract, the cars you picked for Home, and any extra name you ask to be called by.
 - When signed in, Supabase keeps your login session in local storage so you stay signed in.
-- A trade you started logging but haven't saved is kept on that device until you save it, cancel it or sign out.
+- A trade or a note you started but haven't saved is kept on that device until you save it, cancel it or sign out.
 
 **What the journal does not do:**
 
@@ -51,8 +52,9 @@ Nothing is shared outside the group by the journal. If you save or share a P&L c
 
 - **Delete a trade:** deleting it also deletes its screenshot from storage.
 - **Delete all your trades:** Settings → "Hold to delete all my trades" removes every trade of yours and every screenshot in your storage folder.
+- **Delete a note:** open it and hold "Hold to delete". Deleting your trades keeps your notebook.
 - **Export your data:** Settings → Export my CSV downloads your trades at any time.
-- **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts and payouts, and then delete your screenshot and profile picture folders. See "To remove someone" in [SETUP.md](SETUP.md).
+- **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts, payouts and notebook, and then delete your screenshot and profile picture folders. See "To remove someone" in [SETUP.md](SETUP.md).
 - If you are removed from the invite list, you lose access straight away; your data stays until you ask for it to be deleted.
 
 ## Security
