@@ -17,6 +17,8 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **Edge score**: one number out of 100 at the top of Analytics, from win rate, profit factor, average R and how often you followed your plan, with the part that costs the most points called out. It needs 20 wins and losses first. Average R and plan sit out until 10 trades have a stop or an answer, and other people's scores never use their private plan answers (`edge.js`).
 - **Mindset** (optional, private to you): on each trade, say if you followed your plan, what broke it, and rate focus and confidence 1 to 5. Analytics then shows what breaking the plan costs, how your next trade goes after a win or a loss, and revenge trades (opened within 15 minutes of a loss, or tagged). The after-a-loss numbers work on old trades too.
 - **Notebook** (private to you): a plan for each week with that week's results beside it, lessons and notes linked to trades, and one of your own lessons brought back each day. Start a lesson from any trade. On phones it's next to Trades on the Journal tab. Unsaved writing is kept on the device.
+- **Reviews** (private to you): after you've traded, review the day; once the market shuts, review the week. Your numbers are filled in, you score yourself from 1 to 5 and write what worked, what to change and one focus, which comes back the week after. The Notebook page keeps them and counts how many you've done in a row.
+- **Today's plan** (private, optional): in the check-in, pick which way you lean, your levels and one rule. It stays on Home and above a new trade for the day, and shows beside that day's review.
 - **Check-in**: before your first trade, rate your energy, focus and calm and tick your own checklist. Ratings are private to you. Analytics then compares your results on sharp, okay and rough days.
 - **Ranks**: ten ranks on the Crew page, from Rookie to Untouchable. Points come from checking in, logging trades within a week, using and respecting a stop, saying whether you followed your plan (yes or no pays the same), leaving notes, a daily challenge, sitting out and streaks. Profit and taking more trades earn nothing.
 - **Payouts**: the Log sheet has a Trade / Payout switch (also "+ Payout" on Home and "Log a payout" in the ••• menu). A payout shows on the calendar, comes off that account's balance, adds to "Paid out" on the account cards and Home, and appears on the P&L card and the Crew board for that period. The Journal lists them; tap one to edit or hold to delete.
@@ -36,6 +38,8 @@ mindset.js      plan breaks, after a loss, revenge trades, no DOM
 edge.js         the edge score and what drags it down, no DOM
 notebook.js     plans, lessons and notes: weeks, search, linked trades, no DOM
 notebook-page.js  the Notebook page and the note sheet (notebook.css is its look)
+review.js       day and week reviews: numbers, streaks, which one is due, no DOM
+review-page.js  the review sheet, its Notebook panel and the nudge on Home (review.css styles them)
 ranks.js        points, ranks, streaks, daily challenges and check-in results, no DOM
 ranks-ui.js     the ranks on Crew, the check-in sheet and its Analytics block (ranks.css styles them)
 odds.js         pass odds: the account simulation, no DOM

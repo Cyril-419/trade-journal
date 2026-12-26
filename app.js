@@ -401,6 +401,7 @@ function renderStreak(trades) {
 
 function renderHome() {
   renderCheckinRow();
+  renderReviewRow();
   NewsPage.home();
   renderHero();
   renderAccountStrip();
@@ -1270,6 +1271,7 @@ function openForm(trade, origin) {
   state.tradeFormNew = !trade;
   $("#setupList").replaceChildren(...[...new Set(state.trades.filter(isMine).map((t) => t.setup).filter(Boolean))].map((s) => el("option", { value: s })));
   $("#draftNote").classList.toggle("hidden", !draft);
+  $("#planNote").replaceChildren((!trade && planLine(state.checkins?.get(checkinDay()), true)) || "");
   const active = new Set(myAccounts(true).map((a) => a.id));
   const last = (state.settings.lastAccounts || []).filter((id) => active.has(id));
   state.pick = new Set(trade ? [trade.account_id].filter(Boolean) : draft ? draft.pick.filter((id) => active.has(id)) : last.length ? last : active.size === 1 ? [...active] : []);
@@ -1968,6 +1970,7 @@ function fetchData() {
     Store.listMindset().catch((e) => { console.warn("Mindset not loaded (run the latest schema.sql):", e.message); return null; }),
     Store.listNotes().catch((e) => { console.warn("Notebook not loaded (run the latest schema.sql):", e.message); return null; }),
     Store.listCheckins().catch((e) => { console.warn("Check-ins not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.listReviews().catch((e) => { console.warn("Reviews not loaded (run the latest schema.sql):", e.message); return null; }),
     Store.crewEffort().catch((e) => { console.warn("Crew points not loaded (run the latest schema.sql):", e.message); return null; })]);
 }
 
@@ -1985,12 +1988,13 @@ function preload() {
 }
 
 async function reload(data) {
-  const [profiles, trades, accounts, payouts, mindset, notes, checkins, effort] = data || await fetchData();
+  const [profiles, trades, accounts, payouts, mindset, notes, checkins, reviews, effort] = data || await fetchData();
   state.accounts = accounts;
   state.payouts = payouts;
   state.mind = mindset && new Map(mindset.map((m) => [m.trade_id, Mind.normalize(m)]));
   state.notes = notes && notes.map(Notes.normalize);
   state.checkins = checkins && new Map(checkins.map((c) => [c.day, Ranks.normalizeCheckin(c)]));
+  state.reviews = reviews && new Map(reviews.map(Reviews.normalize).map((r) => [Reviews.keyOf(r), r]));
   state.effort = effort;
   state.names = new Map(profiles.map((p) => [p.id, p.display_name]));
   state.names.set(state.me.id, state.profile.display_name);
@@ -2186,7 +2190,7 @@ function wire() {
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
     if (action === "theme") toggleTheme();
     if (action === "settings") showPage("settings");
-    if (action === "signout") { clearDraft(); clearNoteDrafts(); await Store.signOut(); state.trades = []; state.notes = null; showIntro("#loginForm"); }
+    if (action === "signout") { clearDraft(); clearNoteDrafts(); clearReviewDraft(); await Store.signOut(); state.trades = []; state.notes = state.reviews = null; showIntro("#loginForm"); }
   });
 
   // Share card

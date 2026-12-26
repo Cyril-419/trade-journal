@@ -10,40 +10,43 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226zb" />
-  <link rel="stylesheet" href="brand.css?v=20261226zb" />
-  <link rel="stylesheet" href="ranks.css?v=20261226zb" />
-  <link rel="stylesheet" href="notebook.css?v=20261226zb" />
-  <link rel="stylesheet" href="news.css?v=20261226zb" />
-  <link rel="stylesheet" href="looks.css?v=20261226zb" />
-  <script src="boot.js?v=20261226zb"></script>
-  <script src="config.js?v=20261226zb" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226zc" />
+  <link rel="stylesheet" href="brand.css?v=20261226zc" />
+  <link rel="stylesheet" href="ranks.css?v=20261226zc" />
+  <link rel="stylesheet" href="notebook.css?v=20261226zc" />
+  <link rel="stylesheet" href="review.css?v=20261226zc" />
+  <link rel="stylesheet" href="news.css?v=20261226zc" />
+  <link rel="stylesheet" href="looks.css?v=20261226zc" />
+  <script src="boot.js?v=20261226zc"></script>
+  <script src="config.js?v=20261226zc" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226zb" defer></script>
-  <script src="store.js?v=20261226zb" defer></script>
-  <script src="mindset.js?v=20261226zb" defer></script>
-  <script src="edge.js?v=20261226zb" defer></script>
-  <script src="ranks.js?v=20261226zb" defer></script>
-  <script src="notebook.js?v=20261226zb" defer></script>
-  <script src="fx.js?v=20261226zb" defer></script>
-  <script src="start.js?v=20261226zb" defer></script>
-  <script src="import.js?v=20261226zb" defer></script>
-  <script src="presets.js?v=20261226zb" defer></script>
-  <script src="odds.js?v=20261226zb" defer></script>
-  <script src="voice.js?v=20261226zb" defer></script>
-  <script src="cars.js?v=20261226zb" defer></script>
-  <script src="records.js?v=20261226zb" defer></script>
-  <script src="looks.js?v=20261226zb" defer></script>
-  <script src="share.js?v=20261226zb" defer></script>
-  <script src="report.js?v=20261226zb" defer></script>
-  <script src="news-data.js?v=20261226zb" defer></script>
-  <script src="news.js?v=20261226zb" defer></script>
-  <script src="globe.js?v=20261226zb" defer></script>
-  <script src="news-page.js?v=20261226zb" defer></script>
-  <script src="app.js?v=20261226zb" defer></script>
-  <script src="ranks-ui.js?v=20261226zb" defer></script>
-  <script src="notebook-page.js?v=20261226zb" defer></script>
+  <script src="stats.js?v=20261226zc" defer></script>
+  <script src="store.js?v=20261226zc" defer></script>
+  <script src="mindset.js?v=20261226zc" defer></script>
+  <script src="edge.js?v=20261226zc" defer></script>
+  <script src="ranks.js?v=20261226zc" defer></script>
+  <script src="notebook.js?v=20261226zc" defer></script>
+  <script src="review.js?v=20261226zc" defer></script>
+  <script src="fx.js?v=20261226zc" defer></script>
+  <script src="start.js?v=20261226zc" defer></script>
+  <script src="import.js?v=20261226zc" defer></script>
+  <script src="presets.js?v=20261226zc" defer></script>
+  <script src="odds.js?v=20261226zc" defer></script>
+  <script src="voice.js?v=20261226zc" defer></script>
+  <script src="cars.js?v=20261226zc" defer></script>
+  <script src="records.js?v=20261226zc" defer></script>
+  <script src="looks.js?v=20261226zc" defer></script>
+  <script src="share.js?v=20261226zc" defer></script>
+  <script src="report.js?v=20261226zc" defer></script>
+  <script src="news-data.js?v=20261226zc" defer></script>
+  <script src="news.js?v=20261226zc" defer></script>
+  <script src="globe.js?v=20261226zc" defer></script>
+  <script src="news-page.js?v=20261226zc" defer></script>
+  <script src="app.js?v=20261226zc" defer></script>
+  <script src="ranks-ui.js?v=20261226zc" defer></script>
+  <script src="notebook-page.js?v=20261226zc" defer></script>
+  <script src="review-page.js?v=20261226zc" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -153,6 +156,7 @@
         <!-- Home -->
         <section id="home-page" class="page active">
           <div id="checkinRow"></div>
+          <div id="reviewRow"></div>
           <button id="newsLine" type="button" class="news-line glass"></button>
           <div class="stage" data-theme="dark">
           <!-- The picture stays put while the P&L and the accounts scroll over it. -->
@@ -272,6 +276,7 @@
               <div id="weekPlan" class="panel glass"></div>
               <div id="lessonDay" class="panel glass"></div>
             </div>
+            <div id="reviewPanel" class="panel glass"></div>
             <div class="note-tools" id="noteTools">
               <div class="pill-group" id="noteKinds">
                 <span class="pill-glider" aria-hidden="true"></span>
@@ -285,7 +290,7 @@
             </div>
             <div id="noteGrid" class="note-grid"></div>
             <p id="noteEmpty" class="empty hidden">Nothing here yet.</p>
-            <p class="muted small cloud-only">Only you can see your notebook. The crew can't.</p>
+            <p class="muted small cloud-only">Only you can see your notebook and reviews. The crew can't.</p>
           </div>
         </section>
 
@@ -527,6 +532,7 @@
       </header>
 
       <p id="draftNote" class="draft-note small hidden">Picked up where you left off. <button type="button" id="draftClear" class="link-btn">Start over</button></p>
+      <div id="planNote"></div>
 
       <div class="field">
         <span class="field-label">Instrument</span>
@@ -846,6 +852,9 @@
 
   <!-- ============================================================ Check-in (filled in by ranks-ui.js) -->
   <dialog id="checkinModal" class="sheet"></dialog>
+
+  <!-- ============================================================ Review (filled in by review-page.js) -->
+  <dialog id="reviewModal" class="sheet"></dialog>
 
   <div id="toast" popover="manual" class="toast glass" role="status" aria-live="polite"></div>
 </body>
