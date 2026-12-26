@@ -90,10 +90,10 @@
     }
   }
 
-  // Where the opening ends up: today's big release, or else where the conflict headlines are, or else the next big release.
+  // Where the opening ends up: today's big release, or else where the most serious headlines are, or else the next big release.
   function diveTo() {
-    const list = N.markers(Date.now(), feed.list), big = list.find((m) => m.level === 3), hot = list.filter((m) => m.level === 2 && m.news.length);
-    const p = big || hot.sort((a, b) => b.news.length - a.news.length)[0] || N.place(N.nextHigh(Date.now())?.place || "us");
+    const list = N.markers(Date.now(), feed.list), big = list.find((m) => m.releases.some((e) => e.tier >= 2)), hot = list.filter((m) => m.level >= 2 && m.news.length);
+    const p = big || hot[0] || N.place(N.nextHigh(Date.now())?.place || "us");
     return { lon: p.lon, lat: Math.max(-60, Math.min(60, p.lat - 4)), zoom: 2.1 };
   }
 
@@ -148,7 +148,7 @@
     const head = el("p", { class: "muted small", id: "newsFeedLine", role: "status" }, feedLine());
     if (!list.length) return [head, feed.list.length ? el("p", { class: "muted" }, `Nothing about ${picked?.name || "this"} in recent market headlines.`) : null];
     return [head, ...list.map((h) => el("a", { class: "hl", href: h.url, target: "_blank", rel: "noopener noreferrer" },
-      el("span", { class: `hl-tag ${h.topic === "Conflict" ? "conflict" : ""}` }, h.topic),
+      el("span", { class: `hl-tag ${h.high ? "high" : h.topic === "Conflict" ? "conflict" : ""}` }, h.high ? `High impact · ${h.topic}` : h.topic),
       el("b", {}, h.title),
       el("small", {}, [h.from, N.place(h.place)?.name, N.ago(now - h.ms)].filter(Boolean).join(" · ")))),
     el("p", { class: "muted small" }, "Headlines come from ", el("a", { href: "https://www.gdeltproject.org/", target: "_blank", rel: "noopener noreferrer" }, "the GDELT Project"), ". They're picked by keyword, so read the story before you act on one.")];
@@ -158,7 +158,7 @@
     const row = (cls, text) => el("li", {}, el("i", { class: `key ${cls}` }, cls === "l1" ? icon("bolt") : null), text);
     return [
       el("h4", {}, "On the map"),
-      el("ul", { class: "key-list" }, row("l3", "High impact release in the next 24 hours"), row("l2", "Conflict in the headlines, or a medium release today"), row("l1", "In recent market headlines")),
+      el("ul", { class: "key-list" }, row("l3", "High impact: a big release in the next 24 hours, or a headline like a missile strike, an oil route hit, a Fed decision or a market plunge"), row("l2", "Other conflict in the headlines, or a medium release today"), row("l1", "In recent market headlines")),
       el("h4", {}, "Event risk"),
       el("p", { class: "small" }, "It follows the trading day, which starts at 6 PM New York. Extreme: CPI, the jobs report or a Fed decision. High: another high impact release. Medium: only smaller ones. Low: nothing on our list."),
       el("h4", {}, "What this can't warn you about"),

@@ -80,6 +80,16 @@ test("markers rank a big release above conflict above ordinary news", () => {
   assert.deepEqual(N.markers(now, [h("de", "Stocks"), h("ir", "Conflict")]).map((m) => [m.id, m.level]), [["us", 3], ["ir", 2], ["de", 1]]);
 });
 
+test("only headlines that move markets are high impact, and they turn their place red", () => {
+  const now = Date.UTC(2026, 11, 26, 10), high = (t) => N.isHigh(t, now);
+  for (const t of ["Russian missiles hit Kyiv as Christmas truce ends", "Iran Reports Another Oil Tanker Ablaze Near the Strait of Hormuz", "Fed cuts rates by a quarter point",
+    "US inflation unexpectedly jumps in December", "Trump announces new tariffs on European cars", "Nasdaq futures tumble after chip warning", "Israel's missile strikes put Damascus airport out of service"]) assert.ok(high(t), t);
+  for (const t of ["Iran says no serious ceasefire talks under way with US", "Minister: Denmark could also handle a Russian missile", "Gold prices climb as traders wait for US inflation data",
+    "The Federal Reserve cuts rates by 0.50 percentage points in 2020", "Will the Fed cut rates again?", "Utility tariffs rise in Ghana", "Norway aligns itself with new EU sanctions"]) assert.ok(!high(t), t);
+  const h = (place, high) => ({ place, topic: "Conflict", title: "", ms: now, high });
+  assert.deepEqual(N.markers(now, [h("ir", false), h("ua", true)], []).map((m) => [m.id, m.level]), [["ua", 3], ["ir", 2]]);
+});
+
 test("the sun is over the right place", () => {
   const june = N.sun(Date.UTC(2027, 5, 21, 12)), dec = N.sun(Date.UTC(2026, 11, 21, 0));
   assert.ok(Math.abs(june.lat - 23.4) < 0.2 && Math.abs(june.lon) < 2);

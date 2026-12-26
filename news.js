@@ -134,6 +134,25 @@
   ];
   const topicOf = (title) => (CONFLICT.test(title) && !/\btrade war\b/i.test(title) ? "Conflict" : TOPICS.find(([, re]) => re.test(title))?.[0] || "Markets");
 
+  // Headlines big enough to move NQ, ES or gold on their own: strikes that happened, oil routes hit, a Fed decision,
+  // a US inflation or jobs surprise, new US tariffs, a market plunge. Talks, warnings, questions and old years don't count.
+  const HIGH = [
+    /\b(?:missiles?|air ?strikes?|drones?|rockets?|bombs?)\b.*\b(?:hits?|struck|strikes?|kill(?:s|ed|ing)?|dead|fired|launched|attacks?|shot down|shoots down|explo\w+)\b/i,
+    /\b(?:hits?|struck|strikes?|kill(?:s|ed)|dead|fire[sd]|launch(?:es|ed)|attack(?:s|ed)|shot down|shoots down|bomb(?:s|ed))\b.*\b(?:missiles?|air ?strikes?|drones?|rockets?|bombs?)\b/i,
+    /\b(?:hormuz|red sea|tankers?|pipelines?|refiner(?:y|ies)|oil ?fields?)\b.*\b(?:ablaze|attack(?:s|ed)?|hit|struck|seized|closed|blocked|on fire)\b/i,
+    /\b(?:ablaze|attack(?:s|ed)?|hits?|struck|seizes?|closes?|blocks?)\b.*\b(?:hormuz|red sea|tankers?|pipelines?|refiner(?:y|ies)|oil ?fields?)\b/i,
+    /\b(?:invades|declares war|nuclear (?:strike|test|attack))\b/i,
+    /\b(?:fed|federal reserve|fomc) (?:cuts?|hikes?|raises?|holds?|keeps?|leaves?|slashes|lowers)\b/i,
+    /\b(?:US|U\.S\.|American?) (?:consumer prices|inflation|CPI|payrolls|jobs|unemployment)\b.*\b(?:jumps?|surges?|soars?|falls?|drops?|slows?|cools?|rises?|hotter|cooler|above|below|unexpectedly|tops|misses|beats)\b/,
+    /\b(?:Trump|US|U\.S\.|White House) (?:imposes|announces|raises|hikes|slaps|doubles)\b.*\btariffs?\b/,
+    /\b(?:stocks?|wall street|nasdaq|s&p 500|dow|futures|gold|oil|crude)(?: prices?)? (?:plunges?|crash(?:es)?|plummets?|tumbles?|soars?)\b/i,
+  ];
+  const NOT_HIGH = /\?|\b(?:talks|could|may|might|would|sanctions?|condemns|accuses?|warns?|fears?|anniversary|drills?|exercises?|editorial|opinion|explained|history|letters)\b/i;
+  function isHigh(title, now) {
+    const year = new Date(now).getUTCFullYear();
+    return HIGH.some((re) => re.test(title)) && !NOT_HIGH.test(title) && !(title.match(/\b(?:19|20)\d\d\b/g) || []).some((y) => +y < year);
+  }
+
   // GDELT is a free, open news index that allows any use with a credit and a link. One request, English only, last 24 hours.
   const HEADLINES_URL = "https://api.gdeltproject.org/api/v2/doc/doc?" + new URLSearchParams({
     query: '("federal reserve" OR "stock futures" OR "gold price" OR "gold prices" OR nasdaq OR inflation OR tariffs OR "oil prices" OR airstrike OR "missile attack") sourcelang:english',
@@ -181,18 +200,19 @@
       const key = title.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 6).join(" ");
       if (had.has(key)) continue;
       had.add(key);
-      out.push({ title, url: a.url, ms, from: String(a.domain || "").replace(/^www\./, ""), place: placeOf(title)?.id || null, topic: topicOf(title) });
+      out.push({ title, url: a.url, ms, from: String(a.domain || "").replace(/^www\./, ""), place: placeOf(title)?.id || null, topic: topicOf(title), high: isHigh(title, now) });
     }
     return out.sort((a, b) => b.ms - a.ms).slice(0, 60);
   }
 
+  // Red (3) is a high impact release or headline, amber (2) other conflict or a medium release, grey (1) the rest.
   // Where the globe puts markers: one per place, with its headlines and its next release in the coming 24 hours.
   function markers(now, news, list = events()) {
     const map = new Map();
-    const get = (id) => { if (!map.has(id)) map.set(id, { ...place(id), news: [], releases: [], conflict: 0 }); return map.get(id); };
-    for (const h of news) if (h.place) { const m = get(h.place); m.news.push(h); if (h.topic === "Conflict") m.conflict++; }
+    const get = (id) => { if (!map.has(id)) map.set(id, { ...place(id), news: [], releases: [], conflict: 0, high: 0 }); return map.get(id); };
+    for (const h of news) if (h.place) { const m = get(h.place); m.news.push(h); if (h.high) m.high++; if (h.topic === "Conflict") m.conflict++; }
     for (const e of list) if (e.ms > now - JUST_OUT && e.ms < now + DAY) get(e.place).releases.push(e);
-    const out = [...map.values()].map((m) => ({ ...m, level: m.releases.some((e) => e.tier >= 2) ? 3 : m.conflict || m.releases.length ? 2 : 1 }));
+    const out = [...map.values()].map((m) => ({ ...m, level: m.high || m.releases.some((e) => e.tier >= 2) ? 3 : m.conflict || m.releases.length ? 2 : 1 }));
     return out.sort((a, b) => b.level - a.level || b.news.length - a.news.length);
   }
 
@@ -205,7 +225,7 @@
     return { lat: Math.asin(Math.sin(e) * Math.sin(l)) / rad, lon: ((((ra - gmst) % 360) + 540) % 360) - 180 };
   }
 
-  const News = { NY, MIN, HOUR, DAY, MAX_AGE, HEADLINES_URL, SOURCES: Data.SOURCES, PLACES, events, upcoming, nextHigh, risk, warning, freshness, countdown, ago, place, placeByIso, placeOf, topicOf, headlines, fileUrls, fromFile, merge, markers, sun };
+  const News = { NY, MIN, HOUR, DAY, MAX_AGE, HEADLINES_URL, SOURCES: Data.SOURCES, PLACES, events, upcoming, nextHigh, risk, warning, freshness, countdown, ago, place, placeByIso, placeOf, topicOf, isHigh, headlines, fileUrls, fromFile, merge, markers, sun };
   if (node) module.exports = News;
   else root.News = News;
 })(typeof window !== "undefined" ? window : globalThis);
