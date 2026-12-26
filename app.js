@@ -5,6 +5,7 @@
 const S = window.Stats;
 const Store = window.Store;
 const Mind = window.Mindset;
+const Edge = window.Edge;
 const SETTINGS_KEY = "tradeJournal.settings";
 
 // ---------------------------------------------------------------- state
@@ -692,6 +693,7 @@ function renderRSpread(trades) {
 
 function renderAnalytics() {
   const trades = statsTrades();
+  renderEdge(trades);
   renderBestGrid(trades);
   renderHalfHours(trades);
   renderRSpread(trades);
@@ -1053,6 +1055,74 @@ function openTradeList(title, trades, payouts, origin, note) {
     el("div", { class: "sheet-actions" }, el("button", { class: "btn", "data-close": "" }, "Close"))].filter(Boolean));
   FX.openSheet($("#detailModal"), origin);
   $("#detailModal").scrollTop = 0;
+}
+
+// ---------------------------------------------------------------- render: edge score (top of Analytics)
+// The maths is in edge.js. A ring cut into the parts of the score, so the gaps show where points went.
+function edgeRing(arcs, big, small, label) {
+  const NS = "http://www.w3.org/2000/svg", GAP = arcs.length > 1 ? 1.6 : 0;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 120 120"); svg.setAttribute("aria-hidden", "true");
+  let from = 0;
+  const arc = (cls, length) => {
+    const c = document.createElementNS(NS, "circle");
+    for (const [k, v] of Object.entries({ class: cls, cx: 60, cy: 60, r: 53, pathLength: 100, "stroke-dasharray": `${length} 100`, "stroke-dashoffset": -from })) c.setAttribute(k, v);
+    svg.append(c);
+  };
+  for (const a of arcs) {
+    arc("track", a.size - GAP);
+    if (a.fill > 0) arc(a.drag ? "fill drag" : "fill", (a.size - GAP) * a.fill);
+    from += a.size;
+  }
+  return el("div", { class: "edge-ring", role: "img", "aria-label": label }, svg, el("div", {}, el("b", {}, big), el("small", {}, small)));
+}
+
+function renderEdge(trades) {
+  const mine = viewingMe();
+  const e = Edge.report(trades, mine ? mindOf() : null);
+  const pct = (v) => Math.round(v) + "%";
+  const show = {
+    win: (v) => pct(v), pf: (v) => (v === Infinity ? "No losses" : v.toFixed(2)), r: (v) => fmtR(v), plan: (v) => pct(v),
+  };
+  const why = {
+    win: (p) => `${pct(p.value)} of trades win. Full points start at ${p.full}%.`,
+    pf: () => `The average win is ${money(e.avgWin)} and the average loss is ${money(-e.avgLoss)}. Full points start at $2 made for every $1 lost.`,
+    r: (p) => `A trade makes ${fmtR(p.value)} on average. Full points start at +0.50R.`,
+    plan: (p) => `You followed your plan on ${e.followed} of ${plural(p.count, "trade")}. Following it every time gets full points.`,
+  };
+  const missing = {
+    r: (p) => `Needs ${p.needs} trades with a stop loss, ${p.count} so far`,
+    plan: (p) => (state.mind ? `Needs ${p.needs} trades with a plan answer, ${p.count} so far` : "Your plan answers couldn't be loaded"),
+  };
+  const row = (p) => el("div", { class: `edge-row${p === e.drag ? " drag" : ""}${p.counted ? "" : " out"}` },
+    el("b", {}, p.name),
+    el("span", { class: "edge-val" }, p.value === null ? "–" : show[p.id](p.value)),
+    p.points === null ? null : el("span", { class: "edge-bar" }, el("i", { style: `width:${p.points / p.max * 100}%` })),
+    p.points === null ? null : el("span", { class: "edge-pts" }, `${p.points} of ${p.max}`),
+    p.counted ? null : el("small", {}, missing[p.id](p)));
+
+  const say = e.early ? [e.label, `${e.toGo === 1 ? "One more win or loss" : `${e.toGo} more wins or losses`} and the score shows. With fewer, luck decides it more than skill.`]
+    : [e.label, e.drag ? `${e.drag.id === "plan" ? "Breaking your plan" : e.drag.name} costs the most: ${e.drag.max - e.drag.points} points. ${why[e.drag.id](e.drag)}` : "Nothing is really dragging it down."];
+  const used = e.parts.filter((p) => p.counted).length;
+  const notes = [
+    !e.early && used < e.parts.length ? `Based on ${used} of ${e.parts.length} parts so far, so it can move a lot once the rest count.` : "",
+    !e.early && !e.settled ? `Early read from ${e.decided} wins and losses. It settles down around ${Edge.SETTLED_TRADES}.` : "",
+    mine ? "Your plan answers are private, so the crew sees your score without them." : "Plan answers are private, so they aren't part of this score.",
+  ].filter(Boolean).join(" ");
+
+  $("#edgePanel").replaceChildren(
+    e.early ? edgeRing([{ size: 100, fill: e.decided / Edge.MIN_TRADES }], e.decided, `of ${Edge.MIN_TRADES}`, `${e.decided} of ${Edge.MIN_TRADES} wins and losses needed for a score`)
+      : edgeRing(e.parts.filter((p) => p.counted).map((p) => ({ size: p.max, fill: p.points / p.max, drag: p === e.drag })), e.score, "of 100", `Edge score ${e.score} of 100`),
+    el("div", { class: "edge-say" }, el("h3", {}, "Edge score"), el("p", { class: "edge-label" }, say[0]), el("p", {}, say[1]), el("p", { class: "muted small" }, notes)),
+    el("div", { class: "edge-rows" }, ...e.parts.map(row)),
+    el("details", { class: "howto" }, el("summary", {}, "How the score works"),
+      el("ul", {},
+        el("li", {}, "Win rate: nothing at 30% or under, full points at 60%."),
+        el("li", {}, "Profit factor, what you make for every $1 you lose: nothing at 1 (break even), full points at 2."),
+        el("li", {}, "Average R: nothing at 0R, full points at +0.50R. Only trades with a stop loss count."),
+        mine ? el("li", {}, "Plan followed: nothing at half the time or less, full points at every time. Only trades where you answered count.") : null,
+        el("li", {}, `A part without ${Edge.MIN_PART} trades to go on sits out and its points move to the others. It never counts as a zero.`),
+        el("li", {}, "It covers every trade in the journal. It describes how trading has gone, not what happens next."))));
 }
 
 // ---------------------------------------------------------------- render: mindset (on Analytics)

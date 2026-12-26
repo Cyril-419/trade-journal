@@ -13,6 +13,7 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **Pass odds**: plays an account forward 4,000 times against its rules (drawdown, daily limit, target, best-day rule) and shows how often it passes, how long that takes and what trading smaller or bigger would do. Uses your own trades once there are 20 over 10 trading days, or numbers you type in, and works for a firm's plan before you buy it. An estimate, not a promise. Runs in the browser (`odds.js`).
 - **Lots of accounts (5 to 20+)**: add several accounts of the same plan in one go ("How many?" on the account form), log one trade to many accounts at once ("All Lucid (8)" chips), edit or delete all copies together, and see every account in a compact list grouped by firm with totals and a status dot. Copied trades count once for win rate and trade counts, while dollars add up across accounts. Imports from a trade copier link the copies automatically, and unknown platform accounts can be created in one click from a firm preset.
 - **Sessions**: each trade is tagged Asia, London, NY AM or NY PM, picked from the entry time (by New York clock, using your time zone from Settings), and you can change it. Analytics shows P&L and win rate by session, and the Journal filters by it.
+- **Edge score**: one number out of 100 at the top of Analytics, from win rate, profit factor, average R and how often you followed your plan, with the part that costs the most points called out. It needs 20 wins and losses first. Average R and plan sit out until 10 trades have a stop or an answer, and other people's scores never use their private plan answers (`edge.js`).
 - **Mindset** (optional, private to you): on each trade, say if you followed your plan, what broke it, and rate focus and confidence 1 to 5. Analytics then shows what breaking the plan costs, how your next trade goes after a win or a loss, and revenge trades (opened within 15 minutes of a loss, or tagged). The after-a-loss numbers work on old trades too.
 - **Notebook** (private to you): a plan for each week with that week's results beside it, lessons and notes linked to trades, and one of your own lessons brought back each day. Start a lesson from any trade. On phones it's next to Trades on the Journal tab. Unsaved writing is kept on the device.
 - **Check-in**: before your first trade, rate your energy, focus and calm and tick your own checklist. Ratings are private to you. Analytics then compares your results on sharp, okay and rough days.
@@ -31,6 +32,7 @@ index.html      page structure
 styles.css      glass theme, layout, animations, mobile layout
 stats.js        all the trading math (futures P&L, R, periods, CSV), no DOM
 mindset.js      plan breaks, after a loss, revenge trades, no DOM
+edge.js         the edge score and what drags it down, no DOM
 notebook.js     plans, lessons and notes: weeks, search, linked trades, no DOM
 notebook-page.js  the Notebook page and the note sheet (notebook.css is its look)
 ranks.js        points, ranks, streaks, daily challenges and check-in results, no DOM
