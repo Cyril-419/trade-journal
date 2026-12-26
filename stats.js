@@ -465,10 +465,13 @@
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 
-  function toCsv(trades, accountName = () => "") {
-    const header = [...CSV_FIELDS, "pnl", "account", "copy_group", "id"].join(",");
+  // mindOf(trade) gives your own mindset answers, or null.
+  const CSV_MIND = ["followed_plan", "broke", "focus", "confidence"];
+  function toCsv(trades, accountName = () => "", mindOf = () => null) {
+    const header = [...CSV_FIELDS, "pnl", "account", ...CSV_MIND, "copy_group", "id"].join(",");
+    const mind = (t) => { const m = mindOf(t); return m ? [m.plan || "", m.broke.join(" "), m.focus ?? "", m.confidence ?? ""] : ["", "", "", ""]; };
     const rows = sortByDate(trades).map((t) =>
-      [...CSV_FIELDS.map((f) => csvEscape(t[f] ?? "")), tradePnl(t), csvEscape(accountName(t.account_id)), t.copy_group || "", t.id].join(","));
+      [...CSV_FIELDS.map((f) => csvEscape(t[f] ?? "")), tradePnl(t), csvEscape(accountName(t.account_id)), ...mind(t), t.copy_group || "", t.id].join(","));
     return [header, ...rows].join("\n");
   }
 
@@ -531,6 +534,7 @@
       rec.copy_group = uuid(rec.copy_group);
       const t = normalizeTrade(rec);
       t.source_id = source_id; t.platform_account = account;
+      if (CSV_MIND.some((f) => rec[f])) t.mindset = { plan: rec.followed_plan, broke: rec.broke, focus: rec.focus, confidence: rec.confidence };
       const problem = validateTrade(t);
       if (problem) errors.push(`Row ${i + 2}: ${problem}`);
       else trades.push(t);
@@ -605,7 +609,7 @@
     INSTRUMENTS, canonicalSymbol, pointValue, tickSize,
     tradePnl, tradePoints, tradeTicks, plannedRisk, plannedReward, rMultiple, levelWarnings, outcome,
     summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, weekdayBars, dailyPnl,
-    SESSIONS, tradingDay, tradingToday, sessionAt, sessionOf, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
+    SESSIONS, nyClock, byTradingDay, tradingDay, tradingToday, sessionAt, sessionOf, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,
     periodRange, tradesInRange, periodStats, accountTotals, defaultPayoutAccount, accountStatus, collapseCopies,
     typoWarnings, newFromOwnCsv, toCsv, fromCsv, parseCsvRows, normalizeTrade, validateTrade, sortByDate, newId, round2,
   };

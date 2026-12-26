@@ -13,6 +13,7 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **Pass odds**: plays an account forward 4,000 times against its rules (drawdown, daily limit, target, best-day rule) and shows how often it passes, how long that takes and what trading smaller or bigger would do. Uses your own trades once there are 20 over 10 trading days, or numbers you type in, and works for a firm's plan before you buy it. An estimate, not a promise. Runs in the browser (`odds.js`).
 - **Lots of accounts (5 to 20+)**: add several accounts of the same plan in one go ("How many?" on the account form), log one trade to many accounts at once ("All Lucid (8)" chips), edit or delete all copies together, and see every account in a compact list grouped by firm with totals and a status dot. Copied trades count once for win rate and trade counts, while dollars add up across accounts. Imports from a trade copier link the copies automatically, and unknown platform accounts can be created in one click from a firm preset.
 - **Sessions**: each trade is tagged Asia, London, NY AM or NY PM, picked from the entry time (by New York clock, using your time zone from Settings), and you can change it. Analytics shows P&L and win rate by session, and the Journal filters by it.
+- **Mindset** (optional, private to you): on each trade, say if you followed your plan, what broke it, and rate focus and confidence 1 to 5. Analytics then shows what breaking the plan costs, how your next trade goes after a win or a loss, and revenge trades (opened within 15 minutes of a loss, or tagged). The after-a-loss numbers work on old trades too.
 - **Payouts**: the Log sheet has a Trade / Payout switch (also "+ Payout" on Home and "Log a payout" in the ••• menu). A payout shows on the calendar, comes off that account's balance, adds to "Paid out" on the account cards and Home, and appears on the P&L card and the Crew board for that period. The Journal lists them; tap one to edit or hold to delete.
 - **Profile pictures**: add one in Settings (cropped to a square and shrunk in the browser). It shows on the top bar, the people menu, the Crew board and the P&L card, including the saved image.
 - **P&L share card** on Home: Day, Week, Month or Year. Save it as a 1080×1350 image (or share it straight from your phone). "Hide $" switches it to R.
@@ -26,6 +27,7 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 index.html      page structure
 styles.css      glass theme, layout, animations, mobile layout
 stats.js        all the trading math (futures P&L, R, periods, CSV), no DOM
+mindset.js      plan breaks, after a loss, revenge trades, no DOM
 odds.js         pass odds: the account simulation, no DOM
 store.js        data: Supabase (shared) or localStorage (solo), same API
 fx.js           pill glide, hold/pulse to confirm, menus, sheets, tilt
