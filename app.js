@@ -5,6 +5,7 @@
 const S = window.Stats;
 const Store = window.Store;
 const Mind = window.Mindset;
+const Edge = window.Edge;
 const SETTINGS_KEY = "tradeJournal.settings";
 
 // ---------------------------------------------------------------- state
@@ -18,6 +19,9 @@ const state = {
   accounts: [],        // everyone's prop accounts
   payouts: [],         // everyone's payouts
   mind: null,          // my mindset answers, trade id -> answers. null when they couldn't be loaded
+  notes: null,         // my notebook. null when it couldn't be loaded
+  checkins: null,      // my check-ins, day -> check-in. null when they couldn't be loaded
+  effort: null,        // what the crew's points need: who checked in when, which trades have the plan answered
   editingPayout: null, // payout being edited, or null for a new one
   payoutAcct: null,    // account picked in the payout form
   sessionTouched: false,
@@ -395,6 +399,7 @@ function renderStreak(trades) {
 }
 
 function renderHome() {
+  renderCheckinRow();
   NewsPage.home();
   renderHero();
   renderAccountStrip();
@@ -459,7 +464,7 @@ function renderHome() {
 
 function tradeItem(t, open = openDetail) {
   const p = S.tradePnl(t);
-  return el("button", { class: "trade-item", onclick: (e) => open(t, e.currentTarget) },
+  return el("button", { class: "trade-item", type: "button", onclick: (e) => open(t, e.currentTarget) },
     el("span", { class: `side-dot ${t.side}` }),
     el("span", { class: "ti-main" },
       el("b", {}, `${t.symbol} · ${capital(t.side)} · ${t.qty}`),
@@ -567,6 +572,7 @@ function payoutRow(p, open = openPayout) {
 
 // ---------------------------------------------------------------- render: crew
 function renderCrew() {
+  renderRanks();
   const people = [...state.names.keys()];
   const rows = people.map((id) => ({ id, st: S.periodStats(S.collapseCopies(state.trades.filter((t) => t.user_id === id)), state.crewPeriod) }))
     .sort((a, b) => b.st.netPnl - a.st.netPnl);
@@ -688,6 +694,7 @@ function renderRSpread(trades) {
 
 function renderAnalytics() {
   const trades = statsTrades();
+  renderEdge(trades);
   renderBestGrid(trades);
   renderHalfHours(trades);
   renderRSpread(trades);
@@ -725,6 +732,7 @@ function renderAnalytics() {
   }));
   $("#instrumentTable").replaceChildren(head, body);
   renderMindset();
+  renderCheckinReport();
 }
 
 // ---------------------------------------------------------------- render: pass odds
@@ -980,9 +988,11 @@ function renderAll() {
   renderViewing();
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
-  ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, news: NewsPage.open }[page] || renderHome)();
+  ({ home: renderHome, journal: renderJournal, notebook: renderNotebook, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, news: NewsPage.open }[page] || renderHome)();
   renderButler(page);
   popNumbers();
+  if ($("#noteModal").open) renderNoteLinks(); // a trade it links to may have changed
+  noticeRankUp();
 }
 
 // Number pop-in: a number that changed (or just appeared) pops in. Only the page on screen
@@ -1010,7 +1020,7 @@ function showPage(name) {
   if (!document.getElementById(`${name}-page`)) name = "home";
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${name}-page`));
   document.body.dataset.page = name;
-  ui.nav.set(name, { silent: true });
+  ui.nav.set(name === "notebook" && onPhone() ? "journal" : name, { silent: true });
   butlerTurn++;
   renderButler(name);
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
@@ -1018,6 +1028,8 @@ function showPage(name) {
   requestAnimationFrame(popNumbers);
   if (name === "crew") { renderCrew(); ui.crewPills.refresh(); }
   if (name === "journal") renderJournal();
+  if (name === "notebook") { renderNotebook(); ui.noteKinds.refresh(); }
+  if (name === "journal" || name === "notebook") ui.bookSwitch.forEach((g) => g.set(name, { silent: true, animate: false }));
   if (name === "calendar") renderCalendar();
   if (name === "odds") renderOdds();
   if (name === "news") NewsPage.open(); else NewsPage.close();
@@ -1045,6 +1057,74 @@ function openTradeList(title, trades, payouts, origin, note) {
     el("div", { class: "sheet-actions" }, el("button", { class: "btn", "data-close": "" }, "Close"))].filter(Boolean));
   FX.openSheet($("#detailModal"), origin);
   $("#detailModal").scrollTop = 0;
+}
+
+// ---------------------------------------------------------------- render: edge score (top of Analytics)
+// The maths is in edge.js. A ring cut into the parts of the score, so the gaps show where points went.
+function edgeRing(arcs, big, small, label) {
+  const NS = "http://www.w3.org/2000/svg", GAP = arcs.length > 1 ? 1.6 : 0;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 120 120"); svg.setAttribute("aria-hidden", "true");
+  let from = 0;
+  const arc = (cls, length) => {
+    const c = document.createElementNS(NS, "circle");
+    for (const [k, v] of Object.entries({ class: cls, cx: 60, cy: 60, r: 53, pathLength: 100, "stroke-dasharray": `${length} 100`, "stroke-dashoffset": -from })) c.setAttribute(k, v);
+    svg.append(c);
+  };
+  for (const a of arcs) {
+    arc("track", a.size - GAP);
+    if (a.fill > 0) arc(a.drag ? "fill drag" : "fill", (a.size - GAP) * a.fill);
+    from += a.size;
+  }
+  return el("div", { class: "edge-ring", role: "img", "aria-label": label }, svg, el("div", {}, el("b", {}, big), el("small", {}, small)));
+}
+
+function renderEdge(trades) {
+  const mine = viewingMe();
+  const e = Edge.report(trades, mine ? mindOf() : null);
+  const pct = (v) => Math.round(v) + "%";
+  const show = {
+    win: (v) => pct(v), pf: (v) => (v === Infinity ? "No losses" : v.toFixed(2)), r: (v) => fmtR(v), plan: (v) => pct(v),
+  };
+  const why = {
+    win: (p) => `${pct(p.value)} of trades win. Full points start at ${p.full}%.`,
+    pf: () => `The average win is ${money(e.avgWin)} and the average loss is ${money(-e.avgLoss)}. Full points start at $2 made for every $1 lost.`,
+    r: (p) => `A trade makes ${fmtR(p.value)} on average. Full points start at +0.50R.`,
+    plan: (p) => `You followed your plan on ${e.followed} of ${plural(p.count, "trade")}. Following it every time gets full points.`,
+  };
+  const missing = {
+    r: (p) => `Needs ${p.needs} trades with a stop loss, ${p.count} so far`,
+    plan: (p) => (state.mind ? `Needs ${p.needs} trades with a plan answer, ${p.count} so far` : "Your plan answers couldn't be loaded"),
+  };
+  const row = (p) => el("div", { class: `edge-row${p === e.drag ? " drag" : ""}${p.counted ? "" : " out"}` },
+    el("b", {}, p.name),
+    el("span", { class: "edge-val" }, p.value === null ? "–" : show[p.id](p.value)),
+    p.points === null ? null : el("span", { class: "edge-bar" }, el("i", { style: `width:${p.points / p.max * 100}%` })),
+    p.points === null ? null : el("span", { class: "edge-pts" }, `${p.points} of ${p.max}`),
+    p.counted ? null : el("small", {}, missing[p.id](p)));
+
+  const say = e.early ? [e.label, `${e.toGo === 1 ? "One more win or loss" : `${e.toGo} more wins or losses`} and the score shows. With fewer, luck decides it more than skill.`]
+    : [e.label, e.drag ? `${e.drag.id === "plan" ? "Breaking your plan" : e.drag.name} costs the most: ${e.drag.max - e.drag.points} points. ${why[e.drag.id](e.drag)}` : "Nothing is really dragging it down."];
+  const used = e.parts.filter((p) => p.counted).length;
+  const notes = [
+    !e.early && used < e.parts.length ? `Based on ${used} of ${e.parts.length} parts so far, so it can move a lot once the rest count.` : "",
+    !e.early && !e.settled ? `Early read from ${e.decided} wins and losses. It settles down around ${Edge.SETTLED_TRADES}.` : "",
+    mine ? "Your plan answers are private, so the crew sees your score without them." : "Plan answers are private, so they aren't part of this score.",
+  ].filter(Boolean).join(" ");
+
+  $("#edgePanel").replaceChildren(
+    e.early ? edgeRing([{ size: 100, fill: e.decided / Edge.MIN_TRADES }], e.decided, `of ${Edge.MIN_TRADES}`, `${e.decided} of ${Edge.MIN_TRADES} wins and losses needed for a score`)
+      : edgeRing(e.parts.filter((p) => p.counted).map((p) => ({ size: p.max, fill: p.points / p.max, drag: p === e.drag })), e.score, "of 100", `Edge score ${e.score} of 100`),
+    el("div", { class: "edge-say" }, el("h3", {}, "Edge score"), el("p", { class: "edge-label" }, say[0]), el("p", {}, say[1]), el("p", { class: "muted small" }, notes)),
+    el("div", { class: "edge-rows" }, ...e.parts.map(row)),
+    el("details", { class: "howto" }, el("summary", {}, "How the score works"),
+      el("ul", {},
+        el("li", {}, "Win rate: nothing at 30% or under, full points at 60%."),
+        el("li", {}, "Profit factor, what you make for every $1 you lose: nothing at 1 (break even), full points at 2."),
+        el("li", {}, "Average R: nothing at 0R, full points at +0.50R. Only trades with a stop loss count."),
+        mine ? el("li", {}, "Plan followed: nothing at half the time or less, full points at every time. Only trades where you answered count.") : null,
+        el("li", {}, `A part without ${Edge.MIN_PART} trades to go on sits out and its points move to the others. It never counts as a zero.`),
+        el("li", {}, "It covers every trade in the journal. It describes how trading has gone, not what happens next."))));
 }
 
 // ---------------------------------------------------------------- render: mindset (on Analytics)
@@ -1129,6 +1209,7 @@ async function openDetail(t, origin) {
     mindBlock(t),
     shot,
     t.notes ? el("div", { class: "notes-block" }, t.notes) : null,
+    notesBlock(copies),
     actions].filter(Boolean));
   FX.openSheet($("#detailModal"), origin);
   if (shot) {
@@ -1624,6 +1705,59 @@ function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
+// ----- yearly report: always your own year. The PDF is made while you look at the preview, because phones
+// only open the share sheet straight from a tap.
+let reportFile = null, reportJob = 0;
+function openReport(origin) {
+  const years = Report.years(state.trades.filter(isMine), state.payouts.filter(isMine)), now = new Date().getFullYear();
+  $("#reportYear").replaceChildren(...years.map((y) => el("option", { value: y }, y)));
+  if (years.includes(now)) $("#reportYear").value = now;
+  $("#reportYearField").classList.toggle("hidden", !years.length);
+  renderReport();
+  FX.openSheet($("#reportModal"), origin);
+}
+
+function renderReport() {
+  const year = Number($("#reportYear").value), save = $("#saveReport"), share = $("#shareReport"), job = ++reportJob;
+  reportFile = null;
+  $("#reportError").textContent = "";
+  save.disabled = share.disabled = true;
+  save.textContent = "Save PDF";
+  if (!year) return $("#reportPreview").replaceChildren(el("p", { class: "muted" }, "Nothing to report yet. Log a trade or a payout first."));
+  const m = Report.model({ trades: state.trades.filter(isMine), payouts: state.payouts.filter(isMine), accounts: myAccounts(false), year, name: state.profile.display_name });
+  const row = (label, net, paid, cls = "") => el("div", { class: `report-row ${cls}` }, el("span", {}, label), el("span", { class: pnlClass(net) }, signedMoney(net)), el("span", { class: paid ? "paid-text" : "muted" }, paid ? money(paid) : "–"));
+  $("#reportPreview").replaceChildren(
+    el("div", { class: "report-top" },
+      el("div", {}, el("small", {}, "Paid out to you"), el("b", { class: m.paidOut ? "paid-text" : "" }, money(m.paidOut)), el("small", {}, m.payoutCount ? plural(m.payoutCount, "payout") : "No payouts logged")),
+      el("div", {}, el("small", {}, "Trading P&L"), el("b", { class: pnlClass(m.net) }, signedMoney(m.net)), el("small", {}, plural(m.stats.totalTrades, "trade")))),
+    el("div", { class: "report-rows" }, el("div", { class: "report-row report-head" }, el("span", {}, "Account type"), el("span", {}, "P&L"), el("span", {}, "Paid out")),
+      ...m.groups.map((g) => row(g.label.replace(" accounts", ""), g.net, g.paidOut))),
+    el("p", { class: "muted small" }, "The PDF also has every month, account, payout and instrument. It's a summary of your journal, not a tax document."));
+  save.textContent = "Making the PDF…";
+  Report.pdfFile(m).then((file) => {
+    if (job !== reportJob) return; // another year was picked meanwhile
+    reportFile = file;
+    save.textContent = "Save PDF"; save.disabled = share.disabled = false;
+    share.classList.toggle("hidden", !navigator.canShare?.({ files: [file] }));
+  }).catch((err) => {
+    if (job !== reportJob) return;
+    save.textContent = "Try again"; save.disabled = false;
+    $("#reportError").textContent = "Couldn't make the PDF: " + err.message;
+  });
+}
+
+function saveReport(btn) {
+  if (!reportFile) return renderReport(); // it failed, so this is the "Try again" tap
+  const a = el("a", { href: URL.createObjectURL(reportFile), download: reportFile.name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  FX.pulse(btn, "ok");
+}
+async function shareReport(btn) {
+  try { await navigator.share({ files: [reportFile] }); FX.pulse(btn, "ok"); }
+  catch (err) { if (err.name !== "AbortError") $("#reportError").textContent = "Couldn't share it. Save the PDF instead."; }
+}
+
 // ----- platform import: pick file -> preview -> confirm
 function openImport(origin) {
   state.importing = null;
@@ -1834,7 +1968,10 @@ function fetchData() {
   return Promise.all([Store.listProfiles(), Store.listTrades(), Store.listAccounts(),
     Store.listPayouts().catch((e) => { console.warn("Payouts not loaded (run the latest schema.sql):", e.message); return []; }),
     // null hides the questions, so saving a trade can't wipe answers we failed to load.
-    Store.listMindset().catch((e) => { console.warn("Mindset not loaded (run the latest schema.sql):", e.message); return null; })]);
+    Store.listMindset().catch((e) => { console.warn("Mindset not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.listNotes().catch((e) => { console.warn("Notebook not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.listCheckins().catch((e) => { console.warn("Check-ins not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.crewEffort().catch((e) => { console.warn("Crew points not loaded (run the latest schema.sql):", e.message); return null; })]);
 }
 
 // Start loading the journal while the start screen is still showing (and while
@@ -1851,10 +1988,13 @@ function preload() {
 }
 
 async function reload(data) {
-  const [profiles, trades, accounts, payouts, mindset] = data || await fetchData();
+  const [profiles, trades, accounts, payouts, mindset, notes, checkins, effort] = data || await fetchData();
   state.accounts = accounts;
   state.payouts = payouts;
   state.mind = mindset && new Map(mindset.map((m) => [m.trade_id, Mind.normalize(m)]));
+  state.notes = notes && notes.map(Notes.normalize);
+  state.checkins = checkins && new Map(checkins.map((c) => [c.day, Ranks.normalizeCheckin(c)]));
+  state.effort = effort;
   state.names = new Map(profiles.map((p) => [p.id, p.display_name]));
   state.names.set(state.me.id, state.profile.display_name);
   state.avatarPaths = new Map(profiles.filter((p) => p.avatar).map((p) => [p.id, p.avatar]));
@@ -1990,6 +2130,7 @@ function wire() {
     else if (state.tradeFormNew) { state.editingPayout = null; setMode("trade"); }
     else openForm(null);
   }));
+  wireNotebook();
   FX.tilt($("#shareCard"));
 
   // Landing
@@ -2039,13 +2180,16 @@ function wire() {
     if (!action) return;
     FX.closeMenu();
     if (action === "export") exportCsv();
+    if (action === "report") openReport($("#moreBtn"));
     if (action === "import") openImport($("#moreBtn"));
+    if (action === "checkin") openCheckin($("#moreBtn"));
     if (action === "odds") showPage("odds");
+    if (action === "notebook") showPage("notebook");
     if (action === "news") showPage("news");
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
     if (action === "theme") toggleTheme();
     if (action === "settings") showPage("settings");
-    if (action === "signout") { clearDraft(); await Store.signOut(); state.trades = []; showIntro("#loginForm"); }
+    if (action === "signout") { clearDraft(); clearNoteDrafts(); await Store.signOut(); state.trades = []; state.notes = null; showIntro("#loginForm"); }
   });
 
   // Share card
@@ -2103,7 +2247,7 @@ function wire() {
   });
 
   // Sheets: close buttons and tapping the backdrop
-  ["#tradeModal", "#detailModal", "#accountModal", "#importModal"].forEach((sel) => {
+  ["#tradeModal", "#detailModal", "#accountModal", "#importModal", "#reportModal"].forEach((sel) => {
     const d = $(sel);
     d.addEventListener("click", (e) => {
       if (e.target.closest("[data-close]")) {
@@ -2166,6 +2310,10 @@ function wire() {
     } catch (err) { FX.pulse(btn, "bad"); toast(err.message, "bad"); }
   });
   $("#exportCSV").addEventListener("click", exportCsv);
+  $("#openReport").addEventListener("click", (e) => openReport(e.currentTarget));
+  $("#reportYear").addEventListener("change", renderReport);
+  $("#saveReport").addEventListener("click", (e) => saveReport(e.currentTarget));
+  $("#shareReport").addEventListener("click", (e) => shareReport(e.currentTarget));
   $("#openImport").addEventListener("click", (e) => openImport(e.currentTarget));
   $("#importFile").addEventListener("change", (e) => { readImport(e.target.files[0]); e.target.value = ""; });
   const idrop = $("#importDrop");
@@ -2208,7 +2356,7 @@ function wire() {
   });
   $("#loadDemo").addEventListener("click", () => loadDemo().catch((err) => toast(err.message, "bad")));
   FX.hold($("#clearAll"), async () => {
-    try { await Store.deleteAllMine(); await reload(); toast("All your trades were deleted."); }
+    try { await Store.deleteAllMine(); await reload(); toast("All your trades and check-ins were deleted."); }
     catch (err) { toast("Couldn't delete: " + err.message, "bad"); }
   });
   $("#themeToggle").addEventListener("click", toggleTheme);

@@ -14,7 +14,11 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **Lots of accounts (5 to 20+)**: add several accounts of the same plan in one go ("How many?" on the account form), log one trade to many accounts at once ("All Lucid (8)" chips), edit or delete all copies together, and see every account in a compact list grouped by firm with totals and a status dot. Copied trades count once for win rate and trade counts, while dollars add up across accounts. Imports from a trade copier link the copies automatically, and unknown platform accounts can be created in one click from a firm preset.
 - **News**: Home counts down to the next big release (CPI, jobs, Fed, PPI, PCE, retail sales, ISM). The News page has a globe that unrolls into a flat map, the day's event risk, releases in New York time and yours, and market headlines placed where they're about, from the free GDELT news index. Release dates are copied from the official calendars into `news-data.js`, with the day each was last checked. **To update them:** re-read each source, fix the dates and set `checked`. After 45 days without a check the journal warns that times may be out of date. The 2027 dates run out in December 2027.
 - **Sessions**: each trade is tagged Asia, London, NY AM or NY PM, picked from the entry time (by New York clock, using your time zone from Settings), and you can change it. Analytics shows P&L and win rate by session, and the Journal filters by it.
+- **Edge score**: one number out of 100 at the top of Analytics, from win rate, profit factor, average R and how often you followed your plan, with the part that costs the most points called out. It needs 20 wins and losses first. Average R and plan sit out until 10 trades have a stop or an answer, and other people's scores never use their private plan answers (`edge.js`).
 - **Mindset** (optional, private to you): on each trade, say if you followed your plan, what broke it, and rate focus and confidence 1 to 5. Analytics then shows what breaking the plan costs, how your next trade goes after a win or a loss, and revenge trades (opened within 15 minutes of a loss, or tagged). The after-a-loss numbers work on old trades too.
+- **Notebook** (private to you): a plan for each week with that week's results beside it, lessons and notes linked to trades, and one of your own lessons brought back each day. Start a lesson from any trade. On phones it's next to Trades on the Journal tab. Unsaved writing is kept on the device.
+- **Check-in**: before your first trade, rate your energy, focus and calm and tick your own checklist. Ratings are private to you. Analytics then compares your results on sharp, okay and rough days.
+- **Ranks**: ten ranks on the Crew page, from Rookie to Untouchable. Points come from checking in, logging trades within a week, using and respecting a stop, saying whether you followed your plan (yes or no pays the same), leaving notes, a daily challenge, sitting out and streaks. Profit and taking more trades earn nothing.
 - **Payouts**: the Log sheet has a Trade / Payout switch (also "+ Payout" on Home and "Log a payout" in the ••• menu). A payout shows on the calendar, comes off that account's balance, adds to "Paid out" on the account cards and Home, and appears on the P&L card and the Crew board for that period. The Journal lists them; tap one to edit or hold to delete.
 - **Profile pictures**: add one in Settings (cropped to a square and shrunk in the browser). It shows on the top bar, the people menu, the Crew board and the P&L card, including the saved image.
 - **P&L share card** on Home: Day, Week, Month or Year. Save it as a 1080×1350 image (or share it straight from your phone). "Hide $" switches it to R.
@@ -29,6 +33,11 @@ index.html      page structure
 styles.css      glass theme, layout, animations, mobile layout
 stats.js        all the trading math (futures P&L, R, periods, CSV), no DOM
 mindset.js      plan breaks, after a loss, revenge trades, no DOM
+edge.js         the edge score and what drags it down, no DOM
+notebook.js     plans, lessons and notes: weeks, search, linked trades, no DOM
+notebook-page.js  the Notebook page and the note sheet (notebook.css is its look)
+ranks.js        points, ranks, streaks, daily challenges and check-in results, no DOM
+ranks-ui.js     the ranks on Crew, the check-in sheet and its Analytics block (ranks.css styles them)
 odds.js         pass odds: the account simulation, no DOM
 store.js        data: Supabase (shared) or localStorage (solo), same API
 fx.js           pill glide, hold/pulse to confirm, menus, sheets, tilt
@@ -45,12 +54,13 @@ cars.js         the cars on Home and which one shows each day
 cybertruck.webp the Cybertruck for the top of Home (our own 3D model and render)
 cars/           the other cars, same scene. cars/ink/ maps where each picture is bright, so P&L text crossing it gets darker
 presets.js      prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
+report.js       the yearly report: one person's year, drawn as a PDF in the browser
 import.js       platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)
 boot.js         shows an error instead of a blank page if startup fails
 app.js          screens, forms and events
 config.js       your Supabase URL and publishable key (empty = solo mode)
 supabase/schema.sql   tables, invite list and security rules
-vendor/         Chart.js 4.6.3 and supabase-js 2.120.1, served from this repo (no CDN)
+vendor/         Chart.js 4.6.3, supabase-js 2.120.1, and jsPDF 4.2.1 with the Inter font (loaded only for the report), served from this repo (no CDN)
 tests/          unit tests for the math and the importers
 ```
 
