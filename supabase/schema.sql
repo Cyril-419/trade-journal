@@ -313,6 +313,16 @@ create policy "update own reviews" on public.reviews
 create policy "delete own reviews" on public.reviews
   for delete to authenticated using (user_id = auth.uid() and public.is_member());
 
+-- 3h. A more detailed check-in ----------------------------------------------------
+-- (Safe to run on an existing journal: it only adds what's missing.)
+-- Same table, same rules: only you can read them. Empty on check-ins from before these were asked.
+alter table public.checkins add column if not exists patience smallint check (patience between 1 and 5);
+alter table public.checkins add column if not exists confidence smallint check (confidence between 1 and 5);
+alter table public.checkins add column if not exists headspace smallint check (headspace between 1 and 5);
+alter table public.checkins add column if not exists sleep text check (sleep in ('under5', '5to6', '7to8', '9plus'));
+alter table public.checkins add column if not exists pulls text[] not null default '{}'
+  check (pulls <@ array['loss', 'win', 'missed', 'money', 'rush', 'bored']);
+
 -- 4. Screenshot storage --------------------------------------------------------
 -- Private bucket. Files live at <user id>/<file>. Members can view all, upload/delete only their own.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

@@ -157,7 +157,7 @@
     const NCOLS = "id,kind,title,body,week,trade_ids,pinned,created_at,updated_at";
     const PCOLS = "id,user_id,account_id,date,amount,note,created_at";
     const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,created_at";
-    const CCOLS = "day,energy,focus,calm,checks,plan,created_at";
+    const CCOLS = "day,energy,focus,patience,calm,confidence,headspace,sleep,pulls,checks,plan,created_at";
     const RCOLS = "period,start,score,worked,change,focus,created_at,updated_at";
     const toRow = (t) => ({
       date: t.date, symbol: t.symbol, side: t.side, qty: t.qty, entry: t.entry, exit: t.exit,
@@ -380,7 +380,7 @@
       },
       async saveCheckin(c) {
         const { data, error } = await sb.from("checkins")
-          .upsert({ user_id: user.id, day: c.day, energy: c.energy, focus: c.focus, calm: c.calm, checks: c.checks, plan: c.plan }, { onConflict: "user_id,day" })
+          .upsert({ user_id: user.id, day: c.day, energy: c.energy, focus: c.focus, patience: c.patience, calm: c.calm, confidence: c.confidence, headspace: c.headspace, sleep: c.sleep, pulls: c.pulls, checks: c.checks, plan: c.plan }, { onConflict: "user_id,day" })
           .select(CCOLS).single();
         fail(error);
         return data;
