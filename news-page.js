@@ -41,20 +41,26 @@
     if (feed.state === "loading" || now - feed.at < FRESH || now < feed.retryAt) return;
     feed.state = "loading";
     drawHeadlinesStatus();
-    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45_000);
     try {
-      const res = await fetch(N.HEADLINES_URL, { signal: stop.signal, credentials: "omit", referrerPolicy: "no-referrer" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const list = N.headlines(await res.json(), Date.now());
-      if (!list.length) throw new Error("no headlines came back");
+      let fresh = await fromSearch().catch((e) => { console.info("Headline search busy, using the files:", e.message); return []; });
+      if (!fresh.length) fresh = await fromFiles();
+      if (!fresh.length) throw new Error("no headlines came back");
+      const list = N.merge(fresh, feed.list, Date.now());
       Object.assign(feed, { list, at: Date.now(), state: "ok", fails: 0 });
       try { localStorage.setItem(CACHE, JSON.stringify({ list, at: feed.at })); } catch { /* storage full: keep them in memory */ }
     } catch (e) {
       console.warn("Headlines not loaded:", e.message);
       // The free service is often busy, so try again soon, then less and less.
       Object.assign(feed, { state: "failed", retryAt: Date.now() + Math.min(5, 0.3 * 2 ** feed.fails++) * N.MIN });
-    } finally { clearTimeout(timer); }
+    }
     if (isOpen()) render();
+  }
+  const get = (url, ms) => fetch(url, { signal: AbortSignal.timeout?.(ms), credentials: "omit", referrerPolicy: "no-referrer" }).then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res; });
+  const fromSearch = async () => N.headlines(await (await get(N.HEADLINES_URL, 10_000)).json(), Date.now());
+  async function fromFiles() {
+    if (!window.DecompressionStream) throw new Error("this browser can't unpack the headline files");
+    const texts = await Promise.allSettled(N.fileUrls(Date.now()).map(async (u) => new Response((await get(u, 40_000)).body.pipeThrough(new DecompressionStream("gzip"))).text()));
+    return N.headlines({ articles: texts.flatMap((t) => (t.status === "fulfilled" ? N.fromFile(t.value).articles : [])) }, Date.now());
   }
   const feedLine = () => (feed.state === "loading" && !feed.at ? "Getting headlines…"
     : feed.state === "failed" ? (feed.at ? `Couldn't update. These are from ${N.ago(Date.now() - feed.at)}.` : "The headline service is busy. Trying again soon. Release times still work.")
@@ -133,7 +139,7 @@
   function newsList(now) {
     const list = feed.list.filter((h) => !picked || h.place === picked.id);
     const head = el("p", { class: "muted small", id: "newsFeedLine", role: "status" }, feedLine());
-    if (!list.length) return [head, feed.list.length ? el("p", { class: "muted" }, `Nothing about ${picked?.name || "this"} in today's market headlines.`) : null];
+    if (!list.length) return [head, feed.list.length ? el("p", { class: "muted" }, `Nothing about ${picked?.name || "this"} in recent market headlines.`) : null];
     return [head, ...list.map((h) => el("a", { class: "hl", href: h.url, target: "_blank", rel: "noopener noreferrer" },
       el("span", { class: `hl-tag ${h.topic === "Conflict" ? "conflict" : ""}` }, h.topic),
       el("b", {}, h.title),
@@ -145,7 +151,7 @@
     const row = (cls, text) => el("li", {}, el("i", { class: `key ${cls}` }), text);
     return [
       el("h4", {}, "On the map"),
-      el("ul", { class: "key-list" }, row("l3", "High impact release in the next 24 hours"), row("l2", "Conflict in the headlines, or a medium release today"), row("l1", "In today's market headlines")),
+      el("ul", { class: "key-list" }, row("l3", "High impact release in the next 24 hours"), row("l2", "Conflict in the headlines, or a medium release today"), row("l1", "In recent market headlines")),
       el("h4", {}, "Event risk"),
       el("p", { class: "small" }, "It follows the trading day, which starts at 6 PM New York. Extreme: CPI, the jobs report or a Fed decision. High: another high impact release. Medium: only smaller ones. Low: nothing on our list."),
       el("h4", {}, "What this can't warn you about"),
@@ -165,7 +171,7 @@
       stat("Event risk today", r.level, r.today.length ? "Trading day from 6 PM NY" : "Nothing on our list", { Extreme: "hot", High: "hot", Medium: "warm" }[r.level]),
       stat("Releases today", String(r.today.length), `${r.high.length} high impact`),
       stat("Next high impact", next ? N.countdown(next.ms - now) : "–", next ? `${next.short}, ${dayName(next.ms, now, tz()).replace(/^To/, "to")}` : "The list has run out"),
-      stat("Conflict in the news", feed.at ? String(conflict) : "–", feed.at ? (conflict === 1 ? "place, last 24 hours" : "places, last 24 hours") : "No headlines yet"));
+      stat("Conflict in the news", feed.at ? String(conflict) : "–", feed.at ? (conflict === 1 ? "place in recent headlines" : "places in recent headlines") : "No headlines yet"));
     const note = $("#newsStale");
     note.classList.toggle("hidden", !fresh.stale && !fresh.over);
     note.textContent = fresh.over ? "Our list of release dates has run out. Check the official calendars before you trade."

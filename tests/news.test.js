@@ -85,3 +85,17 @@ test("the sun is over the right place", () => {
   assert.ok(Math.abs(june.lat - 23.4) < 0.2 && Math.abs(june.lon) < 2);
   assert.ok(Math.abs(dec.lat + 23.4) < 0.2 && Math.abs(Math.abs(dec.lon) - 180) < 2);
 });
+
+test("the backup files are asked for by name, and only market news is kept", () => {
+  const now = Date.UTC(2026, 11, 26, 0, 47);
+  assert.match(N.fileUrls(now)[0], /\/20261226003100\.gal\.json\.gz$/); // the 00:46 file may not be up yet
+  assert.match(N.fileUrls(now + 3 * N.MIN)[0], /\/20261226004600\.gal\.json\.gz$/);
+  const row = (title, lang = "en") => JSON.stringify({ date: "2026-12-26T00:30:00.000Z", url: "https://example.com/" + title.length, domain: "example.com", title, lang });
+  const text = [row("U.S. stocks fall as early gains fade ahead of results - Example News"), row("Local bakery wins best mince pie award for third year"), row("Teenager attacked outside shop in the town centre"),
+    row("Iran says two tankers hit mines west of Strait of Hormuz"), row("Fed cuts interest rates by a quarter point today", "fr"), row("Example (NASDAQ: EXMP) stock: should you buy before inflation data?"), "{broken"].join("\n");
+  const list = N.headlines(N.fromFile(text), now);
+  assert.deepEqual(list.map((h) => h.title).sort(), ["Iran says two tankers hit mines west of Strait of Hormuz", "U.S. stocks fall as early gains fade ahead of results"]);
+  assert.equal(list.find((h) => h.place === "ir").topic, "Conflict");
+  const old = [{ title: "Gold prices climb to a new record in London", ms: now - 23 * N.HOUR }, { title: "Something from the day before yesterday", ms: now - 30 * N.HOUR }];
+  assert.equal(N.merge([...list, old[0]], old, now).length, 3);
+});

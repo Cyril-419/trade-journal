@@ -44,7 +44,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 - **GitHub Pages** (GitHub, Inc.) hosts the website files. Like any web host, GitHub may log technical data such as IP addresses when the site is loaded. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 - **Supabase** (Supabase, Inc.) stores the shared journal: logins, trades, display names and screenshots. Data is stored in the region the organizer chose when creating the project. See [Supabase's privacy policy](https://supabase.com/privacy).
 
-- **The GDELT Project** supplies the headlines on the News page. Only when you open that page, your browser asks GDELT for recent market headlines, so GDELT can see your IP address, like any site you visit. The request is the same for everyone and carries nothing about you or your trades. Opening a headline takes you to that publisher's own site.
+- **The GDELT Project** supplies the headlines on the News page, from its own site or from its public files on Google Cloud. Only when you open that page, your browser asks GDELT for recent market headlines, so GDELT or Google can see your IP address, like any site you visit. The request is the same for everyone and carries nothing about you or your trades. Opening a headline takes you to that publisher's own site.
 
 Chart.js and supabase-js are open-source code libraries copied into the site itself; they don't send data anywhere on their own.
 

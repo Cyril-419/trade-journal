@@ -122,7 +122,7 @@
   }
 
   // ---------------------------------------------------------------- headlines
-  const CONFLICT = /\b(war|wars|missiles?|air ?strikes?|drone strikes?|drone attacks?|attacks?|invasion|invades?|ceasefire|troops|bomb(?:s|ed|ing)?|shelling|military|killed|sanctions?)\b/i;
+  const CONFLICT = /\b(war|wars|missiles?|air ?strikes?|drone strikes?|drone attacks?|attacks?|invasion|invades?|ceasefire|troops|bomb(?:s|ed|ing)?|shelling|military|killed|sanctions?|hormuz|warships?)\b/i;
   const TOPICS = [
     ["Fed", /\b(fed|fomc|federal reserve|powell|rate (?:cut|hike)s?|interest rates?)\b/i],
     ["Inflation", /\b(inflation|cpi|ppi|pce|consumer prices)\b/i],
@@ -140,16 +140,44 @@
     mode: "artlist", format: "json", maxrecords: "150", timespan: "24h", sort: "datedesc",
   });
 
+  // The search is often too busy to answer. GDELT also publishes every article it finds as plain files, one big one
+  // a minute after each quarter hour, which never turn you away. They hold all news, so pick out what moves markets here.
+  const FILES_URL = "https://storage.googleapis.com/data.gdeltproject.org/gdeltv3/gal/";
+  const fileUrls = (now, count = 3) => {
+    const quarter = Math.floor((now - 3 * MIN) / (15 * MIN)) * 15 * MIN; // give the newest a couple of minutes to arrive
+    return Array.from({ length: count }, (_, i) => FILES_URL + new Date(quarter - i * 15 * MIN + MIN).toISOString().replace(/[-:T]|\.\d+Z/g, "") + ".gal.json.gz");
+  };
+  const MOVES = /\b(federal reserve|fomc|fed(?:'s|’s)? (?:chair|rate|rates|officials?|minutes|decision|cuts?|hikes?|holds?|keeps?|meeting|governor|president)|powell|interest rates?|rate (?:cut|hike)s?|central bank|inflation|stock (?:futures|market)|stocks (?:rise|fall|slip|climb|gain|drop|end|open|close|edge|jump|slide|surge|tumble|rally)\w*|wall street|nasdaq|s&p 500|dow jones|gold (?:price|prices|futures|rate|hits|rises|falls|slips|climbs)|bullion|oil prices?|crude|brent|opec|tariffs?|treasury yields?|bond yields?|payrolls?|jobless claims|recession|gdp)\b/i;
+  const WAR = /\b(missiles?|air ?strikes?|drone (?:strikes?|attacks?)|ceasefire|invasion|troops|shelling|sanctions|strait of hormuz|red sea)\b/i;
+  function fromFile(text) {
+    const articles = [];
+    for (const line of text.split("\n")) {
+      if (!line.includes('"lang": "en"') && !line.includes('"lang":"en"')) continue;
+      let a; try { a = JSON.parse(line); } catch { continue; }
+      const title = tidy(a.title);
+      if (!MOVES.test(title) && !(WAR.test(title) && placeOf(title))) continue;
+      articles.push({ title, url: a.url, domain: a.domain, seendate: String(a.date || "").replace(/[-:]|\.\d+/g, "") });
+    }
+    return { articles };
+  }
+  // New headlines on top of the ones we had, a day's worth at most.
+  function merge(fresh, old, now) {
+    const had = new Set(), key = (h) => h.title.toLowerCase().slice(0, 40);
+    return [...fresh, ...old].filter((h) => now - h.ms < DAY && !had.has(key(h)) && had.add(key(h))).sort((a, b) => b.ms - a.ms).slice(0, 80);
+  }
+
   const seen = (s) => { const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/.exec(s || ""); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null; };
   // GDELT puts spaces around punctuation: "Stocks rise , gold falls" and "S & P 500".
   const tidy = (t) => String(t || "").replace(/\s+/g, " ").replace(/ ([,.:;!?%)])/g, "$1").replace(/([($]) /g, "$1").replace(/\bS & P\b/g, "S&P").replace(/ (['’]) ?s\b/g, "$1s").trim();
 
+  // Stock tips and explainers use the same words as market news, but nobody trades NQ off them.
+  const JUNK = /\b(?:NYSE|NASDAQ|OTC\w*): ?[A-Z]|motley fool|should you buy|stocks? to (?:buy|watch|own)|\bETF\b|smartest|here's why|^what (?:is|are) |price target|dividend|shares (?:sold|bought) by|analyst rating/i;
   // GDELT's reply as clean headlines, newest first, with repeats of the same story dropped.
   function headlines(json, now) {
     const had = new Set(), out = [];
     for (const a of Array.isArray(json?.articles) ? json.articles : []) {
-      const title = tidy(a.title), ms = seen(a.seendate);
-      if (title.length < 20 || title.length > 220 || !ms || ms > now + HOUR || !/^https?:\/\//i.test(a.url || "")) continue;
+      const title = tidy(a.title).replace(/ [-–|] [^-–|]{2,40}$/, ""), ms = seen(a.seendate); // without the outlet's name on the end
+      if (title.length < 20 || title.length > 220 || !ms || ms > now + HOUR || now - ms > DAY || JUNK.test(a.title) || !/^https?:\/\//i.test(a.url || "")) continue;
       const key = title.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").slice(0, 6).join(" ");
       if (had.has(key)) continue;
       had.add(key);
@@ -177,7 +205,7 @@
     return { lat: Math.asin(Math.sin(e) * Math.sin(l)) / rad, lon: ((((ra - gmst) % 360) + 540) % 360) - 180 };
   }
 
-  const News = { NY, MIN, HOUR, DAY, MAX_AGE, HEADLINES_URL, SOURCES: Data.SOURCES, PLACES, events, upcoming, nextHigh, risk, warning, freshness, countdown, ago, place, placeByIso, placeOf, topicOf, headlines, markers, sun };
+  const News = { NY, MIN, HOUR, DAY, MAX_AGE, HEADLINES_URL, SOURCES: Data.SOURCES, PLACES, events, upcoming, nextHigh, risk, warning, freshness, countdown, ago, place, placeByIso, placeOf, topicOf, headlines, fileUrls, fromFile, merge, markers, sun };
   if (node) module.exports = News;
   else root.News = News;
 })(typeof window !== "undefined" ? window : globalThis);
