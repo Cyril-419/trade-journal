@@ -34,3 +34,10 @@ test("every car has its picture, small enough for a phone", () => {
     assert.ok(fs.statSync(path.join(__dirname, "..", c.ink)).size < 30_000, `${c.ink} is too big`);
   }
 });
+
+test("every page's car has a close-up, small enough for a phone", () => {
+  const looks = fs.readFileSync(path.join(__dirname, "..", "looks.js"), "utf8");
+  const cars = [...looks.match(/const PAGE_CARS = \{(.*?)\}/)[1].matchAll(/: "([\w-]+)"/g)].map((m) => m[1]);
+  assert.ok(cars.length >= 7);
+  for (const id of cars) assert.ok(fs.statSync(path.join(__dirname, "..", "cars", "close", `${id}.webp`)).size < 90 * 1024, id);
+});

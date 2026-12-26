@@ -1,4 +1,4 @@
-The car pictures in this folder are our own renders of 3D models by other people.
+The car pictures in this folder (and the close-ups in close/) are our own renders of 3D models by other people.
 We repainted and relit the models. The models themselves are not in this repository.
 
 aventador.webp  "Lamborghini Aventador SVJ SDC (FREE)" by SDC PERFORMANCE (Lambo_SC04)
@@ -13,6 +13,14 @@ gwagon.webp     "Mersedes-Benz G63 AMG" by Black Snow (BlackSnow02)
                 https://sketchfab.com/3d-models/e5e2a1d2238048a1a494b3df983c16bb
 laferrari.webp  "Ferrari Laferrari" by Res1n
                 https://sketchfab.com/3d-models/006a4b4047754c35aa5ed0366bff3b49
+corvette.webp   "2020 Chevy Corvette C8" by David_Holiday. Part names inside the file look like they come from a game.
+                https://sketchfab.com/3d-models/5f143d22b5ca43aeb90e85f19940d5e8
+jesko.webp      "2025 Koenigsegg Jesko Absolut Plus" by HYPR:IMPS 3D (HYPRIMPS3D)
+                https://sketchfab.com/3d-models/5b76e59c876844adbe705a03df74bff2
+chiron.webp     "2020 Bugatti Chiron Sport" by Res1n
+                https://sketchfab.com/3d-models/991b66dc000547c4a7e8a94f41a3a592
+utopia.webp     "2022 | Pagani Utopia" by sohyalebret. Part names inside the file also name CSR2.
+                https://sketchfab.com/3d-models/1f6a628a3b92460ea69e39ec0946f945
 
 Each is listed on Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0):
 https://creativecommons.org/licenses/by/4.0/
