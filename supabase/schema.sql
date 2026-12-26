@@ -238,6 +238,48 @@ create policy "update own notes" on public.notes
 create policy "delete own notes" on public.notes
   for delete to authenticated using (user_id = auth.uid() and public.is_member());
 
+-- 3f. Check-ins and crew ranks ----------------------------------------------------
+-- (Safe to run on an existing journal: it only adds what's missing.)
+-- Private: how you rated yourself before trading is only visible to you. One a day.
+create table if not exists public.checkins (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  day date not null, -- the trading day it's for: weekends count as Monday
+  energy smallint not null check (energy between 1 and 5),
+  focus smallint not null check (focus between 1 and 5),
+  calm smallint not null check (calm between 1 and 5),
+  checks jsonb not null default '[]' check (jsonb_typeof(checks) = 'array' and pg_column_size(checks) <= 4000),
+  created_at timestamptz not null default now(),
+  primary key (user_id, day)
+);
+alter table public.checkins enable row level security;
+drop policy if exists "read own checkins" on public.checkins;
+drop policy if exists "insert own checkins" on public.checkins;
+drop policy if exists "update own checkins" on public.checkins;
+drop policy if exists "delete own checkins" on public.checkins;
+-- A check-in is for now: days can't be filled in afterwards. The range leaves room for time zones and weekends.
+create policy "read own checkins" on public.checkins
+  for select to authenticated using (user_id = auth.uid() and public.is_member());
+create policy "insert own checkins" on public.checkins
+  for insert to authenticated with check (user_id = auth.uid() and public.is_member()
+    and day between current_date - 1 and current_date + 3);
+create policy "update own checkins" on public.checkins
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member()
+    and day between current_date - 1 and current_date + 3);
+create policy "delete own checkins" on public.checkins
+  for delete to authenticated using (user_id = auth.uid() and public.is_member());
+
+-- Everyone's rank is shown to the crew, and part of it comes from the two private tables. This hands out
+-- only that someone checked in (day and time) and which trades have the plan question answered. Never the
+-- ratings, the checklist, or whether the plan was followed.
+create or replace function public.crew_effort() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select case when public.is_member() then jsonb_build_object(
+    'checkins', coalesce((select jsonb_agg(jsonb_build_object('user_id', user_id, 'day', day, 'at', created_at)) from public.checkins), '[]'),
+    'answered', coalesce((select jsonb_agg(trade_id) from public.trade_mindset where plan is not null), '[]')) end;
+$$;
+revoke all on function public.crew_effort() from public, anon;
+grant execute on function public.crew_effort() to authenticated;
+
 -- 4. Screenshot storage --------------------------------------------------------
 -- Private bucket. Files live at <user id>/<file>. Members can view all, upload/delete only their own.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -307,11 +349,12 @@ revoke all on public.accounts from anon;
 revoke all on public.payouts from anon;
 revoke all on public.trade_mindset from anon;
 revoke all on public.notes from anon;
+revoke all on public.checkins from anon;
 
 -- Signed-in users need table access for the rules above to apply. Newer Supabase
 -- projects don't grant it automatically, so grant it here (the policies still decide
 -- which rows each person can see or change).
-grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts, public.trade_mindset, public.notes to authenticated;
+grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts, public.trade_mindset, public.notes, public.checkins to authenticated;
 
 -- The trigger functions are only meant to run as triggers, never be called through the API.
 revoke execute on function public.check_trade_account() from public, anon, authenticated;

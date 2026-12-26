@@ -16,8 +16,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")
           || JSON.parse(localStorage.getItem(LEGACY_KEY) || "null") || {};
-        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], mindset: saved.mindset || {}, notes: saved.notes || [], name: saved.name || "You", avatar: saved.avatar || null };
-      } catch { return { trades: [], accounts: [], payouts: [], mindset: {}, notes: [], name: "You" }; }
+        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], mindset: saved.mindset || {}, notes: saved.notes || [], checkins: saved.checkins || {}, name: saved.name || "You", avatar: saved.avatar || null };
+      } catch { return { trades: [], accounts: [], payouts: [], mindset: {}, notes: [], checkins: {}, name: "You" }; }
     };
     const write = (data) => localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
 
@@ -100,8 +100,17 @@
         return row;
       },
       async deleteNote(id) { const d = read(); d.notes = d.notes.filter((x) => x.id !== id); write(d); },
+      async listCheckins() { return Object.values(read().checkins); },
+      async saveCheckin(c) {
+        const d = read();
+        const row = d.checkins[c.day] = { ...c, created_at: d.checkins[c.day]?.created_at || new Date().toISOString() };
+        write(d);
+        return row;
+      },
+      async deleteCheckin(day) { const d = read(); delete d.checkins[day]; write(d); },
+      async crewEffort() { return { checkins: [], answered: [] }; }, // only you here, and your own is already loaded
       async deleteTrade(t) { const d = read(); d.trades = d.trades.filter((x) => x.id !== t.id); delete d.mindset[t.id]; write(d); },
-      async deleteAllMine() { const d = read(); d.trades = []; d.mindset = {}; write(d); },
+      async deleteAllMine() { const d = read(); d.trades = []; d.mindset = {}; d.checkins = {}; write(d); },
       // Solo screenshots are stored inline as a (compressed) data URL.
       async uploadScreenshot(blob) {
         return await new Promise((res, rej) => {
@@ -140,6 +149,7 @@
     const NCOLS = "id,kind,title,body,week,trade_ids,pinned,created_at,updated_at";
     const PCOLS = "id,user_id,account_id,date,amount,note,created_at";
     const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,created_at";
+    const CCOLS = "day,energy,focus,calm,checks,created_at";
     const toRow = (t) => ({
       date: t.date, symbol: t.symbol, side: t.side, qty: t.qty, entry: t.entry, exit: t.exit,
       stop: t.stop, target: t.target, fees: t.fees, setup: t.setup, notes: t.notes, screenshot: t.screenshot,
@@ -353,6 +363,30 @@
         const { error } = await sb.from("notes").delete().eq("id", id).eq("user_id", user.id);
         fail(error);
       },
+      // Check-ins are private too: one a day, only readable by the person who wrote it.
+      async listCheckins() {
+        const { data, error } = await sb.from("checkins").select(CCOLS).eq("user_id", user.id).order("day", { ascending: false }).limit(1000);
+        fail(error);
+        return data;
+      },
+      async saveCheckin(c) {
+        const { data, error } = await sb.from("checkins")
+          .upsert({ user_id: user.id, day: c.day, energy: c.energy, focus: c.focus, calm: c.calm, checks: c.checks }, { onConflict: "user_id,day" })
+          .select(CCOLS).single();
+        fail(error);
+        return data;
+      },
+      async deleteCheckin(day) {
+        const { error } = await sb.from("checkins").delete().eq("user_id", user.id).eq("day", day);
+        fail(error);
+      },
+      // What the crew's points need from the private tables: who checked in when, and which trades have
+      // the plan question answered. Never what anyone answered.
+      async crewEffort() {
+        const { data, error } = await sb.rpc("crew_effort");
+        fail(error);
+        return { checkins: data?.checkins || [], answered: data?.answered || [] };
+      },
       async deleteTrade(t, { keepShot = false } = {}) {
         const { error } = await sb.from("trades").delete().eq("id", t.id).eq("user_id", user.id);
         fail(error);
@@ -362,6 +396,8 @@
         const { error } = await sb.from("trades").delete().eq("user_id", user.id);
         fail(error);
         await this.removeAllMyScreenshots();
+        const { error: cErr } = await sb.from("checkins").delete().eq("user_id", user.id);
+        if (cErr && !/PGRST205|42P01/.test(cErr.code)) fail(cErr); // those mean the table isn't there yet, so nothing is left behind
       },
       // Clears every file in this user's screenshot folder, so nothing is left in storage.
       async removeAllMyScreenshots() {

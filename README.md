@@ -15,6 +15,8 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **Sessions**: each trade is tagged Asia, London, NY AM or NY PM, picked from the entry time (by New York clock, using your time zone from Settings), and you can change it. Analytics shows P&L and win rate by session, and the Journal filters by it.
 - **Mindset** (optional, private to you): on each trade, say if you followed your plan, what broke it, and rate focus and confidence 1 to 5. Analytics then shows what breaking the plan costs, how your next trade goes after a win or a loss, and revenge trades (opened within 15 minutes of a loss, or tagged). The after-a-loss numbers work on old trades too.
 - **Notebook** (private to you): a plan for each week with that week's results beside it, lessons and notes linked to trades, and one of your own lessons brought back each day. Start a lesson from any trade. On phones it's next to Trades on the Journal tab. Unsaved writing is kept on the device.
+- **Check-in**: before your first trade, rate your energy, focus and calm and tick your own checklist. Ratings are private to you. Analytics then compares your results on sharp, okay and rough days.
+- **Ranks**: ten ranks on the Crew page, from Rookie to Untouchable. Points come from checking in, logging trades within a week, using and respecting a stop, saying whether you followed your plan (yes or no pays the same), leaving notes, a daily challenge, sitting out and streaks. Profit and taking more trades earn nothing.
 - **Payouts**: the Log sheet has a Trade / Payout switch (also "+ Payout" on Home and "Log a payout" in the ••• menu). A payout shows on the calendar, comes off that account's balance, adds to "Paid out" on the account cards and Home, and appears on the P&L card and the Crew board for that period. The Journal lists them; tap one to edit or hold to delete.
 - **Profile pictures**: add one in Settings (cropped to a square and shrunk in the browser). It shows on the top bar, the people menu, the Crew board and the P&L card, including the saved image.
 - **P&L share card** on Home: Day, Week, Month or Year. Save it as a 1080×1350 image (or share it straight from your phone). "Hide $" switches it to R.
@@ -31,6 +33,8 @@ stats.js        all the trading math (futures P&L, R, periods, CSV), no DOM
 mindset.js      plan breaks, after a loss, revenge trades, no DOM
 notebook.js     plans, lessons and notes: weeks, search, linked trades, no DOM
 notebook-page.js  the Notebook page and the note sheet (notebook.css is its look)
+ranks.js        points, ranks, streaks, daily challenges and check-in results, no DOM
+ranks-ui.js     the ranks on Crew, the check-in sheet and its Analytics block (ranks.css styles them)
 odds.js         pass odds: the account simulation, no DOM
 store.js        data: Supabase (shared) or localStorage (solo), same API
 fx.js           pill glide, hold/pulse to confirm, menus, sheets, tilt

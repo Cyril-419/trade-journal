@@ -19,6 +19,8 @@ const state = {
   payouts: [],         // everyone's payouts
   mind: null,          // my mindset answers, trade id -> answers. null when they couldn't be loaded
   notes: null,         // my notebook. null when it couldn't be loaded
+  checkins: null,      // my check-ins, day -> check-in. null when they couldn't be loaded
+  effort: null,        // what the crew's points need: who checked in when, which trades have the plan answered
   editingPayout: null, // payout being edited, or null for a new one
   payoutAcct: null,    // account picked in the payout form
   sessionTouched: false,
@@ -396,6 +398,7 @@ function renderStreak(trades) {
 }
 
 function renderHome() {
+  renderCheckinRow();
   renderHero();
   renderAccountStrip();
   renderShareCard();
@@ -567,6 +570,7 @@ function payoutRow(p, open = openPayout) {
 
 // ---------------------------------------------------------------- render: crew
 function renderCrew() {
+  renderRanks();
   const people = [...state.names.keys()];
   const rows = people.map((id) => ({ id, st: S.periodStats(S.collapseCopies(state.trades.filter((t) => t.user_id === id)), state.crewPeriod) }))
     .sort((a, b) => b.st.netPnl - a.st.netPnl);
@@ -725,6 +729,7 @@ function renderAnalytics() {
   }));
   $("#instrumentTable").replaceChildren(head, body);
   renderMindset();
+  renderCheckinReport();
 }
 
 // ---------------------------------------------------------------- render: pass odds
@@ -984,6 +989,7 @@ function renderAll() {
   renderButler(page);
   popNumbers();
   if ($("#noteModal").open) renderNoteLinks(); // a trade it links to may have changed
+  noticeRankUp();
 }
 
 // Number pop-in: a number that changed (or just appeared) pops in. Only the page on screen
@@ -1838,7 +1844,9 @@ function fetchData() {
     Store.listPayouts().catch((e) => { console.warn("Payouts not loaded (run the latest schema.sql):", e.message); return []; }),
     // null hides the questions, so saving a trade can't wipe answers we failed to load.
     Store.listMindset().catch((e) => { console.warn("Mindset not loaded (run the latest schema.sql):", e.message); return null; }),
-    Store.listNotes().catch((e) => { console.warn("Notebook not loaded (run the latest schema.sql):", e.message); return null; })]);
+    Store.listNotes().catch((e) => { console.warn("Notebook not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.listCheckins().catch((e) => { console.warn("Check-ins not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.crewEffort().catch((e) => { console.warn("Crew points not loaded (run the latest schema.sql):", e.message); return null; })]);
 }
 
 // Start loading the journal while the start screen is still showing (and while
@@ -1855,11 +1863,13 @@ function preload() {
 }
 
 async function reload(data) {
-  const [profiles, trades, accounts, payouts, mindset, notes] = data || await fetchData();
+  const [profiles, trades, accounts, payouts, mindset, notes, checkins, effort] = data || await fetchData();
   state.accounts = accounts;
   state.payouts = payouts;
   state.mind = mindset && new Map(mindset.map((m) => [m.trade_id, Mind.normalize(m)]));
   state.notes = notes && notes.map(Notes.normalize);
+  state.checkins = checkins && new Map(checkins.map((c) => [c.day, Ranks.normalizeCheckin(c)]));
+  state.effort = effort;
   state.names = new Map(profiles.map((p) => [p.id, p.display_name]));
   state.names.set(state.me.id, state.profile.display_name);
   state.avatarPaths = new Map(profiles.filter((p) => p.avatar).map((p) => [p.id, p.avatar]));
@@ -2045,6 +2055,7 @@ function wire() {
     FX.closeMenu();
     if (action === "export") exportCsv();
     if (action === "import") openImport($("#moreBtn"));
+    if (action === "checkin") openCheckin($("#moreBtn"));
     if (action === "odds") showPage("odds");
     if (action === "notebook") showPage("notebook");
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
@@ -2213,7 +2224,7 @@ function wire() {
   });
   $("#loadDemo").addEventListener("click", () => loadDemo().catch((err) => toast(err.message, "bad")));
   FX.hold($("#clearAll"), async () => {
-    try { await Store.deleteAllMine(); await reload(); toast("All your trades were deleted."); }
+    try { await Store.deleteAllMine(); await reload(); toast("All your trades and check-ins were deleted."); }
     catch (err) { toast("Couldn't delete: " + err.message, "bad"); }
   });
   $("#themeToggle").addEventListener("click", toggleTheme);
