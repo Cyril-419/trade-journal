@@ -53,6 +53,20 @@
 .checkin-row > span:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7rem; min-width: 0; }
 .checkin-row small { color: var(--muted); font-size: 0.85rem; }
 .checkin-go { flex: none; padding: 0.5rem 1.05rem; border-radius: 999px; font-weight: 600; color: var(--on-accent); background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+.checkin-row.done { justify-content: flex-start; padding: 0.45rem 1.1rem 0.45rem 0.9rem; }
+.checkin-row.done > span { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7rem; min-width: 0; }
+.checkin-row.done .ready-shape { width: 38px; height: 38px; }
+.checkin-row.done .ic { transform: rotate(-90deg); width: 18px; height: 18px; color: var(--muted); flex: none; }
+.ready-shape { flex: none; overflow: visible; }
+.ready-ring { fill: none; stroke: var(--text); stroke-opacity: 0.16; stroke-width: 1; }
+.ready-fill { fill: var(--text); fill-opacity: 0.9; }
+.ready-dot { fill: var(--text); stroke: var(--bg); stroke-width: 1.2; }
+.ready-shape text { fill: var(--muted); font-size: 8.5px; font-weight: 600; }
+.ready-top { display: flex; align-items: center; gap: 1.1rem; }
+.ready-top .ready-shape { width: 190px; height: 150px; }
+.ready-top b { display: block; font-size: 1.5rem; line-height: 1.15; letter-spacing: -0.03em; }
+.ready-top small { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.9rem; }
+@media (max-width: 480px) { .ready-top { gap: 0.6rem; } .ready-top .ready-shape { width: 168px; height: 133px; } .ready-top b { font-size: 1.3rem; } }
 .check-head { display: flex; justify-content: space-between; align-items: center; }
 .checks { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.3rem 0 0.6rem; }
 .checks li { display: flex; gap: 0.5rem; align-items: center; }

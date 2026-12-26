@@ -79,7 +79,7 @@
       if (!globe) throw new Error("WebGL isn't available");
       globeState = "ok";
       const next = N.nextHigh(Date.now()), p = N.place(next?.place || "us");
-      globe.arrive(p.lon + 35, 24);
+      globe.arrive(p.lon + 35, 24, diveTo);
       globe.setMode(flat);
       drawMarkers();
       if (isOpen()) globe.start();
@@ -88,6 +88,13 @@
       globeState = "failed";
       $("#globeStage").classList.add("failed");
     }
+  }
+
+  // Where the opening ends up: today's big release, or else where the conflict headlines are, or else the next big release.
+  function diveTo() {
+    const list = N.markers(Date.now(), feed.list), big = list.find((m) => m.level === 3), hot = list.filter((m) => m.level === 2 && m.news.length);
+    const p = big || hot.sort((a, b) => b.news.length - a.news.length)[0] || N.place(N.nextHigh(Date.now())?.place || "us");
+    return { lon: p.lon, lat: Math.max(-60, Math.min(60, p.lat - 4)), zoom: 2.1 };
   }
 
   function drawMarkers() {
@@ -99,7 +106,7 @@
       const label = next ? `${next.short}${next.noTime ? "" : ` ${fmt(tz(), TIME, next.ms)}`}` : m.name;
       const said = [m.name, next && `${next.name}, ${when(next)}`, m.news.length && `${m.news.length} headline${m.news.length > 1 ? "s" : ""}`].filter(Boolean).join(". ");
       return { ...m, node: el("button", { type: "button", class: `gm l${m.level} ${picked?.id === m.id ? "on" : ""}`, "aria-label": said, onclick: () => pick(m.id) },
-        el("i", { class: "gm-dot" }), el("span", { class: "gm-label" }, label, count > 1 ? el("b", {}, String(count)) : null)) };
+        el("i", { class: "gm-dot" }, m.level === 1 ? icon("bolt") : null), el("span", { class: "gm-label" }, label, count > 1 ? el("b", {}, String(count)) : null)) };
     }));
     globe.pick(picked?.id || null);
   }
@@ -148,7 +155,7 @@
   }
 
   function keyList() {
-    const row = (cls, text) => el("li", {}, el("i", { class: `key ${cls}` }), text);
+    const row = (cls, text) => el("li", {}, el("i", { class: `key ${cls}` }, cls === "l1" ? icon("bolt") : null), text);
     return [
       el("h4", {}, "On the map"),
       el("ul", { class: "key-list" }, row("l3", "High impact release in the next 24 hours"), row("l2", "Conflict in the headlines, or a medium release today"), row("l1", "In recent market headlines")),
