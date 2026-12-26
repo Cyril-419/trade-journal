@@ -118,3 +118,25 @@ test("results are split by how you showed up", () => {
   assert.deepEqual(r.bands.map((b) => [b.name, b.net]), [["Sharp", 20], ["Okay", 0], ["Rough", -40]]);
   assert.deepEqual([r.days, r.none.net, r.full.net, r.partial.net], [2, 20, 20, -40]);
 });
+
+test("the detailed check-in: old ones with three ratings still count, new ones need all six", () => {
+  const old = R.normalizeCheckin({ day: "2026-12-03", energy: 5, focus: 4, calm: 4 });
+  assert.ok(!R.rated(old));
+  assert.deepEqual([R.band(old), R.ready(old), old.sleep, old.pulls], ["Sharp", 4.33, null, []]);
+  const c = R.normalizeCheckin({ day: "2026-12-03", energy: 5, focus: 4, patience: 2, calm: 4, confidence: 4, headspace: 5, sleep: "7to8", pulls: ["bored", "hack", "loss"] });
+  assert.ok(R.rated(c));
+  assert.deepEqual([R.band(c), c.sleep, c.pulls], ["Okay", "7to8", ["loss", "bored"]]);
+  assert.equal(R.normalizeCheckin({ sleep: "12", pulls: "loss" }).sleep, null);
+});
+
+test("the weak spot is the lowest rating, and only when it's below 4", () => {
+  const six = (energy, focus, patience, calm, confidence, headspace) => ({ energy, focus, patience, calm, confidence, headspace });
+  assert.equal(R.weakest(six(5, 4, 2, 4, 2, 5)).id, "patience");
+  assert.equal(R.weakest(six(5, 4, 4, 4, 4, 5)), null);
+});
+
+test("your usual needs three full check-ins before that day", () => {
+  const days = new Map(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"].map((day, i) => [day, R.normalizeCheckin({ day, energy: i + 1, focus: 3, patience: 3, calm: 3, confidence: 3, headspace: 3 })]));
+  assert.equal(R.usual(days, "2026-12-03"), null);
+  assert.equal(R.usual(days, "2026-12-04").energy, 2);
+});
