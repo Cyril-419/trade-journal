@@ -11,6 +11,10 @@
     { id: "720s", name: "McLaren 720S", src: "cars/720s.webp" },
     { id: "gwagon", name: "Mercedes G-Wagon", src: "cars/gwagon.webp" },
     { id: "laferrari", name: "Ferrari LaFerrari", src: "cars/laferrari.webp" },
+    { id: "corvette", name: "Chevrolet Corvette C8", src: "cars/corvette.webp" },
+    { id: "jesko", name: "Koenigsegg Jesko", src: "cars/jesko.webp" },
+    { id: "chiron", name: "Bugatti Chiron", src: "cars/chiron.webp" },
+    { id: "utopia", name: "Pagani Utopia", src: "cars/utopia.webp" },
   ];
   // A map of where each picture is bright, so text that crosses it can switch to a darker shade.
   for (const c of CARS) c.ink = `cars/ink/${c.id}.webp`;

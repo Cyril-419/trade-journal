@@ -190,7 +190,7 @@ function barChart(id, pairs, tip) {
 // When it lands, real content crossfades in over them.
 function showSkeletons() {
   document.body.classList.add("loading");
-  $("#metrics").replaceChildren(...Array.from({ length: 8 }, () => el("div", { class: "card glass skel" }, el("i"), el("b"))));
+  $("#metrics").replaceChildren(...Array.from({ length: 6 }, () => el("div", { class: "card glass skel" }, el("i"), el("b"))));
   $("#shareCard").replaceChildren(el("div", { class: "skel-block" }));
   $("#recentTrades").replaceChildren(...Array.from({ length: 4 }, () => el("div", { class: "trade-item skel" }, el("i"), el("b"))));
 }
@@ -230,7 +230,7 @@ function countUp(node, target, format) {
   node.countFrame = requestAnimationFrame(step);
 }
 
-// Today's car. Only this one picture is downloaded, never all seven.
+// Today's car. Only this one picture is downloaded, never all of them.
 const ASSET_VERSION = new URL(document.currentScript.src).search;
 function renderCar() {
   const car = Cars.forDate(state.settings, new Date()), src = car.src + ASSET_VERSION, img = $("#heroCar");
@@ -270,6 +270,7 @@ function renderHero() {
     stat("Accounts", String(accounts.length), "active"),
     stat("Win rate", st.wins + st.losses ? st.winRate.toFixed(1) + "%" : "–", `${st.wins}W · ${st.losses}L`),
     stat("Green days", st.tradingDays ? `${st.greenDays}/${st.tradingDays}` : "–", "days traded"));
+  renderHeroCurve(S.tradesInRange(trades, st.range));
 }
 
 // The butler's line above each page. `turn` only moves on when you open a page, so it holds still while you read.
@@ -305,7 +306,7 @@ function renderAccountStrip() {
   const when = HERO_LABEL[state.period].toLowerCase();
   // What the big P&L counts that isn't in an active account. Shown, so the list adds up to it.
   const others = [["No account", totals.other.none, "none"], ["Inactive accounts", totals.other.inactive]].filter(([, g]) => g.trades || g.paidOut);
-  const openNoAccount = () => { showPage("journal"); $("#accountFilter").value = "none"; renderJournal(); };
+  const openNoAccount = () => { showJournalView("list"); ui.journalViews.set("list", { silent: true }); showPage("journal"); $("#accountFilter").value = "none"; renderJournal(); };
   const count = (lvl) => list.filter((a) => stats.get(a.id).level === lvl).length;
   const toggle = el("button", { class: "btn small", type: "button", onclick: () => { state.settings.accountsView = view === "list" ? "cards" : "list"; saveSettings(); renderAccountStrip(); } }, view === "list" ? "Cards" : "List");
   const summary = el("div", { class: "acc-summary glass" },
@@ -407,16 +408,6 @@ function renderHome() {
   const trades = statsTrades();
   const s = S.summary(trades);
   renderStreak(trades);
-  const cards = [
-    ["Net P&L", signedMoney(s.netPnl), pnlClass(s.netPnl)],
-    ["Win rate", s.wins + s.losses ? s.winRate.toFixed(1) + "%" : "–"],
-    ["Profit factor", s.profitFactor === Infinity ? "∞" : s.totalTrades ? s.profitFactor.toFixed(2) : "–"],
-    ["Avg R", fmtR(s.avgR), s.avgR === null ? "" : pnlClass(s.avgR)],
-    ["Avg win", money(s.avgWin), "pos"],
-    ["Avg loss", money(s.avgLoss), "neg"],
-    ["Max drawdown", s.maxDrawdown ? money(-s.maxDrawdown) : "$0.00", s.maxDrawdown ? "neg" : ""],
-    ["Trades", String(s.totalTrades)],
-  ];
   const pays = viewPayouts();
   const banner = $("#payoutBanner");
   banner.classList.toggle("hidden", !pays.length);
@@ -432,8 +423,10 @@ function renderHome() {
         el("span", {}, `Last ${new Date(last.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}`)),
       viewingMe() ? el("button", { class: "btn small", type: "button", onclick: (e) => openPayout(null, e.currentTarget) }, "+ Payout") : null);
   }
-  $("#metrics").replaceChildren(...cards.map(([label, value, cls]) =>
-    el("div", { class: "card glass" }, el("span", { class: "label" }, label), el("span", { class: `value ${cls || ""}` }, value))));
+  $("#allTime").textContent = s.totalTrades ? `All time · ${plural(s.totalTrades, "trade")}` : "All time";
+  $("#metrics").replaceChildren(...statCards(trades, s));
+  renderForm(trades);
+  renderSessionClock();
 
   const start = 0; // everyone trades prop accounts, which carry their own balances
   const curve = S.equityCurve(trades, start);
@@ -492,6 +485,8 @@ function filteredTrades() {
 }
 
 function renderJournal() {
+  const view = journalView();
+  if (view === "best") { renderHighlights(); return; }
   const asel = $("#accountFilter"), akeep = asel.value;
   const accts = state.accounts.filter((a) => state.viewing === "all" || a.user_id === state.viewing);
   const firms = [...new Set(accts.map((a) => a.firm).filter(Boolean))].sort();
@@ -518,7 +513,8 @@ function renderJournal() {
   const all = state.viewing === "all";
   document.body.classList.toggle("viewing-all", all);
 
-  $("#tradesBody").replaceChildren(...rows.map((t) => {
+  if (view === "days") renderDays(S.collapseCopies(filtered));
+  else $("#tradesBody").replaceChildren(...rows.map((t) => {
     const p = S.tradePnl(t), r = S.rMultiple(t), pts = S.tradePoints(t);
     return el("tr", { tabindex: "0", onclick: (e) => openDetail(t, e.currentTarget), onkeydown: (e) => { if (e.key === "Enter") openDetail(t, e.currentTarget); } },
       el("td", { class: "c-date" }, t.date),
@@ -1020,6 +1016,7 @@ function showPage(name) {
   if (!document.getElementById(`${name}-page`)) name = "home";
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${name}-page`));
   document.body.dataset.page = name;
+  renderPageCar(name);
   ui.nav.set(name === "notebook" && onPhone() ? "journal" : name, { silent: true });
   butlerTurn++;
   renderButler(name);
@@ -1027,7 +1024,7 @@ function showPage(name) {
   if (name === "home") { replayCount = true; renderHome(); }
   requestAnimationFrame(popNumbers);
   if (name === "crew") { renderCrew(); ui.crewPills.refresh(); }
-  if (name === "journal") renderJournal();
+  if (name === "journal") { renderJournal(); ui.journalViews.refresh(); }
   if (name === "notebook") { renderNotebook(); ui.noteKinds.refresh(); }
   if (name === "journal" || name === "notebook") ui.bookSwitch.forEach((g) => g.set(name, { silent: true, animate: false }));
   if (name === "calendar") renderCalendar();
@@ -2118,7 +2115,11 @@ async function enterApp() {
 function wire() {
   ui.nav = FX.pills($("#nav"), (page) => showPage(page));
   NewsPage.init({ el, icon, tz: myTz, toast, openPage: () => showPage("news"), isOpen: () => $("#news-page").classList.contains("active") });
-  ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderHero(); renderAccountStrip(); renderShareCard(); popNumbers(); });
+  ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderHero(); renderSessionClock(); renderAccountStrip(); renderShareCard(); popNumbers(); });
+  ui.journalViews = FX.pills($("#journalViews"), showJournalView);
+  $("#moreDays").addEventListener("click", () => { daysShown += DAYS_AT_ONCE; renderJournal(); });
+  let sizing;
+  addEventListener("resize", () => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(() => { if (state.me && document.body.dataset.page === "home") renderHeroCurve(S.tradesInRange(statsTrades(), S.periodRange(state.period, new Date()))); }); });
   ui.crewPills = FX.pills($("#crewPeriodPills"), (p) => { state.crewPeriod = p; renderCrew(); });
   ui.symbolPills = FX.pills($("#symbolPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
   ui.sidePills = FX.pills($("#sidePills"), (v) => { setForm("side", v); clearTypoCheck(); updatePreview(); });
