@@ -1,0 +1,113 @@
+/* The P&L line behind the car, the session clock, small pictures on the stats, Journal's Days and Highlights,
+   and the car at the top of each page. */
+.spark { display: block; width: 100%; height: 40px; overflow: visible; }
+.spark-line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+/* ---- Home: the line behind the car. The picture's black lets it through; its bright parts cover it. */
+.hero-curve { position: absolute; left: 0; top: 12%; width: 100%; height: 82%; overflow: visible; }
+.hero-curve .spark-line { stroke-width: 2.5; stroke-dasharray: 1; animation: drawLine 1.3s var(--ease) both; vector-effect: none; }
+.hero-curve .spark-fill { fill-opacity: 0.65; animation: fadeUnder 0.9s 0.5s ease both; }
+.hero-curve.still * { animation: none; }
+@keyframes drawLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fadeUnder { from { opacity: 0; } }
+@media (min-width: 861px) { .hero-curve ~ img { mix-blend-mode: lighten; } }
+
+/* ---- Home: session clock */
+.sess-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.85rem; font-variant-numeric: tabular-nums; }
+.panel .sess-top h3 { margin: 0; font-size: 1.2rem; font-weight: 650; letter-spacing: -0.02em; text-transform: none; color: var(--text); }
+.sess-bar, .sess-labels { display: flex; gap: 5px; }
+.sess-bar span { height: 34px; min-width: 0; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.sess-bar i { display: block; height: 100%; background: color-mix(in srgb, var(--text) 16%, transparent); }
+.sess-bar .now { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 45%, transparent); }
+.sess-bar .now i { background: color-mix(in srgb, var(--text) 34%, transparent); border-right: 2px solid var(--text); }
+.sess-labels { margin: 0.45rem 0 0.6rem; }
+.sess-labels button { min-width: 0; display: flex; flex-direction: column; font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-radius: 10px; padding: 0.25rem 0.2rem; cursor: pointer; }
+.sess-labels button:disabled { cursor: default; opacity: 1; }
+.sess-labels button:not(:disabled):hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.sess-net { font-weight: 700; font-variant-numeric: tabular-nums; }
+.sess-net.muted { font-weight: 400; font-size: 0.85rem; }
+.sess-labels small { color: var(--muted); font-size: 0.75rem; }
+#sessionClock > p { margin: 0; }
+
+@media (min-width: 861px) { .sess-bar span, .sess-labels button { min-width: 7.5rem; } }
+@media (max-width: 1150px) { .sess-labels button, .sess-bar span { flex: 1 1 0 !important; min-width: 0; } }
+
+/* ---- Home: last 20 trades and the stat cards */
+.last-trades { display: flex; gap: 4px; margin: 0 0 0.85rem; }
+.last-trades button { flex: 1 1 0; max-width: 3rem; height: 24px; padding: 0; border: 0; border-radius: 6px; cursor: pointer; background: color-mix(in srgb, var(--text) 38%, transparent); transition: transform 0.2s var(--spring); }
+.last-trades .win { background: var(--pos); } .last-trades .loss { background: var(--neg); }
+.last-trades button:hover { transform: scaleY(1.15); }
+#metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#metrics .card { gap: 0.2rem; }
+.stat-pic, .stat-bar, .stat-r, .stat-split { height: 34px; margin-top: 0.35rem; }
+.stat-note { margin-top: auto; padding-top: 0.25rem; color: var(--muted); font-size: 0.75rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.stat-bar { position: relative; display: flex; align-items: center; }
+.stat-bar::before { content: ""; position: absolute; left: 0; right: 0; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.stat-bar i { position: relative; height: 8px; border-radius: 99px; background: var(--accent); }
+.stat-bar em { position: absolute; top: 5px; bottom: 5px; width: 2.5px; margin-left: -1px; border-radius: 2px; background: var(--warn); }
+.stat-r { display: flex; gap: 2px; background: linear-gradient(var(--hairline), var(--hairline)) center / 100% 1px no-repeat; }
+.stat-r i { flex: 1 1 0; max-width: 12px; border-radius: 2px; }
+.stat-r .pos { background: var(--pos); align-self: flex-end; margin-bottom: 17px; }
+.stat-r .neg { background: var(--neg); align-self: flex-start; margin-top: 17px; }
+.stat-split { display: flex; align-items: center; gap: 4px; }
+.stat-split i { height: 8px; border-radius: 99px; min-width: 4px; } .stat-split .pos { background: var(--pos); } .stat-split .neg { background: var(--neg); }
+
+/* ---- Journal: List, Days, Highlights */
+#journalViews { margin-bottom: 1rem; }
+#journal-page:not([data-view="days"]) .only-days, #journal-page:not([data-view="best"]) .only-best { display: none; }
+#journal-page:not([data-view="list"]) .only-list, #journal-page[data-view="best"] .not-best { display: none !important; }
+.day-list { overflow: hidden; margin-bottom: 1rem; }
+.day-row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 9.5rem 9.5rem; gap: 1.25rem; align-items: center; width: 100%; padding: 0.85rem 1.25rem; font: inherit; color: var(--text); text-align: left; background: none; border: 0; border-bottom: 1px solid var(--hairline); cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 68px; }
+.day-row:last-child { border-bottom: 0; }
+.day-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.day-row small { display: block; color: var(--muted); font-size: 0.8rem; }
+.day-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.day-net { text-align: right; font-variant-numeric: tabular-nums; }
+.best-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.best { display: flex; flex-direction: column; font: inherit; color: var(--text); text-align: left; padding: 1.15rem 1.25rem; border-radius: 26px; cursor: pointer; transition: transform 0.3s var(--spring); }
+.best:hover { transform: translateY(-2px); } .best:active { transform: scale(0.985); }
+.best b { font-size: clamp(1.3rem, 2.5vw, 2rem); line-height: 1.25; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.best small { color: var(--muted); font-size: 0.84rem; }
+.best .spark, .stat-steps { height: 64px; margin-top: auto; }
+.best small + :is(.spark, .stat-steps) { border-top: 0.8rem solid transparent; box-sizing: content-box; }
+.stat-steps { display: flex; align-items: flex-end; gap: 4px; }
+.stat-steps i { flex: 1 1 0; border-radius: 4px; background: var(--pos); }
+.best-cards .empty { grid-column: 1 / -1; }
+
+/* ---- the car at the top of a page. On Home the car has its own scene. */
+.page-car { display: none; }
+.has-car .page-car { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit;
+  -webkit-mask-image: linear-gradient(90deg, transparent 24%, #000 56%, #000 90%, transparent), linear-gradient(0deg, transparent, #000 34%); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 24%, #000 56%, #000 90%, transparent), linear-gradient(0deg, transparent, #000 34%); mask-composite: intersect; }
+.page-car img { max-width: none; width: auto; position: absolute; right: 0; bottom: 0; height: 100%; aspect-ratio: 3; opacity: 0; transform: translateX(26px); }
+.page-car img.in { opacity: 1; transform: none; transition: opacity 0.5s ease, transform 0.9s var(--ease); }
+.page-top.has-car { position: relative; display: flex; align-items: flex-end; height: 262px; margin: -4.4rem 0 1rem; }
+.page-top.has-car .butler { position: relative; max-width: 60%; margin: 0 0 0.4rem; font-size: clamp(1.5rem, 2.7vw, 2.2rem); }
+@media (min-width: 861px) { [data-theme="dark"] .has-car .page-car { mix-blend-mode: lighten; } }
+/* In light mode the car needs its own dark room, as on Home. */
+[data-theme="light"] .page-top.has-car { margin-top: 0; height: 210px; border-radius: 28px; background: #000; color: #f6f6f6; box-shadow: var(--drop); }
+[data-theme="light"] .page-top.has-car .butler { margin: 0 0 1.2rem 1.5rem; }
+
+@media (max-width: 860px) {
+  .sess-labels b { font-size: 0.85rem; } .sess-net { font-size: 0.82rem; }
+  .sess-labels small { font-size: 0.68rem; line-height: 1.3; }
+  .last-trades { gap: 3px; } .last-trades button { height: 28px; border-radius: 5px; }
+  #metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #journalViews { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+  #journalViews .pill { text-align: center; min-height: 42px; }
+  .day-row { grid-template-columns: 5.6rem minmax(0, 1fr) auto; gap: 0.75rem; padding: 0.8rem 1rem; }
+  .day-row small { font-size: 0.75rem; }
+  .day-tags { display: none; }
+  .best-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+  .best { padding: 0.9rem 1rem; border-radius: 22px; }
+  .best small { font-size: 0.77rem; }
+  .best .spark, .stat-steps { height: 44px; }
+  .page-top.has-car { height: 184px; margin: -3.6rem 0 0.8rem; }
+  .page-top.has-car .butler { max-width: none; font-size: 1.35rem; margin-bottom: 0.2rem; }
+  .has-car .page-car { inset: 0 -0.6rem;
+    -webkit-mask-image: linear-gradient(0deg, transparent 12%, #000 52%, #000 74%, transparent 96%); mask-image: linear-gradient(0deg, transparent 12%, #000 52%, #000 74%, transparent 96%); }
+  .page-car img { height: 88%; bottom: 12%; right: -4%; }
+  [data-theme="light"] .page-top.has-car { height: 170px; border-radius: 24px; }
+  [data-theme="light"] .page-top.has-car .butler { margin: 0 1rem 0.9rem; }
+  [data-theme="light"] .has-car .page-car { inset: 0; }
+}

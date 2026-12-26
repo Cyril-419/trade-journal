@@ -10,37 +10,40 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226w" />
-  <link rel="stylesheet" href="brand.css?v=20261226w" />
-  <link rel="stylesheet" href="ranks.css?v=20261226w" />
-  <link rel="stylesheet" href="notebook.css?v=20261226w" />
-  <link rel="stylesheet" href="news.css?v=20261226w" />
-  <script src="boot.js?v=20261226w"></script>
-  <script src="config.js?v=20261226w" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226x" />
+  <link rel="stylesheet" href="brand.css?v=20261226x" />
+  <link rel="stylesheet" href="ranks.css?v=20261226x" />
+  <link rel="stylesheet" href="notebook.css?v=20261226x" />
+  <link rel="stylesheet" href="news.css?v=20261226x" />
+  <link rel="stylesheet" href="looks.css?v=20261226x" />
+  <script src="boot.js?v=20261226x"></script>
+  <script src="config.js?v=20261226x" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226w" defer></script>
-  <script src="store.js?v=20261226w" defer></script>
-  <script src="mindset.js?v=20261226w" defer></script>
-  <script src="edge.js?v=20261226w" defer></script>
-  <script src="ranks.js?v=20261226w" defer></script>
-  <script src="notebook.js?v=20261226w" defer></script>
-  <script src="fx.js?v=20261226w" defer></script>
-  <script src="holo.js?v=20261226w" defer></script>
-  <script src="import.js?v=20261226w" defer></script>
-  <script src="presets.js?v=20261226w" defer></script>
-  <script src="odds.js?v=20261226w" defer></script>
-  <script src="voice.js?v=20261226w" defer></script>
-  <script src="cars.js?v=20261226w" defer></script>
-  <script src="share.js?v=20261226w" defer></script>
-  <script src="report.js?v=20261226w" defer></script>
-  <script src="news-data.js?v=20261226w" defer></script>
-  <script src="news.js?v=20261226w" defer></script>
-  <script src="globe.js?v=20261226w" defer></script>
-  <script src="news-page.js?v=20261226w" defer></script>
-  <script src="app.js?v=20261226w" defer></script>
-  <script src="ranks-ui.js?v=20261226w" defer></script>
-  <script src="notebook-page.js?v=20261226w" defer></script>
+  <script src="stats.js?v=20261226x" defer></script>
+  <script src="store.js?v=20261226x" defer></script>
+  <script src="mindset.js?v=20261226x" defer></script>
+  <script src="edge.js?v=20261226x" defer></script>
+  <script src="ranks.js?v=20261226x" defer></script>
+  <script src="notebook.js?v=20261226x" defer></script>
+  <script src="fx.js?v=20261226x" defer></script>
+  <script src="holo.js?v=20261226x" defer></script>
+  <script src="import.js?v=20261226x" defer></script>
+  <script src="presets.js?v=20261226x" defer></script>
+  <script src="odds.js?v=20261226x" defer></script>
+  <script src="voice.js?v=20261226x" defer></script>
+  <script src="cars.js?v=20261226x" defer></script>
+  <script src="records.js?v=20261226x" defer></script>
+  <script src="looks.js?v=20261226x" defer></script>
+  <script src="share.js?v=20261226x" defer></script>
+  <script src="report.js?v=20261226x" defer></script>
+  <script src="news-data.js?v=20261226x" defer></script>
+  <script src="news.js?v=20261226x" defer></script>
+  <script src="globe.js?v=20261226x" defer></script>
+  <script src="news-page.js?v=20261226x" defer></script>
+  <script src="app.js?v=20261226x" defer></script>
+  <script src="ranks-ui.js?v=20261226x" defer></script>
+  <script src="notebook-page.js?v=20261226x" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -149,7 +152,7 @@
       </header>
 
       <main class="pages">
-        <h1 id="butler" class="butler"></h1>
+        <div id="pageTop" class="page-top"><div class="page-car" aria-hidden="true"><img id="pageCar" width="1800" height="600" alt="" decoding="async" /></div><h1 id="butler" class="butler"></h1></div>
         <!-- Home -->
         <section id="home-page" class="page active">
           <div id="checkinRow"></div>
@@ -172,6 +175,7 @@
           </div>
           <div id="accountStrip" class="account-strip"></div>
           </div>
+          <div id="sessionClock" class="panel glass"></div>
           <div class="home-grid">
             <div class="share-col">
               <div id="shareCard" class="share-card tilt" aria-live="polite"></div>
@@ -183,7 +187,8 @@
             </div>
             <div class="home-side">
               <div id="payoutBanner" class="payout-banner glass hidden"></div>
-              <div class="metrics-title"><h3>All time</h3><span id="streak" class="streak hidden"></span></div>
+              <div class="metrics-title"><h3 id="allTime">All time</h3><span id="streak" class="streak hidden"></span></div>
+              <div id="lastTrades" class="last-trades" role="group" aria-label="Last 20 trades, oldest first"></div>
               <div class="metrics" id="metrics"></div>
               <div class="panel glass">
                 <h3>Equity curve</h3>
@@ -198,16 +203,23 @@
         </section>
 
         <!-- Journal -->
-        <section id="journal-page" class="page">
+        <section id="journal-page" class="page" data-view="list">
           <div class="pill-group book-switch" data-book-switch>
             <span class="pill-glider" aria-hidden="true"></span>
             <button class="pill active" type="button" data-value="journal">Trades</button>
             <button class="pill" type="button" data-value="notebook">Notebook</button>
           </div>
-          <div class="toolbar">
+          <div class="pill-group" id="journalViews">
+            <span class="pill-glider" aria-hidden="true"></span>
+            <button class="pill active" type="button" data-value="list">List</button>
+            <button class="pill" type="button" data-value="days">Days</button>
+            <button class="pill" type="button" data-value="best">Highlights</button>
+          </div>
+          <div id="bestCards" class="best-cards only-best"></div>
+          <div class="toolbar not-best">
             <input id="searchInput" type="search" placeholder="Search setup or notes…" aria-label="Search trades" />
             <button id="filterToggle" class="btn phone-only" type="button" aria-expanded="false">Filters</button>
-            <select id="sortSelect" class="phone-only" aria-label="Sort"><option value="" hidden>Sort</option><option value="date:-1">Newest</option><option value="date:1">Oldest</option><option value="pnl:-1">Best P&amp;L</option><option value="pnl:1">Worst P&amp;L</option></select>
+            <select id="sortSelect" class="phone-only only-list" aria-label="Sort"><option value="" hidden>Sort</option><option value="date:-1">Newest</option><option value="date:1">Oldest</option><option value="pnl:-1">Best P&amp;L</option><option value="pnl:1">Worst P&amp;L</option></select>
             <select id="accountFilter" aria-label="Account"><option value="">All accounts</option></select>
             <select id="symbolFilter" aria-label="Instrument"><option value="">All instruments</option></select>
             <select id="sideFilter" aria-label="Side"><option value="">Long &amp; short</option><option value="long">Long</option><option value="short">Short</option></select>
@@ -217,7 +229,9 @@
             <input id="fromFilter" type="date" aria-label="From date" />
             <input id="toFilter" type="date" aria-label="To date" />
           </div>
-          <div class="table-wrap glass">
+          <div id="dayList" class="day-list panel glass only-days" style="padding:0"></div>
+          <button id="moreDays" class="btn only-days hidden" type="button"></button>
+          <div class="table-wrap glass only-list">
             <table class="trades-table">
               <thead>
                 <tr>
@@ -240,9 +254,9 @@
               <tbody id="tradesBody"></tbody>
             </table>
           </div>
-          <p id="journalSummary" class="muted small"></p>
-          <p id="emptyJournal" class="empty hidden">No trades here yet. Tap <strong>+ Log trade</strong> to add one.</p>
-          <div id="payoutPanel" class="panel glass hidden">
+          <p id="journalSummary" class="muted small not-best"></p>
+          <p id="emptyJournal" class="empty not-best hidden">No trades here yet. Tap <strong>+ Log trade</strong> to add one.</p>
+          <div id="payoutPanel" class="panel glass only-list hidden">
             <div class="panel-head"><h3>Payouts</h3><span id="payoutTotal" class="muted small"></span></div>
             <div id="payoutList" class="payout-list"></div>
           </div>
