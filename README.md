@@ -12,6 +12,7 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **Prop accounts**: add each eval or funded account with its starting balance, max drawdown (trailing end of day, trailing intraday or static), daily loss limit and profit target. Home shows each account's balance, room left before the drawdown floor, what's left of today's limit, and progress to target. Trades are tagged to an account, and imports match accounts by platform account ID. Presets for Lucid Trading, Tradeify and MyFundedFutures plans fill in the rules for you (`presets.js`; firms change rules often, so check them).
 - **Pass odds**: plays an account forward 4,000 times against its rules (drawdown, daily limit, target, best-day rule) and shows how often it passes, how long that takes and what trading smaller or bigger would do. Uses your own trades once there are 20 over 10 trading days, or numbers you type in, and works for a firm's plan before you buy it. An estimate, not a promise. Runs in the browser (`odds.js`).
 - **Lots of accounts (5 to 20+)**: add several accounts of the same plan in one go ("How many?" on the account form), log one trade to many accounts at once ("All Lucid (8)" chips), edit or delete all copies together, and see every account in a compact list grouped by firm with totals and a status dot. Copied trades count once for win rate and trade counts, while dollars add up across accounts. Imports from a trade copier link the copies automatically, and unknown platform accounts can be created in one click from a firm preset.
+- **News**: Home counts down to the next big release (CPI, jobs, Fed, PPI, PCE, retail sales, ISM). The News page has a globe that unrolls into a flat map, the day's event risk, releases in New York time and yours, and market headlines placed where they're about, from the free GDELT news index. Release dates are copied from the official calendars into `news-data.js`, with the day each was last checked. **To update them:** re-read each source, fix the dates and set `checked`. After 45 days without a check the journal warns that times may be out of date. The 2027 dates run out in December 2027.
 - **Sessions**: each trade is tagged Asia, London, NY AM or NY PM, picked from the entry time (by New York clock, using your time zone from Settings), and you can change it. Analytics shows P&L and win rate by session, and the Journal filters by it.
 - **Mindset** (optional, private to you): on each trade, say if you followed your plan, what broke it, and rate focus and confidence 1 to 5. Analytics then shows what breaking the plan costs, how your next trade goes after a win or a loss, and revenge trades (opened within 15 minutes of a loss, or tagged). The after-a-loss numbers work on old trades too.
 - **Payouts**: the Log sheet has a Trade / Payout switch (also "+ Payout" on Home and "Log a payout" in the ••• menu). A payout shows on the calendar, comes off that account's balance, adds to "Paid out" on the account cards and Home, and appears on the P&L card and the Crew board for that period. The Journal lists them; tap one to edit or hold to delete.
@@ -33,6 +34,11 @@ store.js        data: Supabase (shared) or localStorage (solo), same API
 fx.js           pill glide, hold/pulse to confirm, menus, sheets, tilt
 share.js        the P&L card and its PNG export
 voice.js        the butler's greetings
+news-data.js    release dates, where they came from and when they were checked
+news.js         release times, event risk, warnings, headline sorting, no DOM
+news-page.js    the News page and the news line on Home
+globe.js        the globe and flat map, plain WebGL
+world.json      country shapes (Natural Earth, public domain)
 wallpaper.webp  light mode background
 cars.js         the cars on Home and which one shows each day
 cybertruck.webp the Cybertruck for the top of Home (our own 3D model and render)

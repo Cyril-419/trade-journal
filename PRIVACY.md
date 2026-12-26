@@ -25,14 +25,14 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 **In your own browser only:**
 
 - In solo mode (no shared journal), your trades and screenshots are kept in your browser's local storage and never leave your device.
-- Small preferences: theme, last instrument used, fee per contract, the cars you picked for Home, and any extra name you ask to be called by.
+- Small preferences: theme, last instrument used, fee per contract, the cars you picked for Home, the last headlines shown on the News page, and any extra name you ask to be called by.
 - When signed in, Supabase keeps your login session in local storage so you stay signed in.
 - A trade you started logging but haven't saved is kept on that device until you save it, cancel it or sign out.
 
 **What the journal does not do:**
 
 - No cookies for tracking, no analytics, no ads, no tracking pixels, no third-party embeds.
-- No fonts, scripts or libraries are loaded from other sites. Everything is served from the journal's own site, and the page's security policy blocks anything else except Supabase.
+- No fonts, scripts or libraries are loaded from other sites. Everything is served from the journal's own site, and the page's security policy blocks anything else except Supabase and, for headlines, GDELT (see below).
 - Your data is not sold, shared with advertisers, or sent to any AI service.
 - The journal doesn't ask for your real name, phone number, location or broker logins. Imported files are read inside your browser and only the trade fields above are saved, never the file itself. Platform account IDs are visible to the group, so leave that field empty if you'd rather keep them private.
 
@@ -40,6 +40,8 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 
 - **GitHub Pages** (GitHub, Inc.) hosts the website files. Like any web host, GitHub may log technical data such as IP addresses when the site is loaded. See [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 - **Supabase** (Supabase, Inc.) stores the shared journal: logins, trades, display names and screenshots. Data is stored in the region the organizer chose when creating the project. See [Supabase's privacy policy](https://supabase.com/privacy).
+
+- **The GDELT Project** supplies the headlines on the News page. Only when you open that page, your browser asks GDELT for recent market headlines, so GDELT can see your IP address, like any site you visit. The request is the same for everyone and carries nothing about you or your trades. Opening a headline takes you to that publisher's own site.
 
 Chart.js and supabase-js are open-source code libraries copied into the site itself; they don't send data anywhere on their own.
 

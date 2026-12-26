@@ -395,6 +395,7 @@ function renderStreak(trades) {
 }
 
 function renderHome() {
+  NewsPage.home();
   renderHero();
   renderAccountStrip();
   renderShareCard();
@@ -979,7 +980,7 @@ function renderAll() {
   renderViewing();
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
-  ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds }[page] || renderHome)();
+  ({ home: renderHome, journal: renderJournal, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, news: NewsPage.open }[page] || renderHome)();
   renderButler(page);
   popNumbers();
 }
@@ -1019,6 +1020,7 @@ function showPage(name) {
   if (name === "journal") renderJournal();
   if (name === "calendar") renderCalendar();
   if (name === "odds") renderOdds();
+  if (name === "news") NewsPage.open(); else NewsPage.close();
   if (name === "settings") renderSettings();
   if (name === "home") ui.periodPills.refresh();
   history.replaceState(null, "", `#${name}`);
@@ -1975,6 +1977,7 @@ async function enterApp() {
 // ---------------------------------------------------------------- wire up
 function wire() {
   ui.nav = FX.pills($("#nav"), (page) => showPage(page));
+  NewsPage.init({ el, icon, tz: myTz, toast, openPage: () => showPage("news"), isOpen: () => $("#news-page").classList.contains("active") });
   ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderHero(); renderAccountStrip(); renderShareCard(); popNumbers(); });
   ui.crewPills = FX.pills($("#crewPeriodPills"), (p) => { state.crewPeriod = p; renderCrew(); });
   ui.symbolPills = FX.pills($("#symbolPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
@@ -2038,6 +2041,7 @@ function wire() {
     if (action === "export") exportCsv();
     if (action === "import") openImport($("#moreBtn"));
     if (action === "odds") showPage("odds");
+    if (action === "news") showPage("news");
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
     if (action === "theme") toggleTheme();
     if (action === "settings") showPage("settings");

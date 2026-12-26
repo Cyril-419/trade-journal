@@ -3,31 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://api.gdeltproject.org https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'" />
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#000000" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226p" />
-  <link rel="stylesheet" href="brand.css?v=20261226p" />
-  <script src="boot.js?v=20261226p"></script>
-  <script src="config.js?v=20261226p" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226q" />
+  <link rel="stylesheet" href="brand.css?v=20261226q" />
+  <link rel="stylesheet" href="news.css?v=20261226q" />
+  <script src="boot.js?v=20261226q"></script>
+  <script src="config.js?v=20261226q" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226p" defer></script>
-  <script src="store.js?v=20261226p" defer></script>
-  <script src="mindset.js?v=20261226p" defer></script>
-  <script src="fx.js?v=20261226p" defer></script>
-  <script src="holo.js?v=20261226p" defer></script>
-  <script src="import.js?v=20261226p" defer></script>
-  <script src="presets.js?v=20261226p" defer></script>
-  <script src="odds.js?v=20261226p" defer></script>
-  <script src="voice.js?v=20261226p" defer></script>
-  <script src="cars.js?v=20261226p" defer></script>
-  <script src="share.js?v=20261226p" defer></script>
-  <script src="app.js?v=20261226p" defer></script>
+  <script src="stats.js?v=20261226q" defer></script>
+  <script src="store.js?v=20261226q" defer></script>
+  <script src="mindset.js?v=20261226q" defer></script>
+  <script src="fx.js?v=20261226q" defer></script>
+  <script src="holo.js?v=20261226q" defer></script>
+  <script src="import.js?v=20261226q" defer></script>
+  <script src="presets.js?v=20261226q" defer></script>
+  <script src="odds.js?v=20261226q" defer></script>
+  <script src="voice.js?v=20261226q" defer></script>
+  <script src="cars.js?v=20261226q" defer></script>
+  <script src="share.js?v=20261226q" defer></script>
+  <script src="news-data.js?v=20261226q" defer></script>
+  <script src="news.js?v=20261226q" defer></script>
+  <script src="globe.js?v=20261226q" defer></script>
+  <script src="news-page.js?v=20261226q" defer></script>
+  <script src="app.js?v=20261226q" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -52,6 +57,7 @@
     <symbol id="i-analytics" viewBox="0 0 24 24"><path d="M5 20v-7M10 20V5M15 20v-9M20 20V8" /></symbol>
     <symbol id="i-odds" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.6" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" /></symbol>
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4" /></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" /><path d="M3.8 12h16.4M12 3.8c2.6 2.4 3.8 5.1 3.8 8.2s-1.2 5.8-3.8 8.2c-2.6-2.4-3.8-5.1-3.8-8.2S9.4 6.2 12 3.8Z" /></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9" /><circle cx="15" cy="8" r="2.2" /><circle cx="9" cy="16" r="2.2" /></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7" /></symbol>
@@ -114,6 +120,7 @@
         <button class="pill" data-page="analytics"><svg class="ic" aria-hidden="true"><use href="#i-analytics" /></svg><span>Analytics</span></button>
         <button class="pill" data-page="odds"><svg class="ic" aria-hidden="true"><use href="#i-odds" /></svg><span>Pass odds</span></button>
         <button class="pill" data-page="calendar"><svg class="ic" aria-hidden="true"><use href="#i-calendar" /></svg><span>Calendar</span></button>
+        <button class="pill" data-page="news"><svg class="ic" aria-hidden="true"><use href="#i-news" /></svg><span>News</span></button>
         <button class="pill" data-page="settings"><svg class="ic" aria-hidden="true"><use href="#i-settings" /></svg><span>Settings</span></button>
       </nav>
       <div class="sidebar-foot muted small" id="modeBadge"></div>
@@ -134,6 +141,7 @@
         <h1 id="butler" class="butler"></h1>
         <!-- Home -->
         <section id="home-page" class="page active">
+          <button id="newsLine" type="button" class="news-line glass" aria-label="Next big release. Opens News."></button>
           <div class="stage" data-theme="dark">
           <!-- The picture stays put while the P&L and the accounts scroll over it. -->
           <div class="stage-scene" id="stageScene">
@@ -346,6 +354,28 @@
           <div id="weekPanel" class="panel glass hidden"><h3>Week by week</h3><div id="weekList"></div></div>
         </section>
 
+        <!-- News -->
+        <section id="news-page" class="page">
+          <p id="newsStale" class="news-stale hidden" role="alert"></p>
+          <div id="newsStats" class="news-stats"></div>
+          <div class="news-main glass">
+            <div id="globeStage" class="globe-stage">
+              <canvas id="globeCanvas" role="img" aria-label="World map of today's market news. The list beside it has the same news."></canvas>
+              <div id="globeMarkers"></div>
+              <p class="globe-none">The globe can't be shown on this device. The list still has everything.</p>
+              <div class="globe-tools">
+                <div id="globeMode" role="group" aria-label="Map shape"><button type="button" data-mode="3d">3D</button><button type="button" data-mode="2d">2D</button></div>
+                <div class="globe-zoom"><button type="button" id="globeIn" aria-label="Zoom in">+</button><button type="button" id="globeOut" aria-label="Zoom out">−</button><button type="button" id="globeHome" aria-label="Whole world"><svg class="ic" aria-hidden="true"><use href="#i-odds" /></svg></button></div>
+              </div>
+            </div>
+            <div class="news-side">
+              <div id="newsTabs" class="news-tabs" role="group" aria-label="List"><button type="button" data-tab="ahead">Coming up</button><button type="button" data-tab="news">Headlines</button><button type="button" data-tab="key">Key</button></div>
+              <div id="newsList" class="news-list"></div>
+            </div>
+          </div>
+          <p id="newsChecked" class="muted small"></p>
+        </section>
+
         <!-- Settings -->
         <section id="settings-page" class="page">
           <div class="settings-grid">
@@ -410,6 +440,7 @@
   <div id="moreMenu" class="menu glass hidden" role="menu">
     <button role="menuitem" data-action="payout">Log a payout</button>
     <button role="menuitem" data-action="odds">Pass odds</button>
+    <button role="menuitem" data-action="news">News</button>
     <button role="menuitem" data-action="import">Import trades</button>
     <button role="menuitem" data-action="export">Export my CSV</button>
     <button role="menuitem" data-action="theme">Light / dark</button>
