@@ -166,14 +166,16 @@ function drawChart(id, config) {
   charts[id] = new Chart(document.getElementById(id), config);
 }
 
-function barChart(id, pairs) {
+// `tip` can replace the tooltip's text: { title(index), label(index) }.
+function barChart(id, pairs, tip) {
   const pos = cssVar("--pos"), neg = cssVar("--neg");
   drawChart(id, {
     type: "bar",
     data: {
       labels: pairs.map((p) => p[0]),
-      datasets: [{ data: pairs.map((p) => p[1]), backgroundColor: pairs.map((p) => (p[1] >= 0 ? pos : neg)), borderRadius: 8, maxBarThickness: 48 }],
+      datasets: [{ data: pairs.map((p) => p[1]), backgroundColor: pairs.map((p) => (p[1] >= 0 ? pos : neg)), borderRadius: pairs.length > 16 ? 3 : 8, maxBarThickness: 48 }],
     },
+    ...(tip && { options: { plugins: { legend: { display: false }, tooltip: { callbacks: { title: (c) => tip.title(c[0].dataIndex), label: (c) => tip.label(c.dataIndex) } } } } }),
   });
 }
 
@@ -379,12 +381,23 @@ function renderAccountStrip() {
 }
 const mine = (a) => a.user_id === state.me.id;
 
+// Wins or losses in a row, beside the all time numbers. Only for one person: a mixed crew streak means nothing.
+function renderStreak(trades) {
+  const s = state.viewing === "all" ? { count: 0 } : S.streak(trades, viewingMe() ? myTz() : browserTz());
+  const box = $("#streak");
+  box.classList.toggle("hidden", !s.count);
+  if (!s.count) return;
+  box.className = `streak ${s.kind === "win" ? "pos" : "neg"}`;
+  box.textContent = s.count > 1 ? `${s.count} ${s.kind === "win" ? "wins" : "losses"} in a row` : `Last trade ${s.kind === "win" ? "won" : "lost"}`;
+}
+
 function renderHome() {
   renderHero();
   renderAccountStrip();
   renderShareCard();
   const trades = statsTrades();
   const s = S.summary(trades);
+  renderStreak(trades);
   const cards = [
     ["Net P&L", signedMoney(s.netPnl), pnlClass(s.netPnl)],
     ["Win rate", s.wins + s.losses ? s.winRate.toFixed(1) + "%" : "–"],
@@ -437,12 +450,12 @@ function renderHome() {
   });
 
   const recent = S.sortByDate(trades).slice(-6).reverse();
-  $("#recentTrades").replaceChildren(...(recent.length ? recent.map(tradeItem) : [el("p", { class: "muted" }, viewingMe() ? "No trades yet. Tap + Log trade to add your first." : "No trades yet.")]));
+  $("#recentTrades").replaceChildren(...(recent.length ? recent.map((t) => tradeItem(t)) : [el("p", { class: "muted" }, viewingMe() ? "No trades yet. Tap + Log trade to add your first." : "No trades yet.")]));
 }
 
-function tradeItem(t) {
+function tradeItem(t, open = openDetail) {
   const p = S.tradePnl(t);
-  return el("button", { class: "trade-item", onclick: (e) => openDetail(t, e.currentTarget) },
+  return el("button", { class: "trade-item", onclick: (e) => open(t, e.currentTarget) },
     el("span", { class: `side-dot ${t.side}` }),
     el("span", { class: "ti-main" },
       el("b", {}, `${t.symbol} · ${capital(t.side)} · ${t.qty}`),
@@ -535,15 +548,17 @@ function renderPayoutList() {
   const list = [...viewPayouts()].sort((a, b) => b.date.localeCompare(a.date) || String(b.created_at).localeCompare(String(a.created_at)));
   $("#payoutPanel").classList.toggle("hidden", !list.length);
   $("#payoutTotal").textContent = list.length ? `${list.length} payout${list.length > 1 ? "s" : ""} · ${money(S.sumPayouts(list))}` : "";
-  $("#payoutList").replaceChildren(...list.map((p) => {
-    const own = p.user_id === state.me.id;
-    return el(own ? "button" : "div", { class: "payout-row", type: own ? "button" : undefined, onclick: own ? (e) => openPayout(p, e.currentTarget) : undefined },
-      el("span", { class: "pr-coin", "aria-hidden": "true" }, "$"),
-      el("span", { class: "pr-main" },
-        el("b", {}, accountLabel(p.account_id) || "No account"),
-        el("small", { class: "muted" }, [new Date(p.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), state.viewing === "all" ? nameOf(p.user_id) : null, p.note || null].filter(Boolean).join(" · "))),
-      el("span", { class: "pr-amt" }, "+" + money(p.amount)));
-  }));
+  $("#payoutList").replaceChildren(...list.map((p) => payoutRow(p)));
+}
+
+function payoutRow(p, open = openPayout) {
+  const own = p.user_id === state.me.id;
+  return el(own ? "button" : "div", { class: "payout-row", type: own ? "button" : undefined, onclick: own ? (e) => open(p, e.currentTarget) : undefined },
+    el("span", { class: "pr-coin", "aria-hidden": "true" }, "$"),
+    el("span", { class: "pr-main" },
+      el("b", {}, accountLabel(p.account_id) || "No account"),
+      el("small", { class: "muted" }, [new Date(p.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), state.viewing === "all" ? nameOf(p.user_id) : null, p.note || null].filter(Boolean).join(" · "))),
+    el("span", { class: "pr-amt" }, "+" + money(p.amount)));
 }
 
 // ---------------------------------------------------------------- render: crew
@@ -586,8 +601,92 @@ function spark(curve) {
 }
 
 // ---------------------------------------------------------------- render: analytics
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// 570 -> "9:30 AM"
+const clockLabel = (min) => `${Math.floor(min / 60) % 12 || 12}:${String(min % 60).padStart(2, "0")} ${min < 720 ? "AM" : "PM"}`;
+const halfHourLabel = (start) => `${clockLabel(start)} to ${clockLabel((start + 30) % 1440)}`;
+const WEEKDAY_NAMES = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
+
+// Weekday by session: green made money, red lost it, stronger colour means more. Tap one for its trades.
+function renderBestGrid(trades) {
+  const { days, cells } = S.weekdaySessionGrid(trades, myTz());
+  const groups = [...cells.values()], most = Math.max(1, ...groups.map((c) => Math.abs(c.net)));
+  const name = (c) => `${WEEKDAY_NAMES[days.find((d) => d.day === c.day).name]} ${S.sessionName(c.session)}`;
+  const best = S.standout(groups, 1), worst = S.standout(groups, -1);
+  const line = (label, c) => c && el("p", {}, el("span", { class: "muted" }, label), el("b", {}, name(c)), el("span", { class: pnlClass(c.net) }, signedMoney(c.net)), el("span", { class: "muted small" }, plural(c.trades.length, "trade")));
+  $("#bestGridTop").replaceChildren(...[line("Best", best), line("Worst", worst)].filter(Boolean));
+  const grid = $("#bestGrid");
+  grid.style.setProperty("--days", days.length);
+  grid.replaceChildren(el("span"), ...days.map((d) => el("span", { class: "bg-head" }, d.name)),
+    ...S.SESSIONS.flatMap((x) => [el("span", { class: "bg-side" }, x.name), ...days.map((d) => {
+      const c = cells.get(x.id + d.day);
+      if (!c) return el("span", { class: "bg-cell" });
+      return el("button", { class: `bg-cell ${pnlClass(c.net)}-cell`, type: "button", style: `--heat:${Math.round(14 + 44 * Math.abs(c.net) / most)}%`,
+        "aria-label": `${name(c)}, ${signedMoney(c.net)}, ${plural(c.trades.length, "trade")}`, onclick: (e) => openTradeList(name(c), c.trades, [], e.currentTarget) },
+        el("b", {}, tinyMoney(c.net)), el("small", {}, c.trades.length));
+    })]));
+  const missing = trades.length - groups.reduce((a, c) => a + c.trades.length, 0);
+  $("#bestGridNote").textContent = !groups.length ? "Log trades with an entry time or a session and they fill in here."
+    : "Net P&L, with the number of trades under it. Tap a square to see them." + (missing ? ` ${plural(missing, "trade")} with no session left out.` : "");
+}
+
+// P&L by the half hour you got in.
+function renderHalfHours(trades) {
+  const { slots, untimed } = S.halfHours(trades, accountTz);
+  const best = S.standout(slots, 1), worst = S.standout(slots, -1);
+  // New York is so many minutes ahead of this person's clock today (it moves with daylight saving).
+  const ahead = (S.nyClock(today(), "12:00", myTz())?.minutes ?? 720) - 720;
+  const mineAt = (start) => clockLabel((start - ahead + 1440) % 1440);
+  const card = (label, s) => {
+    if (!s) return el("div", { class: "hh-card" }, el("small", {}, label), el("b", {}, "–"), el("span", { class: "muted small" }, slots.length ? (label === "Best half hour" ? "None in profit yet" : "None in the red") : "No entry times yet"));
+    const sum = S.summary(s.trades);
+    return el("button", { class: "hh-card", type: "button", onclick: (e) => openTradeList(halfHourLabel(s.start), s.trades, [], e.currentTarget, "New York time") },
+      el("small", {}, label), el("b", {}, clockLabel(s.start)),
+      el("span", { class: `strong ${pnlClass(s.net)}` }, signedMoney(s.net)),
+      el("span", { class: "muted small" }, `${plural(s.trades.length, "trade")}${sum.wins + sum.losses ? ` · ${Math.round(sum.winRate)}% won` : ""}${s.early ? " · early days" : ""}`));
+  };
+  $("#halfHourTop").replaceChildren(card("Best half hour", best), card("Worst half hour", worst));
+  $("#halfHourBox").classList.toggle("hidden", !slots.length);
+  if (slots.length) barChart("halfHourChart", slots.map((s) => [clockLabel(s.start), s.net]), {
+    title: (i) => halfHourLabel(slots[i].start), label: (i) => (slots[i].trades.length ? `${signedMoney(slots[i].net)} · ${plural(slots[i].trades.length, "trade")}` : "No trades"),
+  });
+  $("#halfHourNote").textContent = (slots.length ? `By entry time, on the New York clock${best && ahead ? `. ${clockLabel(best.start)} there is ${mineAt(best.start)} for you right now` : ""}.` : "Add an entry time when you log a trade and your best half hour shows here.")
+    + (untimed && slots.length ? ` ${plural(untimed, "trade")} with no entry time left out.` : "");
+}
+
+// How wins and losses spread out against the risk planned on each trade.
+const R_TICKS = [["-2R", "or less"], "-1R", ["Small", "loss"], ["Break", "even"], ["Small", "win"], "+1R", "+2R", "+3R", ["+4R", "or more"]];
+function renderRSpread(trades) {
+  const r = S.rSpread(trades);
+  const kv = (label, value, cls) => el("span", {}, el("small", {}, label), el("b", { class: cls || "" }, value));
+  $("#rTop").replaceChildren(kv("Average trade", fmtR(r.avgR), pnlClass(r.avgR)), kv("Average win", fmtR(r.avgWin), pnlClass(r.avgWin)), kv("Average loss", fmtR(r.avgLoss), pnlClass(r.avgLoss)));
+  $("#rBox").classList.toggle("hidden", !r.counted);
+  if (r.counted) {
+    const colour = { win: cssVar("--pos"), loss: cssVar("--neg"), be: cssVar("--muted") };
+    const muted = cssVar("--muted");
+    drawChart("rChart", {
+      type: "bar",
+      data: { labels: R_TICKS, datasets: [{ data: r.bands.map((b) => b.trades.length), backgroundColor: r.bands.map((b) => colour[b.kind]), borderRadius: 8, maxBarThickness: 48 }] },
+      options: {
+        plugins: { legend: { display: false }, tooltip: { callbacks: { title: (c) => r.bands[c[0].dataIndex].label, label: (c) => plural(c.parsed.y, "trade") } } },
+        scales: {
+          x: { ticks: { color: muted, maxRotation: 0, autoSkip: false, font: { size: 10 } }, grid: { display: false } },
+          y: { ticks: { color: muted, precision: 0 }, grid: { color: cssVar("--hairline") } },
+        },
+      },
+    });
+  }
+  const big = r.bands[0].trades.length;
+  $("#rNote").textContent = (!r.counted ? "R compares each result with what you risked, so it needs a stop loss on the trade."
+    : big ? `${plural(big, "trade")} lost well past the planned stop.` : "No trade lost well past its planned stop.")
+    + (r.counted && r.noStop ? ` ${plural(r.noStop, "trade")} with no stop left out.` : "");
+}
+
 function renderAnalytics() {
   const trades = statsTrades();
+  renderBestGrid(trades);
+  renderHalfHours(trades);
+  renderRSpread(trades);
   barChart("symbolChart", S.groupPnl(trades, (t) => t.symbol));
   barChart("setupChart", S.groupPnl(trades, (t) => t.setup).slice(0, 12));
   barChart("weekdayChart", S.weekdayBars(trades));
@@ -629,8 +728,9 @@ function renderCalendar() {
   const year = m.getFullYear(), month = m.getMonth();
   $("#calendarTitle").textContent = m.toLocaleString("en-US", { month: "long", year: "numeric" });
 
-  const daily = S.dailyPnl(statsTrades());
-  const paidDaily = S.dailyPayouts(viewPayouts());
+  const trades = statsTrades(), payouts = viewPayouts();
+  const daily = S.dailyPnl(trades);
+  const paidDaily = S.dailyPayouts(payouts);
   let monthPaid = 0;
   const firstDay = (new Date(year, month, 1).getDay() + 6) % 7; // Monday first
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -645,13 +745,26 @@ function renderCalendar() {
     const pd = paidDaily[key];
     if (d) { monthPnl += d.pnl; tradingDays++; if (d.pnl > 0) green++; }
     if (pd) monthPaid += pd.amount;
-    cells.push(el("div", { class: `cal-cell ${d ? pnlClass(d.pnl) + "-bg" : ""} ${pd ? "paid-day" : ""} ${key === now ? "today" : ""}` },
+    const open = (d || pd) && ((e) => openTradeList(new Date(key + "T12:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }),
+      trades.filter((t) => t.date === key), payouts.filter((p) => p.date === key), e.currentTarget));
+    cells.push(el("div", { ...(open && { role: "button", tabindex: "0", onclick: open, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } } }),
+      class: `cal-cell ${d ? pnlClass(d.pnl) + "-bg" : ""} ${pd ? "paid-day" : ""} ${key === now ? "today" : ""}` },
       el("span", { class: "cal-day" }, day),
       d ? el("span", { class: "cal-pnl" }, el("span", { class: "full" }, signedMoney(d.pnl)), el("span", { class: "short" }, tinyMoney(d.pnl))) : null,
       d ? el("span", { class: "cal-count" }, `${d.count} trade${d.count > 1 ? "s" : ""}`) : null,
       pd ? el("span", { class: "cal-paid", title: `Payout${pd.count > 1 ? "s" : ""} ${money(pd.amount)}` }, el("i", { "aria-hidden": "true" }, "$"), el("span", {}, state.settings.hideAmounts ? "Payout" : compactMoney(pd.amount))) : null));
   }
   $("#calendarGrid").replaceChildren(...cells);
+  const weeks = S.monthWeeks(trades, payouts, year, month);
+  $("#weekPanel").classList.toggle("hidden", !weeks.length);
+  $("#weekList").replaceChildren(...weeks.map((w) => {
+    const label = w.start === w.end ? shortDay(w.start) : `${shortDay(w.start)} to ${+w.end.slice(8)}`, s = S.summary(w.trades);
+    return el("button", { class: "week-row", type: "button", onclick: (e) => openTradeList(label, w.trades, w.payouts, e.currentTarget) },
+      el("b", {}, label),
+      el("span", { class: "muted small" }, [plural(w.trades.length, "trade"), s.wins + s.losses ? `${Math.round(s.winRate)}% won` : null].filter(Boolean).join(" · ")),
+      w.paidOut ? el("span", { class: "week-paid" }, state.settings.hideAmounts ? "Payout" : `${money(w.paidOut)} paid out`) : null,
+      el("span", { class: `week-net ${pnlClass(w.net)}` }, w.trades.length ? signedMoney(w.net) : "–"));
+  }));
   $("#monthSummary").textContent = (tradingDays
     ? `${tradingDays} trading day${tradingDays > 1 ? "s" : ""} · ${green} green · Net ${signedMoney(S.round2(monthPnl))}`
     : "No trades this month.") + (monthPaid ? ` · Paid out ${money(S.round2(monthPaid))}` : "");
@@ -741,6 +854,26 @@ function showPage(name) {
   if (name === "home") ui.periodPills.refresh();
   history.replaceState(null, "", `#${name}`);
   window.scrollTo({ top: 0, behavior: FX.reduced() ? "auto" : "smooth" });
+}
+
+// ---------------------------------------------------------------- a list of trades in a sheet
+// Used by the calendar (a day or a week) and by Analytics (a square or a half hour).
+function openTradeList(title, trades, payouts, origin, note) {
+  const s = S.summary(trades);
+  const swap = (open) => (item, from) => { $("#detailModal").close(); open(item, from); };
+  // Newest day first; within a day by entry time, latest first.
+  const rows = S.sortByDate(trades).reverse().sort((a, b) => b.date.localeCompare(a.date) || (a.entry_time && b.entry_time ? b.entry_time.localeCompare(a.entry_time) : 0));
+  $("#detailBody").replaceChildren(...[
+    el("header", { class: "sheet-head" },
+      el("div", {}, el("h3", {}, title),
+        el("p", { class: "muted small" }, [note, trades.length ? plural(trades.length, "trade") : "No trades", s.wins + s.losses ? `${s.wins}W · ${s.losses}L` : null].filter(Boolean).join(" · "))),
+      el("button", { class: "icon-btn", "data-close": "", "aria-label": "Close" }, icon("x"))),
+    trades.length ? el("div", { class: `detail-pnl ${pnlClass(s.netPnl)}` }, signedMoney(s.netPnl), s.avgR === null ? null : el("small", {}, `${fmtR(s.avgR)} average`)) : null,
+    payouts.length ? el("div", { class: "payout-list" }, ...payouts.map((p) => payoutRow(p, swap(openPayout)))) : null,
+    trades.length ? el("div", { class: "trade-list" }, ...rows.map((t) => tradeItem(t, swap(openDetail)))) : null,
+    el("div", { class: "sheet-actions" }, el("button", { class: "btn", "data-close": "" }, "Close"))].filter(Boolean));
+  FX.openSheet($("#detailModal"), origin);
+  $("#detailModal").scrollTop = 0;
 }
 
 // ---------------------------------------------------------------- trade detail

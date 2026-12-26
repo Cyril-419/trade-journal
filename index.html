@@ -10,22 +10,22 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261225k" />
-  <link rel="stylesheet" href="brand.css?v=20261225k" />
-  <script src="boot.js?v=20261225k"></script>
-  <script src="config.js?v=20261225k" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226a" />
+  <link rel="stylesheet" href="brand.css?v=20261226a" />
+  <script src="boot.js?v=20261226a"></script>
+  <script src="config.js?v=20261226a" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261225k" defer></script>
-  <script src="store.js?v=20261225k" defer></script>
-  <script src="fx.js?v=20261225k" defer></script>
-  <script src="holo.js?v=20261225k" defer></script>
-  <script src="import.js?v=20261225k" defer></script>
-  <script src="presets.js?v=20261225k" defer></script>
-  <script src="voice.js?v=20261225k" defer></script>
-  <script src="cars.js?v=20261225k" defer></script>
-  <script src="share.js?v=20261225k" defer></script>
-  <script src="app.js?v=20261225k" defer></script>
+  <script src="stats.js?v=20261226a" defer></script>
+  <script src="store.js?v=20261226a" defer></script>
+  <script src="fx.js?v=20261226a" defer></script>
+  <script src="holo.js?v=20261226a" defer></script>
+  <script src="import.js?v=20261226a" defer></script>
+  <script src="presets.js?v=20261226a" defer></script>
+  <script src="voice.js?v=20261226a" defer></script>
+  <script src="cars.js?v=20261226a" defer></script>
+  <script src="share.js?v=20261226a" defer></script>
+  <script src="app.js?v=20261226a" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -159,7 +159,7 @@
             </div>
             <div class="home-side">
               <div id="payoutBanner" class="payout-banner glass hidden"></div>
-              <h3 class="metrics-title">All time</h3>
+              <div class="metrics-title"><h3>All time</h3><span id="streak" class="streak hidden"></span></div>
               <div class="metrics" id="metrics"></div>
               <div class="panel glass">
                 <h3>Equity curve</h3>
@@ -237,6 +237,16 @@
         <!-- Analytics -->
         <section id="analytics-page" class="page">
           <div class="grid-2">
+            <div class="panel glass"><h3>When you trade best</h3><div id="bestGridTop" class="best-top"></div><div id="bestGrid" class="best-grid"></div><p id="bestGridNote" class="muted small"></p></div>
+            <div class="panel glass"><h3>Best half hour</h3><div id="halfHourTop" class="hh-top"></div><div class="chart-box short-box" id="halfHourBox"><canvas id="halfHourChart"></canvas></div><p id="halfHourNote" class="muted small"></p></div>
+          </div>
+          <div class="panel glass">
+            <h3>How your trades spread out in R</h3>
+            <div id="rTop" class="r-top"></div>
+            <div class="chart-box short-box" id="rBox"><canvas id="rChart"></canvas></div>
+            <p id="rNote" class="muted small"></p>
+          </div>
+          <div class="grid-2">
             <div class="panel glass"><h3>P&amp;L by instrument</h3><div class="chart-box"><canvas id="symbolChart"></canvas></div></div>
             <div class="panel glass"><h3>P&amp;L by setup</h3><div class="chart-box"><canvas id="setupChart"></canvas></div></div>
             <div class="panel glass"><h3>P&amp;L by weekday</h3><div class="chart-box"><canvas id="weekdayChart"></canvas></div></div>
@@ -259,6 +269,7 @@
           </div>
           <div id="calendarGrid" class="calendar-grid glass"></div>
           <p id="monthSummary" class="muted"></p>
+          <div id="weekPanel" class="panel glass hidden"><h3>Week by week</h3><div id="weekList"></div></div>
         </section>
 
         <!-- Settings -->
