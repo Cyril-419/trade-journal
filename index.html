@@ -10,40 +10,40 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226z" />
-  <link rel="stylesheet" href="brand.css?v=20261226z" />
-  <link rel="stylesheet" href="ranks.css?v=20261226z" />
-  <link rel="stylesheet" href="notebook.css?v=20261226z" />
-  <link rel="stylesheet" href="news.css?v=20261226z" />
-  <link rel="stylesheet" href="looks.css?v=20261226z" />
-  <script src="boot.js?v=20261226z"></script>
-  <script src="config.js?v=20261226z" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226za" />
+  <link rel="stylesheet" href="brand.css?v=20261226za" />
+  <link rel="stylesheet" href="ranks.css?v=20261226za" />
+  <link rel="stylesheet" href="notebook.css?v=20261226za" />
+  <link rel="stylesheet" href="news.css?v=20261226za" />
+  <link rel="stylesheet" href="looks.css?v=20261226za" />
+  <script src="boot.js?v=20261226za"></script>
+  <script src="config.js?v=20261226za" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226z" defer></script>
-  <script src="store.js?v=20261226z" defer></script>
-  <script src="mindset.js?v=20261226z" defer></script>
-  <script src="edge.js?v=20261226z" defer></script>
-  <script src="ranks.js?v=20261226z" defer></script>
-  <script src="notebook.js?v=20261226z" defer></script>
-  <script src="fx.js?v=20261226z" defer></script>
-  <script src="holo.js?v=20261226z" defer></script>
-  <script src="import.js?v=20261226z" defer></script>
-  <script src="presets.js?v=20261226z" defer></script>
-  <script src="odds.js?v=20261226z" defer></script>
-  <script src="voice.js?v=20261226z" defer></script>
-  <script src="cars.js?v=20261226z" defer></script>
-  <script src="records.js?v=20261226z" defer></script>
-  <script src="looks.js?v=20261226z" defer></script>
-  <script src="share.js?v=20261226z" defer></script>
-  <script src="report.js?v=20261226z" defer></script>
-  <script src="news-data.js?v=20261226z" defer></script>
-  <script src="news.js?v=20261226z" defer></script>
-  <script src="globe.js?v=20261226z" defer></script>
-  <script src="news-page.js?v=20261226z" defer></script>
-  <script src="app.js?v=20261226z" defer></script>
-  <script src="ranks-ui.js?v=20261226z" defer></script>
-  <script src="notebook-page.js?v=20261226z" defer></script>
+  <script src="stats.js?v=20261226za" defer></script>
+  <script src="store.js?v=20261226za" defer></script>
+  <script src="mindset.js?v=20261226za" defer></script>
+  <script src="edge.js?v=20261226za" defer></script>
+  <script src="ranks.js?v=20261226za" defer></script>
+  <script src="notebook.js?v=20261226za" defer></script>
+  <script src="fx.js?v=20261226za" defer></script>
+  <script src="start.js?v=20261226za" defer></script>
+  <script src="import.js?v=20261226za" defer></script>
+  <script src="presets.js?v=20261226za" defer></script>
+  <script src="odds.js?v=20261226za" defer></script>
+  <script src="voice.js?v=20261226za" defer></script>
+  <script src="cars.js?v=20261226za" defer></script>
+  <script src="records.js?v=20261226za" defer></script>
+  <script src="looks.js?v=20261226za" defer></script>
+  <script src="share.js?v=20261226za" defer></script>
+  <script src="report.js?v=20261226za" defer></script>
+  <script src="news-data.js?v=20261226za" defer></script>
+  <script src="news.js?v=20261226za" defer></script>
+  <script src="globe.js?v=20261226za" defer></script>
+  <script src="news-page.js?v=20261226za" defer></script>
+  <script src="app.js?v=20261226za" defer></script>
+  <script src="ranks-ui.js?v=20261226za" defer></script>
+  <script src="notebook-page.js?v=20261226za" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -90,11 +90,14 @@
 
   <!-- ============================================================ Landing / login -->
   <section id="intro" class="intro hidden" aria-labelledby="introTitle">
-    <div class="intro-copy">
-      <p class="intro-brand"><span><b>WDT</b> Trade Journal</span></p>
-      <h1 id="introTitle" class="shimmer">Log it or it<br /><span class="grad">didn't happen.</span></h1>
-      <p id="introLine" class="lede">Every NQ, ES and gold trade with the levels, the chart and the excuse. Payouts on the calendar. Losses too.</p>
-
+    <canvas id="startCanvas" class="start-canvas" aria-hidden="true"></canvas>
+    <div id="start" class="start-stage" role="button" tabindex="0" aria-label="Open the journal"></div>
+    <p class="intro-brand"><span><b>WDT</b> Trade Journal</span></p>
+    <div class="start-top">
+      <h1 id="introTitle">Log it or it<br />didn't happen.</h1>
+    </div>
+    <div class="start-foot">
+      <p id="introLine" class="lede">Every NQ, ES and gold trade. Losses too.</p>
       <form id="loginForm" class="glass login hidden" novalidate>
         <label>Email <input name="email" type="email" autocomplete="username" required /></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
@@ -113,13 +116,6 @@
       </div>
       <p id="configError" class="error hidden" role="alert"></p>
     </div>
-
-    <canvas id="holoCanvas" class="holo-canvas" aria-hidden="true"></canvas>
-    <div class="holo-wrap">
-      <div id="holo" class="holo-stage" role="button" tabindex="0" aria-label="WDT hologram. Double-tap or press Enter to open the journal. Drag to spin it."><svg class="holo-flat"><use href="#i-wdt" /></svg></div>
-      <p class="holo-hint muted small">Double-tap to enter · drag to spin</p>
-    </div>
-    <div class="holo-hud" aria-hidden="true"><i id="holoWire"></i><i id="holoLock"></i><div id="holoTag"><span></span><b></b></div></div>
   </section>
 
   <!-- ============================================================ App -->
