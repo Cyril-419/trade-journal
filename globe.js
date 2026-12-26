@@ -39,7 +39,7 @@
       float shot = pow(texture2D(uDay, vMap).r, 1.25), lights = texture2D(uNight, vMap).r;
       vec3 photo = vec3(0.012) + shot * vec3(0.93, 0.96, 1.0) * mix(0.24, 0.86, day) + vec3(0.95, 0.93, 0.88) * lights * (1.0 - day);
       float lit = dot(photo, vec3(0.333));
-      photo = mix(photo, t.rgb * (0.75 + 1.6 * lit), 0.8 * smoothstep(0.6, 1.0, t.a)); // countries in the news keep their relief
+      photo = mix(photo, t.rgb * (0.8 + 0.55 * lit), 0.88 * smoothstep(0.6, 1.0, t.a)); // countries in the news keep their relief
       c = mix(c, photo, uPhoto * (1.0 - uMorph)); // the flat map stays a plain map
       float edge = pow(1.0 - clamp(vPos.z, 0.0, 1.0), 3.0);
       c += (1.0 - uMorph) * vec3(0.30, 0.31, 0.33) * edge * (0.35 + 0.65 * day);
@@ -56,7 +56,7 @@
       vZ = here.z; vA = b.z;
       gl_Position = vec4((here.xy + n * b.y * uPx) * uView, 0.0, 1.0);
     }`;
-  const LINE_FS = `precision mediump float; varying float vZ, vA; uniform float uInk; void main() { if (vZ < 0.0) discard; float a = vA * uInk * smoothstep(0.0, 0.25, vZ); gl_FragColor = vec4(vec3(a), 0.0); }`;
+  const LINE_FS = `precision mediump float; varying float vZ, vA; uniform float uInk; uniform vec4 uCol; void main() { if (vZ < 0.0) discard; float a = vA * uInk * smoothstep(0.0, 0.25, vZ); gl_FragColor = uCol * a; }`; // uCol.a: 0 adds light to the ground, 1 covers it
   const GLOW_VS = `attribute vec2 a; varying vec2 v; uniform vec2 uView; uniform float uR; void main() { v = a * 1.5; gl_Position = vec4(v * uR * uView, 0.0, 1.0); }`;
   const GLOW_FS = `precision mediump float; varying vec2 v; uniform float uMorph; void main() { float d = length(v); float g = exp(-(d - 1.0) * 9.0) * smoothstep(1.5, 1.2, d) * step(0.985, d); gl_FragColor = vec4(vec3(0.2) * g * (1.0 - uMorph), 0.0); }`;
 
@@ -90,19 +90,24 @@
     }
     const upload = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
 
+    // One stretch of line as a thin rectangle: four corners in v, two triangles in idx.
+    function seg(v, idx, a, b, alpha) {
+      const n = v.length / 8, ax = a[0] * RAD, dx = wrap(b[0] - a[0]) * RAD;
+      for (const [end, side] of [[0, -1], [0, 1], [1, -1], [1, 1]]) v.push(ax, a[1] * RAD, dx, b[1] * RAD, end, side, alpha, ax + dx / 2);
+      idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+    }
+    function border(v, idx, c, alpha) {
+      for (const r of c.rings) for (let i = 0; i + 1 < r.length; i++) {
+        if (Math.abs(r[i][0]) > 179.9 && Math.abs(r[i + 1][0]) > 179.9) continue; // the date line cuts Russia and Fiji; it isn't a border
+        seg(v, idx, r[i], r[i + 1], alpha);
+      }
+    }
+
     function buildLines() {
       const v = [], idx = [];
-      const seg = (a, b, alpha) => {
-        const n = v.length / 8, ax = a[0] * RAD, dx = wrap(b[0] - a[0]) * RAD;
-        for (const [end, side] of [[0, -1], [0, 1], [1, -1], [1, 1]]) v.push(ax, a[1] * RAD, dx, b[1] * RAD, end, side, alpha, ax + dx / 2);
-        idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
-      };
-      for (let lat = -60; lat <= 60; lat += 30) for (let lon = -180; lon < 180; lon += 5) seg([lon, lat], [lon + 5, lat], 0.07);
-      for (let lon = -180; lon < 180; lon += 30) for (let lat = -80; lat < 80; lat += 5) seg([lon, lat], [lon, lat + 5], 0.07);
-      for (const c of countries) for (const r of c.rings) for (let i = 0; i + 1 < r.length; i++) {
-        if (Math.abs(r[i][0]) > 179.9 && Math.abs(r[i + 1][0]) > 179.9) continue; // the date line cuts Russia and Fiji; it isn't a border
-        seg(r[i], r[i + 1], 0.3);
-      }
+      for (let lat = -60; lat <= 60; lat += 30) for (let lon = -180; lon < 180; lon += 5) seg(v, idx, [lon, lat], [lon + 5, lat], 0.07);
+      for (let lon = -180; lon < 180; lon += 30) for (let lat = -80; lat < 80; lat += 5) seg(v, idx, [lon, lat], [lon, lat + 5], 0.07);
+      for (const c of countries) border(v, idx, c, 0.5);
       buf.lines = upload(gl.ARRAY_BUFFER, new Float32Array(v));
       // Over 65,535 corners needs 32-bit indexes, which every WebGL phone since 2013 has. Without them, draw in blocks.
       const wide = gl.getExtension("OES_element_index_uint");
@@ -110,6 +115,24 @@
       const use = wide ? idx : idx.filter((_, k) => idx[k - (k % 6) + 4] < 65536);
       buf.lineIdx = upload(gl.ELEMENT_ARRAY_BUFFER, wide ? new Uint32Array(use) : new Uint16Array(use));
       buf.lineCount = use.length;
+    }
+
+    // Countries in the news get their own thicker outline, the most serious drawn last so a shared border is theirs.
+    let outlines = [];
+    function buildOutlines() {
+      for (const o of outlines) { gl.deleteBuffer(o.lines); gl.deleteBuffer(o.idx); }
+      outlines = [1, 2, 3].flatMap((level) => {
+        const out = [];
+        let v = [], idx = [];
+        const flush = () => { if (idx.length) out.push({ level, lines: upload(gl.ARRAY_BUFFER, new Float32Array(v)), idx: upload(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx)), count: idx.length }); v = []; idx = []; };
+        for (const c of countries) if (tint.get(c.iso) === level) {
+          const corners = c.rings.reduce((n, r) => n + r.length * 4, 0);
+          if (v.length / 8 + corners > 65000) flush(); // what 16-bit indexes can reach
+          border(v, idx, c, 1);
+        }
+        flush();
+        return out;
+      });
     }
 
     function buildGrid() {
@@ -140,7 +163,8 @@
       .then((list) => { shots = list; if (!lost) sendShots(); redraw(); }).catch((e) => console.warn("Satellite pictures not loaded:", e.message));
 
     // Land in grey, places in the news in amber, a big release in red.
-    const FILL = { 0: "#1d1e20", 1: "#3a3b3f", 2: "#4d3712", 3: "#5e1b28" };
+    const FILL = { 0: "#292a2e", 1: "#5a5c63", 2: "#8f5a06", 3: "#a81530" };
+    const OUTLINE = { 1: [0.8, 0.82, 0.86], 2: [1, 0.71, 0.28], 3: [1, 0.3, 0.42] };
     function paintWorld() {
       ctx.clearRect(0, 0, TEX_W, TEX_H);
       const X = (lon) => ((lon + 180) / 360) * TEX_W, Y = (lat) => ((90 - lat) / 180) * TEX_H;
@@ -153,6 +177,7 @@
         if (tint.has(c.iso)) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1; ctx.stroke(); }
       }
       send(tex, paint, gl.RGBA);
+      buildOutlines();
       texDirty = false;
     }
     function send(texture, picture, format) {
@@ -232,11 +257,18 @@
       gl.drawElements(gl.TRIANGLES, buf.gridCount, gl.UNSIGNED_SHORT, 0);
       gl.enable(gl.BLEND);
       common(prog.line);
-      gl.uniform1f(prog.line.u.uInk, 1 - 0.42 * view.photo * (1 - f.m)); // quieter borders over the satellite picture
-      gl.uniform1f(prog.line.u.uPx, (1.1 / h) * (dpr > 1 ? 0.75 : 1));
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf.lines); bind(prog.line.a.a, 4, 32, 0); bind(prog.line.a.b, 4, 32, 16);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.lineIdx);
-      gl.drawElements(gl.TRIANGLES, buf.lineCount, buf.lineType, 0);
+      gl.uniform1f(prog.line.u.uInk, 1 - 0.2 * view.photo * (1 - f.m)); // quieter borders over the satellite picture
+      const px = (1 / h) * (dpr > 1 ? 0.75 : 1);
+      const lines = (corners, order, count, type, width, col) => {
+        gl.uniform1f(prog.line.u.uPx, width * px); gl.uniform4f(prog.line.u.uCol, ...col);
+        gl.bindBuffer(gl.ARRAY_BUFFER, corners); bind(prog.line.a.a, 4, 32, 0); bind(prog.line.a.b, 4, 32, 16);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, order);
+        gl.drawElements(gl.TRIANGLES, count, type, 0);
+      };
+      lines(buf.lines, buf.lineIdx, buf.lineCount, buf.lineType, 1.3, [1, 1, 1, 0]);
+      gl.uniform1f(prog.line.u.uInk, 1);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      for (const o of outlines) lines(o.lines, o.idx, o.count, gl.UNSIGNED_SHORT, o.level === 1 ? 1.5 : 2.4, [...OUTLINE[o.level], 1]);
       gl.disableVertexAttribArray(prog.line.a.b);
     }
 
