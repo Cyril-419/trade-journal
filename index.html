@@ -10,31 +10,32 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226t" />
-  <link rel="stylesheet" href="brand.css?v=20261226t" />
-  <link rel="stylesheet" href="ranks.css?v=20261226t" />
-  <link rel="stylesheet" href="notebook.css?v=20261226t" />
-  <script src="boot.js?v=20261226t"></script>
-  <script src="config.js?v=20261226t" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226v" />
+  <link rel="stylesheet" href="brand.css?v=20261226v" />
+  <link rel="stylesheet" href="ranks.css?v=20261226v" />
+  <link rel="stylesheet" href="notebook.css?v=20261226v" />
+  <script src="boot.js?v=20261226v"></script>
+  <script src="config.js?v=20261226v" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226t" defer></script>
-  <script src="store.js?v=20261226t" defer></script>
-  <script src="mindset.js?v=20261226t" defer></script>
-  <script src="edge.js?v=20261226t" defer></script>
-  <script src="ranks.js?v=20261226t" defer></script>
-  <script src="notebook.js?v=20261226t" defer></script>
-  <script src="fx.js?v=20261226t" defer></script>
-  <script src="holo.js?v=20261226t" defer></script>
-  <script src="import.js?v=20261226t" defer></script>
-  <script src="presets.js?v=20261226t" defer></script>
-  <script src="odds.js?v=20261226t" defer></script>
-  <script src="voice.js?v=20261226t" defer></script>
-  <script src="cars.js?v=20261226t" defer></script>
-  <script src="share.js?v=20261226t" defer></script>
-  <script src="app.js?v=20261226t" defer></script>
-  <script src="ranks-ui.js?v=20261226t" defer></script>
-  <script src="notebook-page.js?v=20261226t" defer></script>
+  <script src="stats.js?v=20261226v" defer></script>
+  <script src="store.js?v=20261226v" defer></script>
+  <script src="mindset.js?v=20261226v" defer></script>
+  <script src="edge.js?v=20261226v" defer></script>
+  <script src="ranks.js?v=20261226v" defer></script>
+  <script src="notebook.js?v=20261226v" defer></script>
+  <script src="fx.js?v=20261226v" defer></script>
+  <script src="holo.js?v=20261226v" defer></script>
+  <script src="import.js?v=20261226v" defer></script>
+  <script src="presets.js?v=20261226v" defer></script>
+  <script src="odds.js?v=20261226v" defer></script>
+  <script src="voice.js?v=20261226v" defer></script>
+  <script src="cars.js?v=20261226v" defer></script>
+  <script src="share.js?v=20261226v" defer></script>
+  <script src="report.js?v=20261226v" defer></script>
+  <script src="app.js?v=20261226v" defer></script>
+  <script src="ranks-ui.js?v=20261226v" defer></script>
+  <script src="notebook-page.js?v=20261226v" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -428,6 +429,7 @@
               <div class="settings-row">
                 <button id="openImport" class="btn primary" type="button">Import trades</button>
                 <button id="exportCSV" class="btn">Export my CSV</button>
+                <button id="openReport" class="btn" type="button">Yearly report</button>
                 <button id="loadDemo" class="btn solo-only">Load demo data</button>
               </div>
               <p class="muted small">Import takes exports from Tradovate, NinjaTrader, Rithmic and TopstepX, or this journal's own CSV.</p>
@@ -463,6 +465,7 @@
     <button role="menuitem" data-action="odds">Pass odds</button>
     <button role="menuitem" data-action="import">Import trades</button>
     <button role="menuitem" data-action="export">Export my CSV</button>
+    <button role="menuitem" data-action="report">Yearly report</button>
     <button role="menuitem" data-action="theme">Light / dark</button>
     <button role="menuitem" data-action="settings">Settings</button>
     <button role="menuitem" data-action="signout" class="cloud-only">Sign out</button>
@@ -730,6 +733,27 @@
         </ul>
       </details>
       <div id="importResult"></div>
+    </div>
+  </dialog>
+
+  <!-- ============================================================ Yearly report -->
+  <dialog id="reportModal" class="sheet">
+    <div class="sheet-form">
+      <header class="sheet-head">
+        <div>
+          <h3>Yearly report</h3>
+          <p class="muted small">Your P&amp;L and payouts for the year, as a PDF.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x" /></svg></button>
+      </header>
+      <label id="reportYearField">Year <select id="reportYear"></select></label>
+      <div id="reportPreview" class="report-preview"></div>
+      <div class="sheet-actions">
+        <p id="reportError" class="error" role="alert"></p>
+        <button type="button" class="btn" data-close>Close</button>
+        <button type="button" id="shareReport" class="btn hidden">Share</button>
+        <button type="button" id="saveReport" class="btn primary">Save PDF</button>
+      </div>
     </div>
   </dialog>
 

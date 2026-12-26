@@ -47,12 +47,13 @@ cars.js         the cars on Home and which one shows each day
 cybertruck.webp the Cybertruck for the top of Home (our own 3D model and render)
 cars/           the other cars, same scene. cars/ink/ maps where each picture is bright, so P&L text crossing it gets darker
 presets.js      prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
+report.js       the yearly report: one person's year, drawn as a PDF in the browser
 import.js       platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)
 boot.js         shows an error instead of a blank page if startup fails
 app.js          screens, forms and events
 config.js       your Supabase URL and publishable key (empty = solo mode)
 supabase/schema.sql   tables, invite list and security rules
-vendor/         Chart.js 4.6.3 and supabase-js 2.120.1, served from this repo (no CDN)
+vendor/         Chart.js 4.6.3, supabase-js 2.120.1, and jsPDF 4.2.1 with the Inter font (loaded only for the report), served from this repo (no CDN)
 tests/          unit tests for the math and the importers
 ```
 
