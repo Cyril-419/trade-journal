@@ -13,6 +13,7 @@
     journal: ["Every move you've made, {n}. Filed and dated.", "The records, {n}. They do not flatter.", "Your case files, {n}."],
     crew: ["Know the room, {n}.", "The table, {n}. See where you stand."],
     analytics: ["The numbers have been talking, {n}.", "Your habits, {n}. Some of them are even good.", "I found a pattern, {n}. It's you."],
+    odds: ["The odds, {n}. The discipline is up to you.", "Know the odds before you pay the fee, {n}.", "Their rules, your numbers, {n}."],
     calendarUp: ["A handsome month, {n}.", "Green suits you, {n}.", "The month is going to plan, {n}."],
     calendarDown: ["A testing month, {n}. Trade smaller.", "We've had better months, {n}. We'll have them again."],
     calendar: ["A clean page, {n}. Use it well.", "Nothing on the books yet, {n}."],

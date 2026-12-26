@@ -395,3 +395,48 @@ body[data-theme] .stage :is(.acc-summary, .acc-table) { background: none; border
 .car-week { display: grid; gap: 0.5rem; }
 .car-week:empty { display: none; }
 .car-week label { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+
+/* ================================================================ pass odds */
+.odds-pick { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 0.5rem 1.25rem; align-items: end; }
+.odds-pick p { margin: 0 0 0.6rem; }
+.odds-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 1rem; align-items: start; }
+.odds-side .panel, #oddsResult { display: flex; flex-direction: column; gap: 0.85rem; }
+.odds-side .panel p, .odds-side h3, #oddsResult h3 { margin: 0; }
+.odds-head { display: flex; align-items: flex-end; gap: 0.5rem 1.5rem; flex-wrap: wrap; }
+.odds-head p { flex: 1 1 14rem; margin: 0 0 0.55rem; color: var(--muted); text-wrap: pretty; }
+.odds-big { display: block; font-size: clamp(3.4rem, 7vw, 5rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+#oddsBody { display: flex; flex-direction: column; gap: 0.85rem; }
+#oddsBody h3 { margin-top: 0.6rem; }
+.odds-split { display: flex; gap: 2px; height: 10px; }
+.odds-split i { border-radius: 4px; min-width: 3px; }
+.odds-split .pass { background: var(--pos); } .odds-split .blown { background: var(--neg); }
+.odds-split .open { background: color-mix(in srgb, var(--text) 28%, transparent); }
+.odds-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+.odds-tile { display: flex; flex-direction: column; min-width: 0; }
+.odds-tile small { color: var(--muted); font-size: 0.78rem; }
+.odds-tile b { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.odds-key { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; margin: 0; }
+.odds-key span { display: inline-flex; align-items: center; gap: 0.45rem; font-variant-numeric: tabular-nums; }
+.odds-key i { width: 16px; height: 0; border-top: 2px solid var(--text); }
+.odds-key .k-band { height: 10px; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.odds-key .k-goal { border-top: 2px dashed var(--pos); } .odds-key .k-floor { border-top: 2px dashed var(--neg); }
+.odds-what { display: grid; gap: 0.6rem; }
+.odds-row { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 3.2rem; gap: 0.75rem; align-items: center; color: var(--muted); font-size: 0.9rem; }
+.odds-row b { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.odds-row.now span:first-child { color: var(--text); font-weight: 600; }
+.odds-source { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.odds-source button:disabled { opacity: 0.5; cursor: not-allowed; }
+.odds-head .link-btn { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+#accountOdds { align-self: flex-start; }
+.acc-summary .odds-btn + .payout-btn { margin-left: 0; }
+@media (max-width: 1100px) { .odds-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  /* The tab bar holds six; on phones Pass odds opens from Home, an account, or the menu. */
+  .sidebar .pill[data-page="odds"] { display: none; }
+  body[data-page="odds"] .sidebar .pill-glider { opacity: 0 !important; }
+  .odds-pick { grid-template-columns: minmax(0, 1fr); }
+  .odds-pick p { margin: 0; }
+  .odds-tiles { grid-template-columns: 1fr 1fr; }
+  .odds-row { grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) 3rem; }
+  .odds-side .form-grid label { justify-content: flex-end; }
+}
