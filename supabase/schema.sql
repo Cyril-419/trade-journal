@@ -175,6 +175,35 @@ drop trigger if exists payouts_account_owner on public.payouts;
 create trigger payouts_account_owner before insert or update on public.payouts
   for each row execute function public.check_payout_account();
 
+-- 3d. Mindset answers ------------------------------------------------------------
+-- (Safe to run on an existing journal: it only adds what's missing.)
+-- Private: trades are visible to the whole crew, but these answers only to the person who wrote them.
+create table if not exists public.trade_mindset (
+  trade_id uuid primary key references public.trades (id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  plan text check (plan in ('yes', 'no')),
+  broke text[] not null default '{}' check (broke <@ array['chased', 'nosetup', 'size', 'stop', 'early', 'revenge']),
+  focus smallint check (focus between 1 and 5),
+  confidence smallint check (confidence between 1 and 5),
+  created_at timestamptz not null default now()
+);
+create index if not exists trade_mindset_user on public.trade_mindset (user_id);
+alter table public.trade_mindset enable row level security;
+drop policy if exists "read own mindset" on public.trade_mindset;
+drop policy if exists "insert own mindset" on public.trade_mindset;
+drop policy if exists "update own mindset" on public.trade_mindset;
+drop policy if exists "delete own mindset" on public.trade_mindset;
+create policy "read own mindset" on public.trade_mindset
+  for select to authenticated using (user_id = auth.uid() and public.is_member());
+create policy "insert own mindset" on public.trade_mindset
+  for insert to authenticated with check (user_id = auth.uid() and public.is_member()
+    and exists (select 1 from public.trades t where t.id = trade_id and t.user_id = auth.uid()));
+create policy "update own mindset" on public.trade_mindset
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member()
+    and exists (select 1 from public.trades t where t.id = trade_id and t.user_id = auth.uid()));
+create policy "delete own mindset" on public.trade_mindset
+  for delete to authenticated using (user_id = auth.uid() and public.is_member());
+
 -- 4. Screenshot storage --------------------------------------------------------
 -- Private bucket. Files live at <user id>/<file>. Members can view all, upload/delete only their own.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -242,11 +271,12 @@ revoke all on public.profiles from anon;
 revoke all on public.trades from anon;
 revoke all on public.accounts from anon;
 revoke all on public.payouts from anon;
+revoke all on public.trade_mindset from anon;
 
 -- Signed-in users need table access for the rules above to apply. Newer Supabase
 -- projects don't grant it automatically, so grant it here (the policies still decide
 -- which rows each person can see or change).
-grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts to authenticated;
+grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts, public.trade_mindset to authenticated;
 
 -- The trigger functions are only meant to run as triggers, never be called through the API.
 revoke execute on function public.check_trade_account() from public, anon, authenticated;

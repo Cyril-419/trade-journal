@@ -10,23 +10,24 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261226c" />
-  <link rel="stylesheet" href="brand.css?v=20261226c" />
-  <script src="boot.js?v=20261226c"></script>
-  <script src="config.js?v=20261226c" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261226p" />
+  <link rel="stylesheet" href="brand.css?v=20261226p" />
+  <script src="boot.js?v=20261226p"></script>
+  <script src="config.js?v=20261226p" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="stats.js?v=20261226c" defer></script>
-  <script src="store.js?v=20261226c" defer></script>
-  <script src="fx.js?v=20261226c" defer></script>
-  <script src="holo.js?v=20261226c" defer></script>
-  <script src="import.js?v=20261226c" defer></script>
-  <script src="presets.js?v=20261226c" defer></script>
-  <script src="odds.js?v=20261226c" defer></script>
-  <script src="voice.js?v=20261226c" defer></script>
-  <script src="cars.js?v=20261226c" defer></script>
-  <script src="share.js?v=20261226c" defer></script>
-  <script src="app.js?v=20261226c" defer></script>
+  <script src="stats.js?v=20261226p" defer></script>
+  <script src="store.js?v=20261226p" defer></script>
+  <script src="mindset.js?v=20261226p" defer></script>
+  <script src="fx.js?v=20261226p" defer></script>
+  <script src="holo.js?v=20261226p" defer></script>
+  <script src="import.js?v=20261226p" defer></script>
+  <script src="presets.js?v=20261226p" defer></script>
+  <script src="odds.js?v=20261226p" defer></script>
+  <script src="voice.js?v=20261226p" defer></script>
+  <script src="cars.js?v=20261226p" defer></script>
+  <script src="share.js?v=20261226p" defer></script>
+  <script src="app.js?v=20261226p" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -261,6 +262,7 @@
             <h3>By instrument</h3>
             <div class="table-wrap"><table class="trades-table" id="instrumentTable"></table></div>
           </div>
+          <div id="mindsetPanels"></div>
         </section>
 
         <!-- Pass odds -->
@@ -507,6 +509,50 @@
 
       <label>Setup <input name="setup" maxlength="40" list="setupList" placeholder="ORB, VWAP reclaim…" /></label>
       <datalist id="setupList"></datalist>
+
+      <div id="mindFields" class="mind-fields">
+        <div class="mind-head"><b>Mindset</b> <small class="muted">Optional. Only you can see this.</small></div>
+        <div class="field">
+          <span class="field-label">Did you follow your plan?</span>
+          <div class="pill-group" id="planPills">
+            <span class="pill-glider" aria-hidden="true"></span>
+            <button type="button" class="pill" data-value="yes">Followed it</button>
+            <button type="button" class="pill" data-value="no">Broke it</button>
+          </div>
+          <input type="hidden" name="plan" />
+        </div>
+        <div class="field hidden" id="brokeField">
+          <span class="field-label">What happened? <small class="muted">Pick any</small></span>
+          <div id="brokeChips" class="pick-chips"></div>
+          <input type="hidden" name="broke" />
+        </div>
+        <div class="form-row">
+        <div class="field">
+          <span class="field-label">Focus <small class="muted">1 scattered, 5 locked in</small></span>
+          <div class="pill-group" id="focusPills">
+            <span class="pill-glider" aria-hidden="true"></span>
+            <button type="button" class="pill" data-value="1">1</button>
+            <button type="button" class="pill" data-value="2">2</button>
+            <button type="button" class="pill" data-value="3">3</button>
+            <button type="button" class="pill" data-value="4">4</button>
+            <button type="button" class="pill" data-value="5">5</button>
+          </div>
+          <input type="hidden" name="focus" />
+        </div>
+        <div class="field">
+          <span class="field-label">Confidence <small class="muted">1 shaky, 5 certain</small></span>
+          <div class="pill-group" id="confidencePills">
+            <span class="pill-glider" aria-hidden="true"></span>
+            <button type="button" class="pill" data-value="1">1</button>
+            <button type="button" class="pill" data-value="2">2</button>
+            <button type="button" class="pill" data-value="3">3</button>
+            <button type="button" class="pill" data-value="4">4</button>
+            <button type="button" class="pill" data-value="5">5</button>
+          </div>
+          <input type="hidden" name="confidence" />
+        </div>
+        </div>
+      </div>
 
       <div class="field">
         <span class="field-label">Screenshot</span>
