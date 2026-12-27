@@ -5,7 +5,7 @@
   const N = window.News;
   // Goes at the end of the globe files' addresses, so an update to the app doesn't download them again.
   // It only changes when one of them does. tests/news.test.js says what it should be.
-  const GLOBE_VERSION = "?c=19be9ba5e8";
+  const GLOBE_VERSION = "?c=05ba6a8576";
   const CACHE = "tradeJournal.headlines", FRESH = 15 * N.MIN, DAYS_AHEAD = 45;
   const TIER = { 3: "Moves everything", 2: "High impact", 1: "Medium impact" };
   let el, icon, tz, toast, openPage, isOpen;
@@ -75,9 +75,9 @@
   function globeFiles() {
     const photo = async (path) => { const img = new Image(); img.src = path + GLOBE_VERSION; await img.decode(); return img; };
     if (!files) {
-      const photos = Promise.all(["earth-day.webp", "earth-night.webp"].map(photo));
+      const photos = Promise.all(["assets/earth-day.webp", "assets/earth-night.webp"].map(photo));
       photos.catch(() => {}); // the globe works without them, and says so itself
-      const world = fetch("world.json" + GLOBE_VERSION).then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); });
+      const world = fetch("assets/world.json" + GLOBE_VERSION).then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); });
       files = { world, photos };
       Promise.all([world, photos]).catch(() => { files = null; }); // offline: ask again next time
     }

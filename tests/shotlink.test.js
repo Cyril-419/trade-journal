@@ -3,8 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const L = require("../shotlink.js");
-const S = require("../stats.js");
+const L = require("../js/shotlink.js");
+const S = require("../js/stats.js");
 
 test("TradingView share links turn into their picture", () => {
   const img = "https://s3.tradingview.com/snapshots/a/AbC123xy.png";

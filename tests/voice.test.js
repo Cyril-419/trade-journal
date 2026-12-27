@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const V = require("../voice.js");
+const V = require("../js/voice.js");
 
 test("the butler's line fits the page, the hour and the day's result", () => {
   assert.equal(V.mood("home", { hour: 8 }), "morning");

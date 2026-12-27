@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const S = require("../stats.js");
-const N = require("../notebook.js");
+const S = require("../js/stats.js");
+const N = require("../js/notebook.js");
 
 const day = (ymd) => new Date(`${ymd}T10:00:00`);
 const note = (over) => N.normalize({ body: "text", ...over });

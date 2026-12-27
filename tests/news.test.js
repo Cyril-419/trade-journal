@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const N = require("../news.js");
-const D = require("../news-data.js");
+const N = require("../js/news.js");
+const D = require("../js/news-data.js");
 const ny = (iso) => Date.parse(iso); // written with an offset
 
 test("releases land at the right moment, in winter and in summer", () => {
@@ -127,7 +127,7 @@ test("the backup files are asked for by name, and only market news is kept", () 
 
 test("the globe files' version changes when one of them does, and only then", () => {
   const fs = require("node:fs"), root = require("node:path").join(__dirname, ".."), hash = require("node:crypto").createHash("sha256");
-  for (const f of ["earth-day.webp", "earth-night.webp", "world.json"]) hash.update(f + "\0").update(fs.readFileSync(`${root}/${f}`));
-  const used = fs.readFileSync(`${root}/news-page.js`, "utf8").match(/GLOBE_VERSION = "(.*?)"/)[1];
+  for (const f of ["assets/earth-day.webp", "assets/earth-night.webp", "assets/world.json"]) hash.update(f + "\0").update(fs.readFileSync(`${root}/${f}`));
+  const used = fs.readFileSync(`${root}/js/news-page.js`, "utf8").match(/GLOBE_VERSION = "(.*?)"/)[1];
   assert.equal(used, "?c=" + hash.digest("hex").slice(0, 10), "a globe file changed: put this value in GLOBE_VERSION in news-page.js, or devices keep showing the old one");
 });

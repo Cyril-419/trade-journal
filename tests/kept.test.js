@@ -3,7 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
-const app = fs.readFileSync(require("node:path").join(__dirname, "..", "app.js"), "utf8");
+const app = fs.readFileSync(require("node:path").join(__dirname, "..", "js", "app.js"), "utf8");
 
 test("every way of signing out deletes the copy of the journal first", () => {
   const outs = app.split("\n").filter((l) => l.includes("Store.signOut()"));

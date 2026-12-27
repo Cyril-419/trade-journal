@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const Cars = require("../cars.js");
+const Cars = require("../js/cars.js");
 
 const monday = new Date(2026, 11, 21, 9);
 const onDay = (n) => new Date(2026, 11, 21 + n, 9);
@@ -38,14 +38,14 @@ test("every car has its picture, small enough for a phone", () => {
 });
 
 test("every page's car has a close-up, small enough for a phone", () => {
-  const looks = fs.readFileSync(path.join(__dirname, "..", "looks.js"), "utf8");
+  const looks = fs.readFileSync(path.join(__dirname, "..", "js", "looks.js"), "utf8");
   const cars = [...looks.match(/const PAGE_CARS = \{(.*?)\}/)[1].matchAll(/: "([\w-]+)"/g)].map((m) => m[1]);
   assert.ok(cars.length >= 7);
   for (const id of cars) for (const dir of ["cars/close", "cars/light/close"]) assert.ok(fs.statSync(path.join(__dirname, "..", dir, `${id}.webp`)).size < 110 * 1024, `${dir}/${id}`);
 });
 
 test("every car has a start screen picture and knows where its headlights are", () => {
-  const start = fs.readFileSync(path.join(__dirname, "..", "start.js"), "utf8");
+  const start = fs.readFileSync(path.join(__dirname, "..", "js", "start.js"), "utf8");
   for (const { id } of Cars.CARS) {
     assert.ok(fs.statSync(path.join(__dirname, "..", "cars", "start", `${id}.webp`)).size < 110 * 1024, id);
     assert.match(start, new RegExp(`^ {4}"?${id}"?: \\[`, "m"), id);
@@ -55,6 +55,6 @@ test("every car has a start screen picture and knows where its headlights are", 
 test("the pictures' version changes when a picture does, and only then", () => {
   const root = path.join(__dirname, ".."), hash = require("node:crypto").createHash("sha256");
   const files = fs.readdirSync(path.join(root, "cars"), { recursive: true }).filter((f) => f.endsWith(".webp")).map((f) => "cars/" + f.replaceAll("\\", "/"));
-  for (const f of [...files, "cybertruck.webp"].sort()) hash.update(f + "\0").update(fs.readFileSync(path.join(root, f)));
+  for (const f of files.sort()) hash.update(f + "\0").update(fs.readFileSync(path.join(root, f)));
   assert.equal(Cars.VERSION, "?c=" + hash.digest("hex").slice(0, 10), "a car picture changed: put this value in VERSION in cars.js, or devices keep showing the old one");
 });

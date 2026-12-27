@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const Sounds = require("../sounds.js");
+const Sounds = require("../js/sounds.js");
 
 test("wins, losses and break even pick the right sound", () => {
   assert.equal(Sounds.kindFor(120), "win");

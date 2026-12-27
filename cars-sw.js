@@ -9,7 +9,7 @@ const DAY = 86_400_000, MINUTES = 600_000;
 // How long a kept file is trusted before it is checked again in the background. 0: not ours to keep.
 function trust(url) {
   if (url.origin !== self.location.origin) return 0;
-  if (url.searchParams.has("c") && /\/((cars\/.+|cybertruck|earth-day|earth-night)\.webp|world\.json)$/.test(url.pathname)) return DAY;
+  if (url.searchParams.has("c") && /\/((cars\/.+|earth-day|earth-night)\.webp|world\.json)$/.test(url.pathname)) return DAY;
   if (url.searchParams.has("v") && /\.(js|css)$/.test(url.pathname)) return MINUTES;
   return /\/vendor\/[^/]+\.(js|ttf)$/.test(url.pathname) ? DAY : 0; // their version is in their name
 }

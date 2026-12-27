@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const S = require("../stats.js");
-const R = require("../ranks.js");
+const S = require("../js/stats.js");
+const R = require("../js/ranks.js");
 
 let n = 0;
 // Thursday 3 December 2026 unless told otherwise, logged that evening.

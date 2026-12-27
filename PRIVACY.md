@@ -66,7 +66,7 @@ Nothing is shared outside the group by the journal. If you save or share a P&L c
 - **Delete a note:** open it and hold "Hold to delete". Deleting your trades keeps your notebook.
 - **Delete a review:** open it from the Notebook page and hold "Hold to delete". Deleting your trades keeps your reviews.
 - **Export your data:** Settings → Export my CSV downloads your trades at any time. Settings → Yearly report makes a PDF of your year inside your browser; it isn't uploaded anywhere.
-- **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts, payouts, notebook, check-ins and reviews, and then delete your screenshot and profile picture folders. See "To remove someone" in [SETUP.md](SETUP.md).
+- **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts, payouts, notebook, check-ins and reviews, and then delete your screenshot and profile picture folders. See "To remove someone" in [SETUP.md](docs/SETUP.md).
 - If you are removed from the invite list, you lose access straight away and other members stop seeing you and your trades, accounts and payouts. Your data stays saved until you ask for it to be deleted, and shows again if you're invited back.
 
 ## Security

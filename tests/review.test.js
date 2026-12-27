@@ -1,9 +1,9 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const S = require("../stats.js");
-const R = require("../ranks.js");
-const V = require("../review.js");
+const S = require("../js/stats.js");
+const R = require("../js/ranks.js");
+const V = require("../js/review.js");
 
 let n = 0;
 const t = (date, exit = 21010, over = {}) => S.normalizeTrade({ id: `v${++n}`, user_id: "me", date, symbol: "MNQ", side: "long", qty: 1, entry: 21000, exit, ...over });

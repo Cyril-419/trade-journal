@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const S = require("../stats.js");
+const S = require("../js/stats.js");
 
 const t = (o) => S.normalizeTrade({ date: "2026-12-14", symbol: "ES", side: "long", qty: 1, entry: 6000, exit: 6000, fees: 0, ...o });
 
@@ -168,7 +168,7 @@ test("copies count once for stats but dollars add up", () => {
 });
 
 test("firm presets are complete and sane", () => {
-  const P = require("../presets.js");
+  const P = require("../js/presets.js");
   assert.deepEqual(P.firms(), ["Lucid Trading", "Tradeify", "MyFundedFutures", "Apex", "Topstep"]);
   for (const p of P.PRESETS) {
     assert.ok(p.size > 0 && p.max_dd > 0 && p.max_dd < p.size, p.id);

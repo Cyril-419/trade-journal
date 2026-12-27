@@ -4,11 +4,11 @@
 (function (root) {
   // Goes at the end of every car picture's address. It only changes when a picture does, so an update to the app
   // doesn't make everyone download the cars again. tests/cars.test.js says what it should be.
-  const VERSION = "?c=dbeeb58e2c";
+  const VERSION = "?c=108471e1fb";
 
   // Every picture is 2080x972 and fades to pure black at its edges, so any of them fits the scene.
   const CARS = [
-    { id: "cybertruck", name: "Tesla Cybertruck", src: "cybertruck.webp" },
+    { id: "cybertruck", name: "Tesla Cybertruck", src: "cars/cybertruck.webp" },
     { id: "aventador", name: "Lamborghini Aventador", src: "cars/aventador.webp" },
     { id: "gt3rs", name: "Porsche 911 GT3 RS", src: "cars/gt3rs.webp" },
     { id: "cullinan", name: "Rolls-Royce Cullinan", src: "cars/cullinan.webp" },

@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const S = require("../stats.js");
-const M = require("../mindset.js");
+const S = require("../js/stats.js");
+const M = require("../js/mindset.js");
 
 const TZ = "America/New_York";
 let n = 0;

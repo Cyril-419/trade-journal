@@ -2,7 +2,7 @@
 
 Until you do this, the site runs in **solo mode**: it works fully, but trades are saved only in the browser you use. These steps take about 15 minutes and only the person who owns the journal does them.
 
-You never need to paste a key or password into a chat. Everything below happens in the Supabase dashboard and in `config.js`.
+You never need to paste a key or password into a chat. Everything below happens in the Supabase dashboard and in `js/config.js`.
 
 ## 1. Create the project
 
@@ -55,7 +55,7 @@ Using passwords instead of email links means you don't depend on Supabase's free
 
 1. In Supabase, go to **Project Settings → API Keys** (or **Settings → API**).
 2. Copy the **Project URL** and the **publishable** key (it starts with `sb_publishable_`). On older projects this is the **anon public** key. Do **not** use the `secret` / `service_role` key: the app refuses to start if you do.
-3. Put them in `config.js`:
+3. Put them in `js/config.js`:
    ```js
    window.JOURNAL_CONFIG = {
      supabaseUrl: "https://YOUR-PROJECT.supabase.co",

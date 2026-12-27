@@ -230,7 +230,7 @@ body.arriving #app { animation: arrive 0.7s ease-out both; }
 /* ================================================================ light mode: clear glass over a wallpaper */
 /* The wallpaper is one still image, so it costs phones nothing while scrolling. */
 [data-theme="light"] {
-  --wall: url("wallpaper.webp?v=20261225g") center / cover no-repeat;
+  --wall: url("../assets/wallpaper.webp?v=20261225g") center / cover no-repeat;
   --bg: #cfcfcf; --blob-opacity: 1;
   --text: #101010; --muted: #323232; --hairline: rgba(26, 26, 26, 0.12);
   --accent: #111111; --pos: #005a3f; --neg: #a30c34; --warn: #7d3f00; --gold-text: #6f3d00;

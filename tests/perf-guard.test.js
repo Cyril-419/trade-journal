@@ -17,8 +17,8 @@ test("sessions build one time-zone formatter per zone and cache their answers", 
     return f;
   };
   try {
-    delete require.cache[require.resolve("../stats.js")];
-    const S = require("../stats.js");
+    delete require.cache[require.resolve("../js/stats.js")];
+    const S = require("../js/stats.js");
     const trades = Array.from({ length: 500 }, (_, i) => ({
       date: `2026-12-${String(1 + (i % 28)).padStart(2, "0")}`,
       entry_time: `${String(i % 24).padStart(2, "0")}:${String((i * 7) % 60).padStart(2, "0")}`,
@@ -30,12 +30,12 @@ test("sessions build one time-zone formatter per zone and cache their answers", 
     assert.equal(parts, before, "sessions for the same trade were worked out again instead of coming from the cache");
   } finally {
     Intl.DateTimeFormat = Real;
-    delete require.cache[require.resolve("../stats.js")];
+    delete require.cache[require.resolve("../js/stats.js")];
   }
 });
 
 test("app.js redraws only the page on screen, and keeps its number formatters", () => {
-  const src = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "..", "js", "app.js"), "utf8");
   const body = src.slice(src.indexOf("function renderAll()"), src.indexOf("\n}\n", src.indexOf("function renderAll()")));
   const direct = ["renderHome", "renderJournal", "renderCalendar", "renderSettings", "renderAnalytics", "renderCrew"]
     .filter((fn) => new RegExp(`(^|[^\\w.])${fn}\\(\\)`, "m").test(body));

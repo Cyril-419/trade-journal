@@ -617,8 +617,8 @@ function renderCrew() {
   }), ...(people.length < 2 ? [el("div", { class: "crew-empty glass" },
     el("b", {}, Store.mode === "cloud" ? "Just you so far" : "Solo mode"),
     el("span", { class: "muted small" }, Store.mode === "cloud"
-      ? "Friends show up here after their first sign-in. Each one needs their email on the invite list and a login made in Supabase (SETUP.md, steps 2 and 4)."
-      : "Connect the shared journal to see the crew here (SETUP.md)."))] : []));
+      ? "Friends show up here after their first sign-in. Each one needs their email on the invite list and a login made in Supabase (docs/SETUP.md, steps 2 and 4)."
+      : "Connect the shared journal to see the crew here (docs/SETUP.md)."))] : []));
 }
 
 function spark(curve) {
@@ -1815,7 +1815,7 @@ async function submitTrade(e) {
     if (state.shot?.blob && t.screenshot && t.screenshot !== oldShot) Store.removeScreenshotIfUnused?.(t.screenshot).catch(() => {});
     done(true);
     $("#formError").textContent = /quota/i.test(err.name + err.message)
-      ? "This browser's storage is full. Remove the screenshot, or connect the shared journal (see SETUP.md)."
+      ? "This browser's storage is full. Remove the screenshot, or connect the shared journal (see docs/SETUP.md)."
       : "Couldn't save: " + err.message;
   }
 }

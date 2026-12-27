@@ -3,7 +3,7 @@
 The WDT group's shared trade journal, for a small crew trading **NQ, MNQ, ES, MES, gold (GC) and micro gold (MGC)**, built for prop firm traders. Log a trade in a few taps, see everyone's trades, and post a clean P&L card.
 
 **Live:** `https://cyril-419.github.io/trade-journal/` (GitHub Pages).
-Without setup it runs in **solo mode** (saved in your browser). To share it with the crew, follow **[SETUP.md](SETUP.md)**.
+Without setup it runs in **solo mode** (saved in your browser). To share it with the crew, follow **[SETUP.md](docs/SETUP.md)**.
 
 ## Features
 
@@ -33,50 +33,62 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 
 ```
 index.html      page structure
-styles.css      glass theme, layout, animations, mobile layout
-shotlink.js     pictures by link: which links are allowed and where the picture is, no DOM
-stats.js        all the trading math (futures P&L, R, periods, CSV), no DOM
-mindset.js      plan breaks, after a loss, revenge trades, no DOM
-edge.js         the edge score and what drags it down, no DOM
-notebook.js     plans, lessons and notes: weeks, search, linked trades, no DOM
-notebook-page.js  the Notebook page and the note sheet (notebook.css is its look)
-charts.js       the day dial, instrument lines, swelling bars and the losing streak warning (charts.css styles them)
-review.js       day and week reviews: numbers, streaks, which one is due, no DOM
-review-page.js  the review sheet, its Notebook panel and the nudge on Home (review.css styles them)
-ranks.js        points, ranks, streaks, daily challenges and check-in results, no DOM
-ranks-ui.js     the ranks on Crew, the check-in sheet and its Analytics block (ranks.css styles them)
-odds.js         pass odds: the account simulation, no DOM
-store.js        data: Supabase (shared) or localStorage (solo), same API
-fx.js           pill glide, hold/pulse to confirm, menus, sheets, tilt
-share.js        the P&L card and its PNG export
-voice.js        the butler's greetings
-news-data.js    release dates, where they came from and when they were checked
-news.js         release times, event risk, warnings, headline sorting, no DOM
-news-page.js    the News page and the news banner on Home
-globe.js        the globe and flat map, plain WebGL
-world.json      country shapes (Natural Earth, public domain)
-earth-*.webp    NASA Blue Marble and city lights (public domain), in black and white
-wallpaper.webp  light mode background
-cars.js         the cars on Home and which one shows each day
-cybertruck.webp the Cybertruck for the top of Home (our own 3D model and render)
-cars/           the other cars, same scene. cars/ink/ maps where each picture is bright, so P&L text crossing it gets darker
-cars/light/     the same cars in black, cut out for light mode, with the glowing arch on Home
-sounds.js       win, loss and payout sounds, from clips you add
-presets.js      prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
-report.js       the yearly report: one person's year, drawn as a PDF in the browser
-import.js       platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)
-boot.js         shows an error instead of a blank page if startup fails
-app.js          screens, forms and events
-config.js       your Supabase URL and publishable key (empty = solo mode)
-supabase/schema.sql   tables, invite list and security rules
-vendor/         Chart.js 4.6.3, supabase-js 2.120.1, and jsPDF 4.2.1 with the Inter font (loaded only for the report), served from this repo (no CDN)
+cars-sw.js      keeps pictures and app files on the device (has to sit at the top level to work)
+js/
+  app.js            screens, forms and events
+  boot.js           shows an error instead of a blank page if startup fails
+  carpics.js        loads the car pictures early and keeps them ready
+  cars.js           the cars on Home and which one shows each day
+  charts.js         the day dial, instrument lines, swelling bars and the losing streak warning (charts.css styles them)
+  config.js         your Supabase URL and publishable key (empty = solo mode)
+  edge.js           the edge score and what drags it down, no DOM
+  fx.js             pill glide, hold/pulse to confirm, menus, sheets, tilt
+  globe.js          the globe and flat map, plain WebGL
+  import.js         platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)
+  kept.js           the copy of the journal kept on the device, so a refresh shows at once
+  looks.js          how the car pictures and P&L line are drawn on each page
+  mindset.js        plan breaks, after a loss, revenge trades, no DOM
+  news-data.js      release dates, where they came from and when they were checked
+  news-page.js      the News page and the news banner on Home
+  news.js           release times, event risk, warnings, headline sorting, no DOM
+  notebook-page.js  the Notebook page and the note sheet (notebook.css is its look)
+  notebook.js       plans, lessons and notes: weeks, search, linked trades, no DOM
+  odds.js           pass odds: the account simulation, no DOM
+  presets.js        prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
+  ranks-ui.js       the ranks on Crew, the check-in sheet and its Analytics block (ranks.css styles them)
+  ranks.js          points, ranks, streaks, daily challenges and check-in results, no DOM
+  records.js        personal records, no DOM
+  report.js         the yearly report: one person's year, drawn as a PDF in the browser
+  review-page.js    the review sheet, its Notebook panel and the nudge on Home (review.css styles them)
+  review.js         day and week reviews: numbers, streaks, which one is due, no DOM
+  share.js          the P&L card and its PNG export
+  shotlink.js       pictures by link: which links are allowed and where the picture is, no DOM
+  sounds.js         win, loss and payout sounds, from clips you add
+  start.js          the start screen: today's car lit up in the dark, plain WebGL
+  stats.js          all the trading math (futures P&L, R, periods, CSV), no DOM
+  store.js          data: Supabase (shared) or localStorage (solo), same API
+  voice.js          the butler's greetings
+css/
+  styles.css        base theme, layout, animations, mobile layout
+  brand.css         the WDT look on top of it
+  charts.css        charts
+  looks.css         the cars and highlights on each page
+  news.css          News page
+  notebook.css      Notebook page
+  ranks.css         ranks and the check-in
+  review.css        day and week reviews
+assets/         globe pictures (NASA, public domain), country shapes (Natural Earth, public domain) and the light mode background
+cars/           the car pictures. ink/ maps where each one is bright, so P&L text crossing it gets darker; light/ is light mode. Credits in CREDITS.txt
+docs/           setup guide
+supabase/       database tables, invite list and security rules
 tests/          unit tests for the math and the importers
+vendor/         Chart.js 4.6.3, supabase-js 2.120.1, and jsPDF 4.2.1 with the Inter font (loaded only for the report), served from this repo (no CDN)
 ```
 
 ## Security
 
 - **Database rules (RLS)** do the real protection: invite list, view-all, edit-own, and the same for screenshots, which sit in a private bucket and load through short-lived links.
-- The app refuses to start with a Supabase secret/service_role key in `config.js`.
+- The app refuses to start with a Supabase secret/service_role key in `js/config.js`.
 - **No XSS**: user text is always inserted with `textContent`, never `innerHTML`. A strict Content Security Policy allows scripts only from this site.
 - **CSV formula injection guard** on export, validation on import with per-row errors.
 - Libraries are vendored, so a compromised CDN can't change the site.

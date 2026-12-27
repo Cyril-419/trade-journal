@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const S = require("../stats.js");
-const R = require("../report.js");
+const S = require("../js/stats.js");
+const R = require("../js/report.js");
 
 let n = 0;
 const trade = (o) => S.normalizeTrade({ user_id: "me", date: "2026-03-10", symbol: "MNQ", side: "long", qty: 1, entry: 100, exit: 150, fees: 1, created_at: String(n++), ...o });

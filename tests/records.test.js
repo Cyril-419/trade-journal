@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const Records = require("../records.js");
+const Records = require("../js/records.js");
 
 let n = 0;
 // An NQ long. `points` decides the result; a point is $20 and the stop is 10 points away.

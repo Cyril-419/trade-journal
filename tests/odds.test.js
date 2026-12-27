@@ -1,9 +1,9 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const O = require("../odds.js");
-const S = require("../stats.js");
-const Presets = require("../presets.js");
+const O = require("../js/odds.js");
+const S = require("../js/stats.js");
+const Presets = require("../js/presets.js");
 
 const rules = (o) => ({ size: 50000, max_dd: 2000, dd_type: "static", dd_locks: true, lock_buffer: 0, daily_loss: null, profit_target: 3000, ...o });
 const script = (...days) => { let i = 0; return (_, out) => { const d = days[i++ % days.length]; d.forEach((x, k) => (out[k] = x)); return d.length; }; };

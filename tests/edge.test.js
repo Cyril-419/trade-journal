@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const S = require("../stats.js");
-const E = require("../edge.js");
+const S = require("../js/stats.js");
+const E = require("../js/edge.js");
 
 let n = 0;
 // One MNQ, no fees: 10 points = $20. A stop 10 points away makes that 1R.

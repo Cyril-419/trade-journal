@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const I = require("../import.js");
-const S = require("../stats.js");
+const I = require("../js/import.js");
+const S = require("../js/stats.js");
 
 test("NinjaTrader trades export", () => {
   const csv = [
