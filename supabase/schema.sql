@@ -23,6 +23,20 @@ $$;
 revoke all on function public.is_member() from public;
 grant execute on function public.is_member() to authenticated;
 
+-- Everyone with a login whose email is on the invite list. Shared rows are only shown while their owner is
+-- in here, so taking an email off the list hides that person and everything they logged. Nothing is deleted:
+-- put the email back and it all shows again.
+create or replace function public.crew_ids()
+returns setof uuid
+language sql stable security definer set search_path = public
+as $$
+  select u.id from auth.users u
+  join public.allowed_emails a on a.email = lower(u.email)
+  where public.is_member();
+$$;
+revoke all on function public.crew_ids() from public, anon;
+grant execute on function public.crew_ids() to authenticated;
+
 -- 2. Profiles (display names) --------------------------------------------------
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -35,7 +49,7 @@ drop policy if exists "members read profiles" on public.profiles;
 drop policy if exists "insert own profile" on public.profiles;
 drop policy if exists "update own profile" on public.profiles;
 create policy "members read profiles" on public.profiles
-  for select to authenticated using (public.is_member());
+  for select to authenticated using (id in (select public.crew_ids()));
 create policy "insert own profile" on public.profiles
   for insert to authenticated with check (id = auth.uid() and public.is_member());
 create policy "update own profile" on public.profiles
@@ -62,13 +76,13 @@ create table if not exists public.trades (
 create index if not exists trades_user_date on public.trades (user_id, date);
 alter table public.trades enable row level security;
 
--- Everyone on the list can VIEW all trades. You can only ADD, EDIT or DELETE your own.
+-- Everyone on the list can VIEW the trades of everyone else on it. You can only ADD, EDIT or DELETE your own.
 drop policy if exists "members read trades" on public.trades;
 drop policy if exists "insert own trades" on public.trades;
 drop policy if exists "update own trades" on public.trades;
 drop policy if exists "delete own trades" on public.trades;
 create policy "members read trades" on public.trades
-  for select to authenticated using (public.is_member());
+  for select to authenticated using (user_id in (select public.crew_ids()));
 create policy "insert own trades" on public.trades
   for insert to authenticated with check (user_id = auth.uid() and public.is_member());
 create policy "update own trades" on public.trades
@@ -102,7 +116,7 @@ drop policy if exists "insert own accounts" on public.accounts;
 drop policy if exists "update own accounts" on public.accounts;
 drop policy if exists "delete own accounts" on public.accounts;
 create policy "members read accounts" on public.accounts
-  for select to authenticated using (public.is_member());
+  for select to authenticated using (user_id in (select public.crew_ids()));
 create policy "insert own accounts" on public.accounts
   for insert to authenticated with check (user_id = auth.uid() and public.is_member());
 create policy "update own accounts" on public.accounts
@@ -153,7 +167,7 @@ drop policy if exists "insert own payouts" on public.payouts;
 drop policy if exists "update own payouts" on public.payouts;
 drop policy if exists "delete own payouts" on public.payouts;
 create policy "members read payouts" on public.payouts
-  for select to authenticated using (public.is_member());
+  for select to authenticated using (user_id in (select public.crew_ids()));
 create policy "insert own payouts" on public.payouts
   for insert to authenticated with check (user_id = auth.uid() and public.is_member());
 create policy "update own payouts" on public.payouts
@@ -274,8 +288,10 @@ create policy "delete own checkins" on public.checkins
 create or replace function public.crew_effort() returns jsonb
 language sql stable security definer set search_path = public as $$
   select case when public.is_member() then jsonb_build_object(
-    'checkins', coalesce((select jsonb_agg(jsonb_build_object('user_id', user_id, 'day', day, 'at', created_at)) from public.checkins), '[]'),
-    'answered', coalesce((select jsonb_agg(trade_id) from public.trade_mindset where plan is not null), '[]')) end;
+    'checkins', coalesce((select jsonb_agg(jsonb_build_object('user_id', user_id, 'day', day, 'at', created_at)) from public.checkins
+      where user_id in (select public.crew_ids())), '[]'),
+    'answered', coalesce((select jsonb_agg(trade_id) from public.trade_mindset where plan is not null
+      and user_id in (select public.crew_ids())), '[]')) end;
 $$;
 revoke all on function public.crew_effort() from public, anon;
 grant execute on function public.crew_effort() to authenticated;
@@ -334,7 +350,8 @@ drop policy if exists "members view screenshots" on storage.objects;
 drop policy if exists "upload own screenshots" on storage.objects;
 drop policy if exists "delete own screenshots" on storage.objects;
 create policy "members view screenshots" on storage.objects
-  for select to authenticated using (bucket_id = 'screenshots' and public.is_member());
+  for select to authenticated using (
+    bucket_id = 'screenshots' and (storage.foldername(name))[1] in (select public.crew_ids()::text));
 create policy "upload own screenshots" on storage.objects
   for insert to authenticated with check (
     bucket_id = 'screenshots' and public.is_member()
@@ -358,7 +375,8 @@ drop policy if exists "members view avatars" on storage.objects;
 drop policy if exists "upload own avatar" on storage.objects;
 drop policy if exists "delete own avatar" on storage.objects;
 create policy "members view avatars" on storage.objects
-  for select to authenticated using (bucket_id = 'avatars' and public.is_member());
+  for select to authenticated using (
+    bucket_id = 'avatars' and (storage.foldername(name))[1] in (select public.crew_ids()::text));
 create policy "upload own avatar" on storage.objects
   for insert to authenticated with check (
     bucket_id = 'avatars' and public.is_member()
