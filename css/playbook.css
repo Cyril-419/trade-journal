@@ -1,0 +1,90 @@
+/* The payout tracker on Home, the quick log, and the Playbook page. */
+
+/* ---- payouts */
+#payTracker:empty { display: none; }
+#payTracker { margin-bottom: 1.25rem; }
+#payTracker > p { margin: 0.7rem 0.2rem 0; }
+#payTracker > .btn { margin-top: 0.8rem; }
+.pay-head { display: flex; align-items: baseline; gap: 0.7rem; margin: 0 0.2rem 0.75rem; }
+.pay-head h3 { margin: 0; font-size: 1.2rem; font-weight: 650; letter-spacing: -0.02em; text-transform: none; color: var(--text); }
+.pay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.pay-card { position: relative; display: flex; flex-direction: column; padding: 1.15rem 1.25rem; border-radius: 26px; }
+/* Solid on Home: the car's scene is behind it while you scroll. */
+body[data-theme] .pay-card.glass { background: color-mix(in srgb, var(--sheet-solid) 94%, transparent); }
+.pay-card p { margin: 0.25rem 0 0; }
+.pay-name { display: flex; flex-direction: column; }
+.pay-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pay-title { margin-top: 0.9rem; font-size: 1.35rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; text-wrap: balance; }
+.pay-card.ready .pay-title { color: var(--pos); }
+.pay-card:is(.broken, .done) .pay-title { color: var(--muted); }
+.pay-meter { margin-top: 0.9rem; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.pay-row { display: flex; justify-content: space-between; margin-bottom: 0.4rem; }
+.pay-days { display: flex; gap: 5px; }
+.pay-days i, .pay-bar { flex: 1; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--text) 13%, transparent); }
+.pay-days .on, .pay-bar i { background: var(--pos); }
+.pay-bar { position: relative; }
+.pay-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; }
+.pay-bar.over i { background: var(--warn); }
+.pay-bar em { position: absolute; top: -4px; bottom: -4px; width: 2.5px; margin-left: -1px; border-radius: 2px; background: var(--text); }
+.pay-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: auto; padding-top: 1rem; }
+.pay-foot .link-btn { padding: 0.2rem 0; color: var(--muted); }
+
+/* ---- quick log */
+body[data-theme] #quickText { font-size: 1.2rem; font-weight: 600; padding: 0.95rem 1.1rem; border-radius: 20px; }
+.quick-read { display: flex; flex-direction: column; gap: 0.6rem; min-height: 11rem; }
+.quick-read p { margin: 0; }
+.quick-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: 0.5rem; }
+.quick-cell { min-width: 0; padding: 0.6rem 0.8rem; border-radius: 16px; background: var(--field); }
+.quick-cell.wide { grid-column: span 2; }
+.quick-cell small { display: block; color: var(--muted); font-size: 0.78rem; }
+.quick-cell b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.quick-total { display: flex; align-items: baseline; gap: 0.6rem; }
+.quick-total b { font-size: 1.7rem; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+#quickSave:disabled { opacity: 0.45; }
+
+/* ---- playbook */
+.book { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 1rem; align-items: start; margin-bottom: 1rem; }
+.book .panel { margin: 0; }
+.book-list { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem; }
+.book-item { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; width: 100%; padding: 0.7rem 0.9rem; border: 0; border-radius: 18px; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.book-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book-item b { flex: none; font-variant-numeric: tabular-nums; }
+.book-item:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.book-item.on { background: var(--field); box-shadow: var(--rim); }
+.book-new { color: var(--muted); }
+.book-page { display: flex; flex-direction: column; gap: 1.1rem; align-items: stretch; }
+.book-page h2, .book-page p { margin: 0; overflow-wrap: anywhere; }
+.book-page > .link-btn { align-self: flex-start; padding: 0; }
+.book-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.book-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.book-stats b { font-size: 1.15rem; }
+.book-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.book-body.no-video { grid-template-columns: minmax(0, 1fr); }
+.book-video { position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #0c0c0c; box-shadow: 0 0 0 1px var(--hairline); }
+.book-video :is(iframe, img, button) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; object-fit: cover; background: none; cursor: pointer; }
+.book-video button span { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(0, 0, 0, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); transition: transform 0.25s var(--spring); }
+.book-video button:hover span { transform: scale(1.08); }
+.book-rules h3 { margin: 0 0 0.6rem; }
+.book-rules :is(ol, ul) { list-style: none; margin: 0 0 1.2rem; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.book-rules li { display: flex; gap: 0.6rem; line-height: 1.45; }
+.book-rules li > span { min-width: 0; overflow-wrap: anywhere; }
+.book-time { flex: none; align-self: flex-start; padding: 0.05rem 0.5rem; border: 0; border-radius: 99px; background: var(--field); color: var(--text); font: inherit; font-size: 0.88rem; font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; }
+.book-start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; }
+
+@media (max-width: 860px) {
+  .sidebar .pill[data-page="playbook"] { display: none; }
+  .book-switch { grid-template-columns: repeat(3, 1fr) !important; }
+  .pay-grid { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+  .pay-foot .btn { min-height: 40px; }
+  .book { grid-template-columns: minmax(0, 1fr); }
+  .book-list { flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 0.4rem; }
+  .book-list::-webkit-scrollbar { display: none; }
+  .book-item { width: auto; flex: none; min-height: 42px; align-items: center; }
+  .book-item :is(b, small) { display: none; }
+  .book-stats { grid-template-columns: 1fr 1fr; }
+  .book-body { grid-template-columns: minmax(0, 1fr); }
+  .book-time { padding: 0.3rem 0.65rem; }
+  #quickText { font-size: 1.05rem; }
+}
+@media (max-width: 380px) { .topbar #viewingName { max-width: 4.5rem; overflow: hidden; text-overflow: ellipsis; } }
+#payoutCustom { margin-top: 0.8rem; }

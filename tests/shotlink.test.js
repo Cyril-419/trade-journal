@@ -33,7 +33,7 @@ test("unsafe or broken links are refused", () => {
 test("the page's security policy allows exactly the picture sites", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   const imgSrc = html.match(/img-src ([^;]+);/)[1].split(" ").filter((x) => /^https:/.test(x) && !x.includes("supabase"));
-  assert.deepEqual(imgSrc, L.IMAGE_HOSTS.map((h) => "https://" + h));
+  assert.deepEqual(imgSrc, [...L.IMAGE_HOSTS.map((h) => "https://" + h), "https://i.ytimg.com"]); // the last one is the Playbook's video pictures
 });
 
 test("a picture link survives a CSV round trip, and nothing else gets in that way", () => {

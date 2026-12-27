@@ -21,6 +21,7 @@ const state = {
   payouts: [],         // everyone's payouts
   mind: null,          // my mindset answers, trade id -> answers. null when they couldn't be loaded
   notes: null,         // my notebook. null when it couldn't be loaded
+  playbook: null,      // my page for each setup. null when it couldn't be loaded
   checkins: null,      // my check-ins, day -> check-in. null when they couldn't be loaded
   effort: null,        // what the crew's points need: who checked in when, which trades have the plan answered
   editingPayout: null, // payout being edited, or null for a new one
@@ -414,6 +415,7 @@ function renderHome() {
   NewsPage.home(replayCount);
   renderHero();
   renderAccountStrip();
+  renderPayTracker();
   renderShareCard();
   const trades = statsTrades();
   const s = S.summary(trades);
@@ -1038,7 +1040,7 @@ function renderAll() {
   renderFrame();
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
-  ({ home: renderHome, journal: renderJournal, notebook: renderNotebook, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, news: NewsPage.open }[page] || renderHome)();
+  ({ home: renderHome, journal: renderJournal, notebook: renderNotebook, playbook: renderPlaybook, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, news: NewsPage.open }[page] || renderHome)();
   renderButler(page);
   popNumbers();
   if ($("#noteModal").open) renderNoteLinks(); // a trade it links to may have changed
@@ -1073,7 +1075,7 @@ function showPage(name) {
   document.body.dataset.page = name;
   renderPageCar(name);
   setTimeout(() => CarPics.warm(state.settings, Object.values(PAGE_CARS)).then(NewsPage.prepare), 1500);
-  ui.nav.set(name === "notebook" && onPhone() ? "journal" : name, { silent: true });
+  ui.nav.set((name === "notebook" || name === "playbook") && onPhone() ? "journal" : name, { silent: true });
   butlerTurn++;
   renderButler(name);
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
@@ -1082,7 +1084,8 @@ function showPage(name) {
   if (name === "crew") { renderCrew(); ui.crewPills.refresh(); }
   if (name === "journal") { renderJournal(); ui.journalViews.refresh(); }
   if (name === "notebook") { renderNotebook(); ui.noteKinds.refresh(); }
-  if (name === "journal" || name === "notebook") ui.bookSwitch.forEach((g) => g.set(name, { silent: true, animate: false }));
+  if (name === "playbook") renderPlaybook(); else stopPlaybookVideo();
+  if (["journal", "notebook", "playbook"].includes(name)) ui.bookSwitch.forEach((g) => g.set(name, { silent: true, animate: false }));
   if (name === "calendar") renderCalendar();
   if (name === "odds") renderOdds();
   if (name === "news") NewsPage.open(); else NewsPage.close();
@@ -1345,7 +1348,8 @@ function confettiSpot(btn) {
 // ---------------------------------------------------------------- trade form
 function setForm(name, value) { $("#tradeForm").elements[name].value = value ?? ""; }
 
-function openForm(trade, origin) {
+// `quick` starts a new trade with what was typed in the quick log. `hidden` fills the form in without showing it.
+function openForm(trade, origin, { quick = null, hidden = false } = {}) {
   if (stillSaving()) return;
   const form = $("#tradeForm");
   form.reset();
@@ -1355,7 +1359,7 @@ function openForm(trade, origin) {
   state.exitAuto = false;
   $("#formError").textContent = "";
   state.editing = trade || null;
-  const draft = trade ? null : loadDraft();
+  const draft = trade || quick ? null : loadDraft();
   state.resultPick = null;
   state.shot = null;
   state.feesTouched = Boolean(trade);
@@ -1363,7 +1367,7 @@ function openForm(trade, origin) {
   state.sessionTouched = Boolean(trade?.session);
   state.editingPayout = null;
   state.tradeFormNew = !trade;
-  $("#setupList").replaceChildren(...[...new Set(state.trades.filter(isMine).map((t) => t.setup).filter(Boolean))].map((s) => el("option", { value: s })));
+  $("#setupList").replaceChildren(...mySetups().map((s) => el("option", { value: s })));
   $("#draftNote").classList.toggle("hidden", !draft);
   $("#planNote").replaceChildren((!trade && planLine(state.checkins?.get(checkinDay()), true)) || "");
   const active = new Set(myAccounts(true).map((a) => a.id));
@@ -1374,7 +1378,7 @@ function openForm(trade, origin) {
   $("#applyAllLabel").textContent = `Apply changes to all ${state.copies.length} copies (each keeps its account)`;
   $("#applyAll").checked = true;
   renderPicker();
-  const v = trade || draft?.fields || { date: today(), side: "long", qty: 1, symbol: state.settings.lastSymbol };
+  const v = trade || draft?.fields || { date: today(), side: "long", qty: 1, symbol: state.settings.lastSymbol, ...quick };
   ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"].forEach((k) => setForm(k, v[k]));
   setMindForm(trade ? mindOf()(trade) : draft?.fields);
   ui.symbolPills.set(v.symbol, { silent: true, animate: false });
@@ -1382,6 +1386,7 @@ function openForm(trade, origin) {
   ui.sidePills.set(v.side, { silent: true, animate: false });
   setForm("side", v.side);
   if (draft) { state.sessionTouched = Boolean(draft.sessionTouched); state.feesTouched = Boolean(draft.feesTouched); }
+  if (quick?.fees) state.feesTouched = true;
   if (!trade && !draft) suggestFees();
   setSession(trade?.session || draft?.fields.session || null);
   autoSession();
@@ -1394,8 +1399,15 @@ function openForm(trade, origin) {
   updatePreview();
   state.formReady = true;
   setMode("trade");
+  if (hidden) return;
   if (!$("#tradeModal").open) FX.openSheet($("#tradeModal"), origin);
   ui.modePills.forEach((g) => g.refresh());
+}
+// Setup names you've used or written a playbook page for, each once.
+function mySetups() {
+  const names = new Map();
+  for (const n of [...(state.playbook || []).map((p) => p.name), ...state.trades.filter(isMine).map((t) => t.setup)]) if (n && !names.has(Playbook.keyOf(n))) names.set(Playbook.keyOf(n), n);
+  return [...names.values()];
 }
 
 // ----- mindset: every answer is optional, and tapping a picked one clears it
@@ -1513,14 +1525,14 @@ function autoSession() {
 }
 
 // ----- payouts
-function openPayout(payout, origin) {
+function openPayout(payout, origin, accountId) {
   if (stillSaving()) return;
   const form = $("#payoutForm");
   form.reset();
   $("#payoutError").textContent = "";
   state.editingPayout = payout || null;
   $("#payoutTitle").textContent = payout ? "Edit payout" : "Log payout";
-  state.payoutAcct = payout ? payout.account_id : S.defaultPayoutAccount(myAccounts(true), state.payouts.filter(isMine));
+  state.payoutAcct = payout ? payout.account_id : accountId || S.defaultPayoutAccount(myAccounts(true), state.payouts.filter(isMine));
   form.elements.date.value = payout?.date || today();
   form.elements.amount.value = payout ? payout.amount : "";
   form.elements.note.value = payout?.note || "";
@@ -1737,8 +1749,9 @@ async function pickShot(file) {
   } catch (e) { toast(e.message, "bad"); }
 }
 
-async function submitTrade(e) {
-  e.preventDefault();
+// `from` is the button that was pressed, when it isn't the form's own.
+async function submitTrade(e, from) {
+  e?.preventDefault();
   const btn = $("#saveTrade");
   const t = formTrade();
   const problem = S.validateTrade(t);
@@ -1757,7 +1770,7 @@ async function submitTrade(e) {
   }
   $("#formError").textContent = "";
   if (!typoCheckPasses(t)) return;
-  const spot = confettiSpot(btn);
+  const spot = confettiSpot(from || btn);
   const done = leaveForm($("#tradeModal"), btn);
   if (!state.editing) playSound(Sounds.kindFor(S.tradePnl(t)));
   const oldShot = state.editing?.screenshot || null;
@@ -2012,6 +2025,7 @@ function openAccountForm(acct, origin) {
   $("#accountOdds").classList.toggle("hidden", !acct || acct.kind !== "eval");
   $("#bulkWrap").classList.toggle("hidden", Boolean(acct));
   f.elements.count.value = 1;
+  fillPayoutPlan(acct?.payout_rules);
   FX.openSheet($("#accountModal"), origin);
 }
 
@@ -2026,6 +2040,7 @@ async function submitAccount(e) {
     kind: f.elements.kind.value, size: n("size"), daily_loss: n("daily_loss"), max_dd: n("max_dd"),
     dd_type: f.elements.dd_type.value, dd_locks: f.elements.dd_locks.checked, lock_buffer: n("lock_buffer") || 0, profit_target: n("profit_target"),
     platform_account: f.elements.platform_account.value.trim().slice(0, 60), active: f.elements.active.checked,
+    payout_rules: formPayoutRules(),
   };
   const problem = !a.name ? "Give the account a name." : !(a.size > 0) ? "Starting balance must be above 0."
     : [a.daily_loss, a.max_dd, a.profit_target].some((x) => x !== null && !(x > 0)) ? "Limits must be above 0, or left empty." : null;
@@ -2107,6 +2122,7 @@ function fetchData() {
     Store.listNotes().catch((e) => { console.warn("Notebook not loaded (run the latest schema.sql):", e.message); return null; }),
     Store.listCheckins().catch((e) => { console.warn("Check-ins not loaded (run the latest schema.sql):", e.message); return null; }),
     Store.listReviews().catch((e) => { console.warn("Reviews not loaded (run the latest schema.sql):", e.message); return null; }),
+    Store.listPlaybook().catch((e) => { console.warn("Playbook not loaded (run the latest schema.sql):", e.message); return null; }),
     Store.crewEffort().catch((e) => { console.warn("Crew points not loaded (run the latest schema.sql):", e.message); return null; })]);
 }
 
@@ -2135,18 +2151,19 @@ async function takePreload() {
 }
 
 // What the database sent, in the shape the app uses.
-function shape([profiles, trades, accounts, payouts, mindset, notes, checkins, reviews, effort]) {
+function shape([profiles, trades, accounts, payouts, mindset, notes, checkins, reviews, playbook, effort]) {
   return {
     trades, accounts, payouts, effort,
     mind: mindset && new Map(mindset.map((m) => [m.trade_id, Mind.normalize(m)])),
     notes: notes && notes.map(Notes.normalize),
+    playbook: playbook && playbook.map(Playbook.normalize),
     checkins: checkins && new Map(checkins.map((c) => [c.day, Ranks.normalizeCheckin(c)])),
     reviews: reviews && new Map(reviews.map(Reviews.normalize).map((r) => [Reviews.keyOf(r), r])),
     names: new Map(profiles.map((p) => [p.id, p.display_name])).set(state.me.id, state.profile.display_name),
     avatarPaths: new Map(profiles.filter((p) => p.avatar).map((p) => [p.id, p.avatar])),
   };
 }
-const JOURNAL = ["trades", "accounts", "payouts", "effort", "mind", "notes", "checkins", "reviews", "names", "avatarPaths"];
+const JOURNAL = ["trades", "accounts", "payouts", "effort", "mind", "notes", "playbook", "checkins", "reviews", "names", "avatarPaths"];
 const journalNow = () => Object.fromEntries(JOURNAL.map((k) => [k, state[k]]));
 const asText = (journal) => JSON.stringify(journal, (_, v) => (v instanceof Map ? [...v] : v));
 Kept.from(() => (state.me && state.profile && JOURNAL.every((k) => state[k])
@@ -2306,7 +2323,7 @@ async function enterApp({ refreshed = false } = {}) {
   const page = pageInAddress();
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${page}-page`));
   document.body.dataset.page = page;
-  ui.nav.set(page === "notebook" && onPhone() ? "journal" : page, { silent: true, animate: false });
+  ui.nav.set((page === "notebook" || page === "playbook") && onPhone() ? "journal" : page, { silent: true, animate: false });
   renderPageCar(page);
   if (!kept) showSkeletons();
   const show = () => {
@@ -2393,6 +2410,9 @@ function wire() {
     else openForm(null);
   }));
   wireNotebook();
+  wirePlaybook();
+  wireQuickLog();
+  wirePayday();
   FX.tilt($("#shareCard"));
 
   // Landing
@@ -2447,11 +2467,12 @@ function wire() {
     if (action === "checkin") openCheckin($("#moreBtn"));
     if (action === "odds") showPage("odds");
     if (action === "notebook") showPage("notebook");
+    if (action === "playbook") showPage("playbook");
     if (action === "news") showPage("news");
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
     if (action === "theme") toggleTheme(e.target.closest("button"), e);
     if (action === "settings") showPage("settings");
-    if (action === "signout") { clearDraft(); clearNoteDrafts(); clearReviewDraft(); await forgetJournal(); await Store.signOut(); state.trades = []; state.notes = state.reviews = null; showIntro("#loginForm"); }
+    if (action === "signout") { clearDraft(); clearNoteDrafts(); clearReviewDraft(); await forgetJournal(); await Store.signOut(); state.trades = []; state.notes = state.reviews = state.playbook = null; showIntro("#loginForm"); }
   });
 
   // Share card

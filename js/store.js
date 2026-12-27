@@ -16,8 +16,8 @@
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null")
           || JSON.parse(localStorage.getItem(LEGACY_KEY) || "null") || {};
-        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], mindset: saved.mindset || {}, notes: saved.notes || [], checkins: saved.checkins || {}, reviews: saved.reviews || {}, name: saved.name || "You", avatar: saved.avatar || null };
-      } catch { return { trades: [], accounts: [], payouts: [], mindset: {}, notes: [], checkins: {}, reviews: {}, name: "You" }; }
+        return { trades: saved.trades || [], accounts: saved.accounts || [], payouts: saved.payouts || [], mindset: saved.mindset || {}, notes: saved.notes || [], checkins: saved.checkins || {}, reviews: saved.reviews || {}, playbook: saved.playbook || [], name: saved.name || "You", avatar: saved.avatar || null };
+      } catch { return { trades: [], accounts: [], payouts: [], mindset: {}, notes: [], checkins: {}, reviews: {}, playbook: [], name: "You" }; }
     };
     const write = (data) => localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
 
@@ -100,6 +100,15 @@
         return row;
       },
       async deleteNote(id) { const d = read(); d.notes = d.notes.filter((x) => x.id !== id); write(d); },
+      async listPlaybook() { return read().playbook; },
+      async savePlaybook(p) {
+        const d = read(), now = new Date().toISOString();
+        const row = { ...p, created_at: p.created_at || now, updated_at: now };
+        d.playbook = [...d.playbook.filter((x) => x.id !== p.id), row];
+        write(d);
+        return row;
+      },
+      async deletePlaybook(id) { const d = read(); d.playbook = d.playbook.filter((x) => x.id !== id); write(d); },
       async listCheckins() { return Object.values(read().checkins); },
       async saveCheckin(c) {
         const d = read();
@@ -160,7 +169,8 @@
     const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,copy_group,session,created_at";
     const NCOLS = "id,kind,title,body,week,trade_ids,pinned,created_at,updated_at";
     const PCOLS = "id,user_id,account_id,date,amount,note,created_at";
-    const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,created_at";
+    const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,payout_rules,created_at";
+    const BCOLS = "id,name,about,video,rules,avoid,created_at,updated_at";
     const CCOLS = "day,energy,focus,patience,calm,confidence,headspace,sleep,pulls,checks,plan,created_at";
     const RCOLS = "period,start,score,worked,change,focus,created_at,updated_at";
     const toRow = (t) => ({
@@ -172,6 +182,7 @@
     const toAccountRow = (a) => ({
       name: a.name, firm: a.firm, kind: a.kind, size: a.size, daily_loss: a.daily_loss, max_dd: a.max_dd, dd_type: a.dd_type,
       dd_locks: a.dd_locks, lock_buffer: a.lock_buffer || 0, profit_target: a.profit_target, platform_account: a.platform_account, active: a.active,
+      payout_rules: a.payout_rules || null,
     });
 
     return {
@@ -402,6 +413,25 @@
       },
       async deleteNote(id) {
         const { error } = await sb.from("notes").delete().eq("id", id).eq("user_id", user.id);
+        fail(error);
+      },
+      // The playbook is private in the same way.
+      async listPlaybook() {
+        const { data, error } = await sb.from("playbook").select(BCOLS).eq("user_id", user.id).order("name").limit(500);
+        fail(error);
+        return data;
+      },
+      async savePlaybook(p) {
+        const row = { name: p.name, about: p.about, video: p.video, rules: p.rules, avoid: p.avoid, updated_at: new Date().toISOString() };
+        const q = p.created_at // only pages that came from the server have this
+          ? sb.from("playbook").update(row).eq("id", p.id).eq("user_id", user.id)
+          : sb.from("playbook").insert({ id: p.id, ...row });
+        const { data, error } = await q.select(BCOLS).single();
+        fail(error);
+        return data;
+      },
+      async deletePlaybook(id) {
+        const { error } = await sb.from("playbook").delete().eq("id", id).eq("user_id", user.id);
         fail(error);
       },
       // Check-ins are private too: one a day, only readable by the person who wrote it.
