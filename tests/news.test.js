@@ -124,3 +124,10 @@ test("the backup files are asked for by name, and only market news is kept", () 
   const old = [{ title: "Gold prices climb to a new record in London", ms: now - 23 * N.HOUR }, { title: "Something from the day before yesterday", ms: now - 30 * N.HOUR }];
   assert.equal(N.merge([...list, old[0]], old, now).length, 3);
 });
+
+test("the globe files' version changes when one of them does, and only then", () => {
+  const fs = require("node:fs"), root = require("node:path").join(__dirname, ".."), hash = require("node:crypto").createHash("sha256");
+  for (const f of ["earth-day.webp", "earth-night.webp", "world.json"]) hash.update(f + "\0").update(fs.readFileSync(`${root}/${f}`));
+  const used = fs.readFileSync(`${root}/news-page.js`, "utf8").match(/GLOBE_VERSION = "(.*?)"/)[1];
+  assert.equal(used, "?c=" + hash.digest("hex").slice(0, 10), "a globe file changed: put this value in GLOBE_VERSION in news-page.js, or devices keep showing the old one");
+});
