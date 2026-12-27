@@ -1285,26 +1285,62 @@ function mindBlock(t) {
     m.focus ? chip(`Focus ${m.focus}/5`) : null, m.confidence ? chip(`Confidence ${m.confidence}/5`) : null].filter(Boolean));
 }
 
+// Takes you off the trade at once. A trade that couldn't be deleted comes back to the list.
 async function deleteTrades(list) {
+  const ids = new Set(list.map((t) => t.id)), gone = new Set();
+  $("#detailModal").close();
+  state.trades = state.trades.filter((x) => !ids.has(x.id));
+  renderAll();
   try {
-    const ids = new Set(list.map((t) => t.id));
     for (const t of list) {
       // Copies share one screenshot: only remove the file when nothing else uses it.
       const shared = t.screenshot && state.trades.some((x) => !ids.has(x.id) && x.screenshot === t.screenshot);
       const lastUser = t.screenshot && list.filter((x) => x.screenshot === t.screenshot).at(-1) === t;
       await Store.deleteTrade(t, { keepShot: shared || !lastUser });
+      gone.add(t.id);
     }
-    state.trades = state.trades.filter((x) => !ids.has(x.id));
-    setTimeout(() => $("#detailModal").close(), 350);
-    renderAll();
     toast(list.length > 1 ? `Deleted ${list.length} copies.` : "Trade deleted.");
   } catch (e) { toast("Couldn't delete: " + e.message, "bad"); }
+  // The journal may have refreshed meanwhile, so settle the list on what was really deleted.
+  const before = state.trades.length, here = new Set(state.trades.map((x) => x.id));
+  state.trades = [...state.trades.filter((x) => !gone.has(x.id)), ...list.filter((t) => !gone.has(t.id) && !here.has(t.id))];
+  if (state.trades.length !== before) renderAll();
+}
+
+// ----- leaving a form: it closes the moment you save, and the saving finishes behind it.
+// Nothing can be logged twice: no form opens until the save is done. If the save fails, the
+// same form comes back with everything still in it.
+let saving = 0;
+function stillSaving() {
+  if (saving) toast("One second, still saving the last one.");
+  return saving > 0;
+}
+// Returns done(failed), to call once when the save has finished.
+function leaveForm(modal, btn) {
+  saving++;
+  btn.disabled = true;
+  const slow = setTimeout(() => toast("Still saving…"), 2000);
+  modal.close();
+  return (failed) => {
+    clearTimeout(slow);
+    saving--;
+    btn.disabled = false;
+    if (!failed) return;
+    if (!modal.open) FX.openSheet(modal);
+    FX.pulse(btn, "bad");
+  };
+}
+// Confetti bursts from where the button was, since the form has closed by then.
+function confettiSpot(btn) {
+  const box = btn.getBoundingClientRect();
+  return { getBoundingClientRect: () => box };
 }
 
 // ---------------------------------------------------------------- trade form
 function setForm(name, value) { $("#tradeForm").elements[name].value = value ?? ""; }
 
 function openForm(trade, origin) {
+  if (stillSaving()) return;
   const form = $("#tradeForm");
   form.reset();
   $("#tradeModal").dataset.dirty = "";
@@ -1472,6 +1508,7 @@ function autoSession() {
 
 // ----- payouts
 function openPayout(payout, origin) {
+  if (stillSaving()) return;
   const form = $("#payoutForm");
   form.reset();
   $("#payoutError").textContent = "";
@@ -1520,21 +1557,20 @@ async function submitPayout(e) {
   const p = S.normalizePayout({ ...state.editingPayout, user_id: state.me.id, account_id: state.payoutAcct, date: f.date.value, amount: f.amount.value, note: f.note.value });
   const problem = S.validatePayout(p);
   if (problem) { $("#payoutError").textContent = capital(problem) + "."; FX.pulse(btn, "bad"); return; }
-  btn.disabled = true;
+  const spot = confettiSpot(btn);
+  const done = leaveForm($("#tradeModal"), btn);
   if (!state.editingPayout) playSound("payout");
   try {
     const saved = await Store.savePayout(p);
     const i = state.payouts.findIndex((x) => x.id === saved.id);
     if (i >= 0) state.payouts[i] = saved; else state.payouts.push(saved);
-    FX.pulse(btn, "ok");
-    if (i < 0) FX.confetti(btn);
-    setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
+    if (i < 0) FX.confetti(spot);
     renderAll();
+    done();
     toast(i >= 0 ? `Payout updated: ${money(saved.amount)}` : `💸 ${money(saved.amount)} paid out. Logged.`, "ok");
   } catch (err) {
     Sounds.stop();
-    btn.disabled = false;
-    FX.pulse(btn, "bad");
+    done(true);
     $("#payoutError").textContent = "Couldn't save: " + err.message;
   }
 }
@@ -1715,7 +1751,8 @@ async function submitTrade(e) {
   }
   $("#formError").textContent = "";
   if (!typoCheckPasses(t)) return;
-  btn.disabled = true;
+  const spot = confettiSpot(btn);
+  const done = leaveForm($("#tradeModal"), btn);
   if (!state.editing) playSound(Sounds.kindFor(S.tradePnl(t)));
   const oldShot = state.editing?.screenshot || null;
   const answers = formMindset();
@@ -1736,9 +1773,8 @@ async function submitTrade(e) {
       saveSettings();
       clearDraft();
       await reload();
-      FX.pulse(btn, "ok");
-      if (S.tradePnl(t) > 0) FX.confetti(btn);
-      setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
+      if (S.tradePnl(t) > 0) FX.confetti(spot);
+      done();
       if (mindOk) toast(`Logged on ${picks.length} accounts: ${signedMoney(S.round2(S.tradePnl(t) * picks.length))}`, S.tradePnl(t) >= 0 ? "ok" : "");
       else toast(MIND_FAILED, "bad");
       return;
@@ -1762,18 +1798,16 @@ async function submitTrade(e) {
     saveSettings();
     if (!state.editing) clearDraft();
 
-    FX.pulse(btn, "ok"); // pulse to confirm, then the sheet tucks away
-    if (i < 0 && S.tradePnl(saved) > 0) FX.confetti(btn); // a new winning trade
-    setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
+    if (i < 0 && S.tradePnl(saved) > 0) FX.confetti(spot); // a new winning trade
     renderAll();
+    done();
     if (mindOk) toast(`${i >= 0 ? "Updated" : "Logged"} ${saved.symbol} ${saved.side}: ${signedMoney(S.tradePnl(saved))}`, S.tradePnl(saved) >= 0 ? "ok" : "");
     else toast(MIND_FAILED, "bad");
   } catch (err) {
     Sounds.stop();
     // Don't leave a just-uploaded screenshot in storage if the trade didn't save.
     if (state.shot?.blob && t.screenshot && t.screenshot !== oldShot) Store.removeScreenshotIfUnused?.(t.screenshot).catch(() => {});
-    btn.disabled = false;
-    FX.pulse(btn, "bad");
+    done(true);
     $("#formError").textContent = /quota/i.test(err.name + err.message)
       ? "This browser's storage is full. Remove the screenshot, or connect the shared journal (see SETUP.md)."
       : "Couldn't save: " + err.message;
@@ -1954,11 +1988,13 @@ async function confirmImport(btn) {
 
 // ----- prop accounts
 function openAccountForm(acct, origin) {
+  if (stillSaving()) return;
   const f = $("#accountForm");
   f.reset();
   $("#accountModal").dataset.dirty = "";
   $("#accountError").textContent = "";
   f.dataset.id = acct?.id || "";
+  f.dataset.added = 0;
   $("#accountTitle").textContent = acct ? "Edit account" : "Add account";
   const v = acct || { kind: "eval", dd_type: "eod", dd_locks: true, active: true };
   for (const k of ["name", "firm", "kind", "size", "daily_loss", "max_dd", "dd_type", "profit_target", "platform_account", "lock_buffer"]) f.elements[k].value = v[k] ?? "";
@@ -1989,17 +2025,25 @@ async function submitAccount(e) {
     : [a.daily_loss, a.max_dd, a.profit_target].some((x) => x !== null && !(x > 0)) ? "Limits must be above 0, or left empty." : null;
   if (problem) { $("#accountError").textContent = problem; return FX.pulse(btn, "bad"); }
   const count = a.id ? 1 : Math.min(20, Math.max(1, Math.round(Number(f.elements.count.value) || 1)));
+  const done = leaveForm($("#accountModal"), btn);
   try {
-    for (let k = 1; k <= count; k++) {
+    // When only some of several were added, saving again carries on from there.
+    for (let k = Number(f.dataset.added) + 1; k <= count; k++) {
       const one = count > 1 ? { ...a, name: `${a.name.slice(0, 35)} #${k}`, platform_account: "" } : a;
       const saved = await Store.saveAccount(one);
       const i = state.accounts.findIndex((x) => x.id === saved.id);
       if (i >= 0) state.accounts[i] = saved; else state.accounts.push(saved);
+      if (!a.id) f.dataset.added = k;
     }
-    FX.pulse(btn, "ok");
-    setTimeout(() => $("#accountModal").close(), 380);
     renderAll();
-  } catch (err) { FX.pulse(btn, "bad"); $("#accountError").textContent = "Couldn't save: " + err.message; }
+    done();
+    toast(a.id ? `Saved ${a.name}.` : count > 1 ? `Added ${count} accounts.` : `Added ${a.name}.`, "ok");
+  } catch (err) {
+    done(true);
+    renderAll();
+    const added = Number(f.dataset.added);
+    $("#accountError").textContent = `${added ? `Added ${added} of ${count}. Save again to add the rest. ` : ""}Couldn't save: ${err.message}`;
+  }
 }
 
 function renderAccountList() {
