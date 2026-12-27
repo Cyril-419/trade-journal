@@ -145,7 +145,7 @@ body.calm .page-car img.in { transition: none; }
 }
 
 /* ================================================================ the light / dark switch (spread.js) */
-/* The new look lies on top of the old one, cut to a shape that grows out of the button. */
+/* The new look lies on top of the old one, cut to the outline of the liquid. */
 .spreading::view-transition-old(root), .spreading::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 /* Colours change at once underneath, or the new look would still be fading while it spreads. */
 .spreading *, .spreading *::before, .spreading *::after { transition: none !important; }
