@@ -130,7 +130,7 @@
       },
       async removeScreenshot() {},
       async removeScreenshotIfUnused() {},
-      async screenshotUrl(path) { return path; },
+      async screenshotUrl(path) { return window.ShotLink.isLink(path) ? window.ShotLink.imageUrl(path) : path; },
     };
   }
 
@@ -454,6 +454,7 @@
       },
       async screenshotUrl(path) {
         if (!path) return null;
+        if (window.ShotLink.isLink(path)) return window.ShotLink.imageUrl(path); // null: can only be opened
         const hit = urlCache.get(path);
         if (hit && hit.until > Date.now()) return hit.url;
         const { data, error } = await sb.storage.from("screenshots").createSignedUrl(path, 3600);
