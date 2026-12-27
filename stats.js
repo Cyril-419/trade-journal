@@ -597,13 +597,17 @@
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   }
 
+  // Links to pictures go in the file. Uploaded screenshots don't: their paths mean nothing outside the journal.
+  const Links = typeof module !== "undefined" && module.exports ? require("./shotlink.js") : window.ShotLink;
+  const linkOnly = (v) => (Links.isLink(v) ? Links.clean(v) : null);
+
   // mindOf(trade) gives your own mindset answers, or null.
   const CSV_MIND = ["followed_plan", "broke", "focus", "confidence"];
   function toCsv(trades, accountName = () => "", mindOf = () => null) {
-    const header = [...CSV_FIELDS, "pnl", "account", ...CSV_MIND, "copy_group", "id"].join(",");
+    const header = [...CSV_FIELDS, "screenshot", "pnl", "account", ...CSV_MIND, "copy_group", "id"].join(",");
     const mind = (t) => { const m = mindOf(t); return m ? [m.plan || "", m.broke.join(" "), m.focus ?? "", m.confidence ?? ""] : ["", "", "", ""]; };
     const rows = sortByDate(trades).map((t) =>
-      [...CSV_FIELDS.map((f) => csvEscape(t[f] ?? "")), tradePnl(t), csvEscape(accountName(t.account_id)), ...mind(t), t.copy_group || "", t.id].join(","));
+      [...CSV_FIELDS.map((f) => csvEscape(t[f] ?? "")), csvEscape(linkOnly(t.screenshot) || ""), tradePnl(t), csvEscape(accountName(t.account_id)), ...mind(t), t.copy_group || "", t.id].join(","));
     return [header, ...rows].join("\n");
   }
 
@@ -664,6 +668,7 @@
       const source_id = uuid(rec.id), account = rec.account || "";
       delete rec.id; // imported rows always get fresh ids
       rec.copy_group = uuid(rec.copy_group);
+      rec.screenshot = linkOnly(rec.screenshot);
       const t = normalizeTrade(rec);
       t.source_id = source_id; t.platform_account = account;
       if (CSV_MIND.some((f) => rec[f])) t.mindset = { plan: rec.followed_plan, broke: rec.broke, focus: rec.focus, confidence: rec.confidence };

@@ -70,7 +70,7 @@ create table if not exists public.trades (
   fees numeric not null default 0 check (fees >= 0),
   setup text not null default '' check (char_length(setup) <= 40),
   notes text not null default '' check (char_length(notes) <= 2000),
-  screenshot text, -- path inside the "screenshots" storage bucket
+  screenshot text, -- path inside the "screenshots" storage bucket, or an https link to a picture
   created_at timestamptz not null default now()
 );
 create index if not exists trades_user_date on public.trades (user_id, date);
