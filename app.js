@@ -235,13 +235,14 @@ function countUp(node, target, format) {
   node.countFrame = requestAnimationFrame(step);
 }
 
-// Today's car. Only this one picture is downloaded, never all of them.
-const ASSET_VERSION = new URL(document.currentScript.src).search;
+// Today's car. carpics.js has usually fetched it already.
 function renderCar() {
-  const today = Cars.forDate(state.settings, new Date()), car = state.settings.theme === "light" ? today.light : today, src = car.src + ASSET_VERSION, img = $("#heroCar");
+  const car = CarPics.homePics(Cars.forDate(state.settings, new Date()), state.settings.theme), src = CarPics.url(car.src), img = $("#heroCar");
+  CarPics.remember(state.settings);
   if (img.getAttribute("src") !== src) {
     img.src = src;
-    $(".hero-total").style.setProperty("--ink", `url("${new URL(car.ink + ASSET_VERSION, location.href)}")`);
+    img.decode().catch(() => {}); // unpacked now, behind the start screen, instead of when Home opens
+    $(".hero-total").style.setProperty("--ink", `url("${new URL(CarPics.url(car.ink), location.href)}")`);
   }
 }
 
@@ -1064,6 +1065,7 @@ function showPage(name) {
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${name}-page`));
   document.body.dataset.page = name;
   renderPageCar(name);
+  setTimeout(() => CarPics.warm(state.settings, Object.values(PAGE_CARS)), 1500);
   ui.nav.set(name === "notebook" && onPhone() ? "journal" : name, { silent: true });
   butlerTurn++;
   renderButler(name);
@@ -2146,14 +2148,16 @@ function showIntro(which) {
   $("#intro").classList.toggle("signin", which !== "#soloStart");
   document.body.dataset.theme = "dark"; // the start screen is always dark; your theme comes back when you go in
   document.body.classList.add("at-intro");
-  if (state.me) loadSettings(); // your own pick of car, before the picture loads
+  if (state.me) {
+    loadSettings(); // your own pick of car, before the picture loads
+    CarPics.first.then(renderCar); // Home's car next, while the start screen is up
+  }
   window.StartScene?.start(Cars.forDate(state.settings, new Date()).id);
   if (which === "#soloStart") {
     // Signed in: the butler greets you by name as soon as we know it.
     preload()?.then(({ profile }) => {
       if (!profile) return;
       loadSettings();
-      renderCar(); // starts the download while the start screen is up
       $("#introLine").textContent = Voice.line(Voice.partOfDay(new Date().getHours()), Voice.names(profile.display_name, state.settings.alsoCallMe), butlerTurn);
     }).catch(() => {});
   }

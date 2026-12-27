@@ -8,7 +8,6 @@
   if (!stage || !canvas) return;
   const reducedQuery = matchMedia("(prefers-reduced-motion: reduce)");
   const reduced = () => reducedQuery.matches;
-  const VERSION = new URL(document.currentScript.src).search;
 
   // Where each car's headlights are in its picture (0 to 1, from the top left).
   const LAMPS = {
@@ -86,14 +85,14 @@
   // No graphics, or the picture didn't load: show the picture from Home instead, standing still.
   function flat(id) {
     isFlat = true; canvas.classList.add("hidden");
-    stage.style.backgroundImage = `url("${Cars.CARS.find((c) => c.id === id).src}${VERSION}")`;
+    stage.style.backgroundImage = `url("${CarPics.url(Cars.CARS.find((c) => c.id === id).src)}")`;
     measure();
   }
 
   async function load(id) {
-    const img = new Image();
-    img.src = `cars/start/${id}.webp${VERSION}`;
+    const path = CarPics.startPic({ id }), img = CarPics.get(path, "high");
     await img.decode();
+    CarPics.drop(path); // it's big, and the graphics card keeps its own copy
     if (id !== car || !gl) return;
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img);
