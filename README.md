@@ -7,7 +7,7 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 
 ## Features
 
-- **Futures trade form**: instrument, long/short, minis or micros, win/loss/BE, entry, exit, stop, take profit, date, fees, setup, chart screenshot (pick, drag or paste) and notes. P&L uses real point values ($20 NQ, $2 MNQ, $50 ES, $5 MES, $100 GC, $10 MGC) and shows points, ticks and R live. Tapping Win or Loss fills the exit from your TP or SL; a stop on the wrong side is flagged.
+- **Futures trade form**: instrument, long/short, minis or micros, win/loss/BE, entry, exit, stop, take profit, date, fees, setup, a picture of the trade (pick, drag or paste a screenshot, or paste a TradingView link) and notes. P&L uses real point values ($20 NQ, $2 MNQ, $50 ES, $5 MES, $100 GC, $10 MGC) and shows points, ticks and R live. Tapping Win or Loss fills the exit from your TP or SL; a stop on the wrong side is flagged.
 - **Import from your platform**: drop in a CSV export from Tradovate (Performance, Orders or Fills), NinjaTrader 8 (Trades), Rithmic R|Trader Pro (order history) or TopstepX. Fills are paired first in, first out into flat-to-flat trades (scale-ins, scale-outs and flips handled). You see a preview first, and re-importing the same file skips trades you already have.
 - **Prop accounts**: add each eval or funded account with its starting balance, max drawdown (trailing end of day, trailing intraday or static), daily loss limit and profit target. Home shows each account's balance, room left before the drawdown floor, what's left of today's limit, and progress to target. Trades are tagged to an account, and imports match accounts by platform account ID. Presets for Lucid Trading, Tradeify and MyFundedFutures plans fill in the rules for you (`presets.js`; firms change rules often, so check them).
 - **Pass odds**: plays an account forward 4,000 times against its rules (drawdown, daily limit, target, best-day rule) and shows how often it passes, how long that takes and what trading smaller or bigger would do. Uses your own trades once there are 20 over 10 trading days, or numbers you type in, and works for a firm's plan before you buy it. An estimate, not a promise. Runs in the browser (`odds.js`).
@@ -33,6 +33,7 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 ```
 index.html      page structure
 styles.css      glass theme, layout, animations, mobile layout
+shotlink.js     pictures by link: which links are allowed and where the picture is, no DOM
 stats.js        all the trading math (futures P&L, R, periods, CSV), no DOM
 mindset.js      plan breaks, after a loss, revenge trades, no DOM
 edge.js         the edge score and what drags it down, no DOM

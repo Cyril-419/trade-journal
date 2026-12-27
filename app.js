@@ -32,7 +32,7 @@ const state = {
   sort: { key: "date", dir: -1 },
   calendarMonth: new Date(),
   editing: null,       // trade being edited, or null for a new one
-  shot: null,          // { blob, url } new screenshot picked in the form, or { removed: true }
+  shot: null,          // new picture in the form: { blob, url }, { link }, { badLink } or { removed: true }
   feesTouched: false,
   loadedAt: 0,
   settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "", carAlways: "", carWeek: null, odds: null },
@@ -466,7 +466,7 @@ function tradeItem(t, open = openDetail) {
     el("span", { class: "ti-main" },
       el("b", {}, `${t.symbol} · ${capital(t.side)} · ${t.qty}`),
       el("small", {}, [t.date, state.viewing === "all" ? nameOf(t.user_id) : null, t.setup || null].filter(Boolean).join(" · "))),
-    t.screenshot ? el("span", { class: "ti-shot", title: "Has screenshot" }, icon("image")) : null,
+    t.screenshot ? el("span", { class: "ti-shot", title: "Has a picture" }, icon("image")) : null,
     el("span", { class: `ti-pnl ${pnlClass(p)}` }, signedMoney(p), el("small", {}, fmtR(S.rMultiple(t)))));
 }
 
@@ -1204,7 +1204,8 @@ async function openDetail(t, origin) {
   const p = S.tradePnl(t), r = S.rMultiple(t);
   const inst = S.INSTRUMENTS[t.symbol];
   const cell = (k, v, cls) => el("div", { class: "kv" }, el("small", {}, k), el("b", { class: cls || "" }, v));
-  const shot = t.screenshot ? el("a", { class: "shot skel", target: "_blank", rel: "noopener" }) : null;
+  const link = ShotLink.isLink(t.screenshot) ? ShotLink.clean(t.screenshot) : null;
+  const shot = t.screenshot ? el("a", { class: "shot skel", target: "_blank", rel: "noopener noreferrer", href: link }) : null;
   const actions = el("div", { class: "sheet-actions" }, el("button", { class: "btn", "data-close": "" }, "Close"));
   if (isMine(t)) {
     const del = el("button", { class: "btn danger hold", "data-hold": "900" }, el("span", { class: "hold-fill" }), el("span", { class: "hold-label" }, copies.length > 1 ? `Hold to delete all ${copies.length}` : "Hold to delete"));
@@ -1231,12 +1232,14 @@ async function openDetail(t, origin) {
     actions].filter(Boolean));
   FX.openSheet($("#detailModal"), origin);
   if (shot) {
+    const justLink = (text) => { shot.classList.remove("skel"); shot.classList.add("shot-link"); shot.replaceChildren(text); };
     try {
       const url = await Store.screenshotUrl(t.screenshot);
+      if (!url && link) return justLink(`Open on ${ShotLink.site(link)}`);
       const img = el("img", { alt: `${t.symbol} trade screenshot`, src: url });
       img.addEventListener("load", () => shot.classList.remove("skel"));
-      img.addEventListener("error", () => { shot.classList.remove("skel"); shot.replaceChildren("Screenshot couldn't load."); });
-      shot.href = url;
+      img.addEventListener("error", () => { if (link) return justLink(`Picture couldn't load. Open on ${ShotLink.site(link)}`); shot.classList.remove("skel"); shot.replaceChildren("Screenshot couldn't load."); });
+      shot.href = link || url;
       shot.append(img);
     } catch { shot.classList.remove("skel"); shot.textContent = "Screenshot couldn't load."; }
   }
@@ -1311,8 +1314,11 @@ function openForm(trade, origin) {
   if (!trade && !draft) suggestFees();
   setSession(trade?.session || draft?.fields.session || null);
   autoSession();
-  showShot(trade?.screenshot ? "loading" : null);
-  if (trade?.screenshot) Store.screenshotUrl(trade.screenshot).then(showShot).catch(() => showShot(null));
+  linkNote("");
+  const link = trade ? trade.screenshot : draft?.link;
+  showShot(trade?.screenshot && !ShotLink.isLink(link) ? "loading" : null);
+  if (ShotLink.isLink(link)) { $("#shotLink").value = link; pickLink(); if (trade) state.shot = null; } // unchanged so far
+  else if (trade?.screenshot) Store.screenshotUrl(trade.screenshot).then((url) => { if (state.editing === trade && !state.shot) showShot(url); }).catch(() => { if (state.editing === trade && !state.shot) showShot(null); });
   if (draft && state.draftShot) { state.shot = state.draftShot; showShot(state.shot.url); }
   updatePreview();
   state.formReady = true;
@@ -1377,10 +1383,10 @@ function saveDraft() {
   if (!state.formReady || state.editing) return;
   const f = $("#tradeForm").elements;
   const fields = Object.fromEntries(DRAFT_FIELDS.map((k) => [k, f[k].value]));
-  const started = state.shot?.blob || ["entry_time", "entry", "exit", "stop", "target", "setup", "notes", "plan", "focus", "confidence"].some((k) => fields[k].trim());
+  const started = state.shot?.blob || state.shot?.link || ["entry_time", "entry", "exit", "stop", "target", "setup", "notes", "plan", "focus", "confidence"].some((k) => fields[k].trim());
   if (!started) return clearDraft(false);
   state.draftShot = state.shot?.blob ? state.shot : null;
-  try { localStorage.setItem(DRAFT_KEY + state.me.id, JSON.stringify({ fields, pick: [...(state.pick || [])], sessionTouched: state.sessionTouched, feesTouched: state.feesTouched })); }
+  try { localStorage.setItem(DRAFT_KEY + state.me.id, JSON.stringify({ fields, link: state.shot?.link, pick: [...(state.pick || [])], sessionTouched: state.sessionTouched, feesTouched: state.feesTouched })); }
   catch { /* storage full or off: the form still works, it just isn't kept */ }
 }
 function clearDraft(done = true) {
@@ -1611,6 +1617,24 @@ function showShot(url) {
   $("#shotRemove").classList.toggle("hidden", !url || url === "loading");
 }
 
+// A picture by link, from the box under the drop zone. Replaces an uploaded one, and the other way round.
+function linkNote(text, bad = false) {
+  const note = $("#shotLinkNote");
+  note.textContent = text;
+  note.classList.toggle("hidden", !text);
+  note.classList.toggle("bad", bad);
+}
+function pickLink() {
+  const text = $("#shotLink").value.trim();
+  const link = ShotLink.clean(text), url = link && ShotLink.imageUrl(link);
+  if (state.shot?.url) URL.revokeObjectURL(state.shot.url);
+  state.shot = link ? { link } : text ? { badLink: true } : { removed: true };
+  showShot(url);
+  $("#shotRemove").classList.toggle("hidden", !text);
+  linkNote(text && !link ? BAD_LINK : link && !url ? `Saved as a link to ${ShotLink.site(link)}. For the picture itself, use TradingView's camera button and Copy link.` : "", Boolean(text && !link));
+}
+const BAD_LINK = "That doesn't look like a link. It should start with https://";
+
 // Shrink big screenshots before upload: faster, and fits the free storage tier.
 async function compressImage(file) {
   if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error("Use a PNG, JPG or WebP image.");
@@ -1632,6 +1656,8 @@ async function pickShot(file) {
     const blob = await compressImage(file);
     if (state.shot?.url) URL.revokeObjectURL(state.shot.url);
     state.shot = { blob, url: URL.createObjectURL(blob) };
+    $("#shotLink").value = "";
+    linkNote("");
     showShot(state.shot.url);
     $("#tradeModal").dataset.dirty = "1";
     saveDraft();
@@ -1650,6 +1676,12 @@ async function submitTrade(e) {
     if (field) $("#tradeForm").elements[field].focus();
     return;
   }
+  if (state.shot?.badLink) {
+    $("#formError").textContent = "Fix the picture link, or clear it.";
+    FX.pulse(btn, "bad");
+    $("#shotLink").focus();
+    return;
+  }
   $("#formError").textContent = "";
   if (!typoCheckPasses(t)) return;
   btn.disabled = true;
@@ -1657,6 +1689,7 @@ async function submitTrade(e) {
   const answers = formMindset();
   try {
     if (state.shot?.blob) t.screenshot = await Store.uploadScreenshot(state.shot.blob);
+    else if (state.shot?.link) t.screenshot = state.shot.link;
     else if (state.shot?.removed) t.screenshot = null;
     const picks = [...state.pick];
     if (!state.editing && picks.length > 1) {
@@ -2256,7 +2289,14 @@ function wire() {
     updatePreview();
   }));
   $("#shotInput").addEventListener("change", (e) => { pickShot(e.target.files[0]); e.target.value = ""; });
-  $("#shotRemove").addEventListener("click", () => { state.shot = { removed: true }; showShot(null); saveDraft(); });
+  $("#shotRemove").addEventListener("click", () => { $("#shotLink").value = ""; pickLink(); $("#tradeModal").dataset.dirty = "1"; saveDraft(); });
+  $("#shotLink").addEventListener("input", (e) => { e.stopPropagation(); pickLink(); $("#formError").textContent = ""; $("#tradeModal").dataset.dirty = "1"; clearTypoCheck(); saveDraft(); });
+  $("#shotPreview").addEventListener("error", () => {
+    if (!ShotLink.clean($("#shotLink").value)) return;
+    $("#shotPreview").classList.add("hidden");
+    $("#shotHint").classList.remove("hidden");
+    linkNote("The picture couldn't load, so check the link. You can still save it.", true);
+  });
   const dz = $("#dropZone");
   dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("over"); });
   dz.addEventListener("dragleave", () => dz.classList.remove("over"));
@@ -2264,7 +2304,14 @@ function wire() {
   document.addEventListener("paste", (e) => {
     if (!$("#tradeModal").open || $("#tradeModal").dataset.mode !== "trade") return;
     const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith("image/"));
-    if (file) { e.preventDefault(); pickShot(file); }
+    if (file) { e.preventDefault(); return pickShot(file); }
+    // A link pasted anywhere but a text box goes in the picture box.
+    const text = e.clipboardData?.getData("text/plain")?.trim() || "";
+    if (!e.target.closest?.("input, textarea") && /^https?:\/\//i.test(text) && ShotLink.clean(text)) {
+      e.preventDefault();
+      $("#shotLink").value = text;
+      $("#shotLink").dispatchEvent(new Event("input"));
+    }
   });
 
   // Sheets: close buttons and tapping the backdrop

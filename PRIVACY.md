@@ -25,6 +25,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 | Rank points | Worked out from your trades, plus the day and time you checked in and which trades you answered the plan question on | All members can see your points, rank and streak, and the journal shares those check-in times and answered trades to work them out. It never shares your ratings, your checklist or whether you followed your plan. |
 | Payouts you log: date, amount, account and an optional note | Shown on the calendar, your account balances and the Crew board | All members can view them. Only you can add, edit or delete yours. |
 | Chart screenshots you attach | Shown with the trade | All members, through short-lived private links. The storage bucket is not public. |
+| Links to chart pictures you paste (optional) | Shown with the trade | All members. The picture stays on the site it came from. |
 
 **In your own browser only:**
 
@@ -36,7 +37,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 **What the journal does not do:**
 
 - No cookies for tracking, no analytics, no ads, no tracking pixels, no third-party embeds.
-- No fonts, scripts or libraries are loaded from other sites. Everything is served from the journal's own site, and the page's security policy blocks anything else except Supabase and, for headlines, GDELT (see below).
+- No fonts, scripts or libraries are loaded from other sites. Everything is served from the journal's own site, and the page's security policy blocks anything else except Supabase, pictures added by link from TradingView, Imgur or Gyazo and, for headlines, GDELT (see below).
 - Your data is not sold, shared with advertisers, or sent to any AI service.
 - The journal doesn't ask for your real name, phone number, location or broker logins. Imported files are read inside your browser and only the trade fields above are saved, never the file itself. Platform account IDs are visible to the group, so leave that field empty if you'd rather keep them private.
 
@@ -46,6 +47,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 - **Supabase** (Supabase, Inc.) stores the shared journal: logins, trades, display names and screenshots. Data is stored in the region the organizer chose when creating the project. See [Supabase's privacy policy](https://supabase.com/privacy).
 
 - **The GDELT Project** supplies the headlines on the News page, from its own site or from its public files on Google Cloud. Only when you open that page, your browser asks GDELT for recent market headlines, so GDELT or Google can see your IP address, like any site you visit. The request is the same for everyone and carries nothing about you or your trades. Opening a headline takes you to that publisher's own site.
+- **TradingView, Imgur and Gyazo** host pictures that members add by link. When you open a trade with one, or paste one, your browser loads the picture from that site, so the site can see your IP address. It isn't told which page or trade you came from. Deleting the trade removes the link, not the picture on that site.
 
 Chart.js and supabase-js are open-source code libraries copied into the site itself; they don't send data anywhere on their own.
 
