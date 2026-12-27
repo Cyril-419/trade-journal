@@ -90,6 +90,7 @@
     if (running) return;
     if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
     running = true;
+    let flow;
     document.documentElement.classList.add("spreading");
     try {
       const screen = { width: innerWidth, height: innerHeight };
@@ -97,10 +98,11 @@
       const frames = pools({ x, y, ...screen }).map((circles) => ({ clipPath: `path(evenodd, "${outline(circles, screen)}")`, easing: "steps(1)" }));
       const shift = document.startViewTransition(change);
       shift.ready.then(() => {
-        document.documentElement.animate(frames, { duration: LENGTH, fill: "both", pseudoElement: "::view-transition-new(root)" });
+        flow = document.documentElement.animate(frames, { duration: LENGTH, fill: "both", pseudoElement: "::view-transition-new(root)" });
       }).catch(() => {}); // skipped (the tab was hidden, say): the new look is simply there
       await shift.finished;
     } finally {
+      flow?.cancel(); // or it would still be there, already full, when the next switch starts
       document.documentElement.classList.remove("spreading");
       running = false;
     }
