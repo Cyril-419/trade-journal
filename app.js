@@ -1066,7 +1066,7 @@ function showPage(name) {
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${name}-page`));
   document.body.dataset.page = name;
   renderPageCar(name);
-  setTimeout(() => CarPics.warm(state.settings, Object.values(PAGE_CARS)), 1500);
+  setTimeout(() => CarPics.warm(state.settings, Object.values(PAGE_CARS)).then(NewsPage.prepare), 1500);
   ui.nav.set(name === "notebook" && onPhone() ? "journal" : name, { silent: true });
   butlerTurn++;
   renderButler(name);

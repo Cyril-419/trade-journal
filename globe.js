@@ -156,11 +156,10 @@
       return true;
     }
 
-    // The satellite pictures arrive after the globe is already up, and fade in.
-    let shots = null, shotTex = [];
+    // `photos` is a promise for the two satellite pictures. If they arrive after the globe is up, they fade in.
+    let shots = null, shotTex = [], shown = false;
     function sendShots() { shotTex = shots.map((s) => { const x = gl.createTexture(); send(x, s, gl.LUMINANCE); return x; }); }
-    if (photos) Promise.all(photos.map((src) => { const i = new Image(); i.src = src; return i.decode().then(() => i); }))
-      .then((list) => { shots = list; if (!lost) sendShots(); redraw(); }).catch((e) => console.warn("Satellite pictures not loaded:", e.message));
+    photos?.then((list) => { shots = list; if (!lost) sendShots(); if (!shown) view.photo = 1; redraw(); }).catch((e) => console.warn("Satellite pictures not loaded:", e.message));
 
     // Land in grey, places in the news in amber, a big release in red.
     const FILL = { 0: "#292a2e", 1: "#5a5c63", 2: "#8f5a06", 3: "#a81530" };
@@ -236,6 +235,7 @@
     const bind = (loc, size, stride, offset) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset); };
     function draw() {
       if (texDirty) paintWorld();
+      shown = true;
       const f = frame(), sl = sun.lon * RAD, sa = sun.lat * RAD;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -389,10 +389,10 @@
       setMode(flat) { goal.mode = flat ? 1 : 0; wake(); },
       zoom(by) { goal.spin = false; goal.fly = { lon: view.lon, lat: view.lat, zoom: clamp((goal.fly?.zoom || view.zoom) * by, 1, 6) }; wake(); },
       home() { coast = 0; goal.fly = { lon: view.lon, lat: 22, zoom: 1 }; goal.spin = true; wake(); },
-      // The opening move: grow from a dot while turning to a place, then dive to wherever `then` says (nowhere: drift).
+      // The opening move: grow from small while turning to a place, then dive to wherever `then` says (nowhere: drift).
       arrive(lon, lat, then) {
         if (reducedQuery.matches) { Object.assign(view, { lon, lat, zoom: 1 }, then()); goal.spin = false; }
-        else { Object.assign(view, { lon: lon - 80, lat: lat - 10, zoom: 0.15 }); goal.fly = { lon, lat, zoom: 1, then }; }
+        else { Object.assign(view, { lon: lon - 80, lat: lat - 10, zoom: 0.4 }); goal.fly = { lon, lat, zoom: 1, then }; }
         redraw();
       },
     };
