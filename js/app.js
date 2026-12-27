@@ -2449,7 +2449,7 @@ function wire() {
     if (action === "notebook") showPage("notebook");
     if (action === "news") showPage("news");
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
-    if (action === "theme") toggleTheme();
+    if (action === "theme") toggleTheme(e.target.closest("button"), e);
     if (action === "settings") showPage("settings");
     if (action === "signout") { clearDraft(); clearNoteDrafts(); clearReviewDraft(); await forgetJournal(); await Store.signOut(); state.trades = []; state.notes = state.reviews = null; showIntro("#loginForm"); }
   });
@@ -2636,7 +2636,7 @@ function wire() {
     try { await Store.deleteAllMine(); await reload(); toast("All your trades and check-ins were deleted."); }
     catch (err) { toast("Couldn't delete: " + err.message, "bad"); }
   });
-  $("#themeToggle").addEventListener("click", toggleTheme);
+  $("#themeToggle").addEventListener("click", (e) => toggleTheme(e.currentTarget, e));
   $("#avatarInput").addEventListener("change", (e) => { pickAvatar(e.target.files[0]); e.target.value = ""; });
   $("#avatarRemove").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
@@ -2682,11 +2682,29 @@ function wire() {
   });
 }
 
-function toggleTheme() {
-  state.settings.theme = state.settings.theme === "dark" ? "light" : "dark";
-  saveSettings();
-  renderAll();
-  renderPageCar(document.body.dataset.page);
+// The new look spreads out from where you tapped (or from the button, when it was pressed with the keyboard).
+function toggleTheme(button, { detail, clientX, clientY }) {
+  const box = button.getBoundingClientRect();
+  const spot = detail ? { x: clientX, y: clientY } : { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  Spread.from(spot, async () => {
+    state.settings.theme = state.settings.theme === "dark" ? "light" : "dark";
+    saveSettings();
+    const page = document.body.dataset.page, wasCalm = calm();
+    document.body.classList.add("calm"); // only the colours change: nothing counts up or draws itself again
+    renderAll();
+    renderPageCar(page);
+    if (!wasCalm) document.body.classList.remove("calm");
+    await themePictures(page);
+  });
+}
+
+// The new look's wallpaper and car, ready to draw. A slow connection doesn't hold the switch up for long.
+function themePictures(page) {
+  const ready = [], wall = getComputedStyle($(".bg")).backgroundImage.match(/url\("(.+?)"\)/)?.[1];
+  if (wall) ready.push(Object.assign(new Image(), { src: wall }).decode());
+  if (page === "home") ready.push($("#heroCar").decode());
+  if (PAGE_CARS[page]) ready.push($("#pageCar").decode().then(() => $("#pageCar").classList.add("in")));
+  return Promise.race([Promise.allSettled(ready), new Promise((done) => setTimeout(done, 500))]);
 }
 
 async function init() {
