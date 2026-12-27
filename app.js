@@ -15,6 +15,7 @@ const state = {
   names: new Map(),    // user id -> display name
   avatarPaths: new Map(), // user id -> stored picture path
   avatars: new Map(),  // user id -> picture URL ready to show
+  faces: new Map(),    // stored picture path -> the picture file
   trades: [],          // everyone's trades the database lets us see
   accounts: [],        // everyone's prop accounts
   payouts: [],         // everyone's payouts
@@ -161,7 +162,7 @@ function drawChart(id, config) {
   config.options = {
     responsive: true,
     maintainAspectRatio: false,
-    animation: FX.reduced() ? false : { duration: 500 },
+    animation: FX.reduced() || calm() ? false : { duration: 500 },
     plugins: {
       legend: { display: config.type === "doughnut", labels: { color: text } },
       tooltip: { enabled: !bars, callbacks: { label: (c) => money(c.parsed.y ?? c.parsed) } },
@@ -223,7 +224,7 @@ function countUp(node, target, format) {
   replayCount = false;
   node.dataset.final = final;
   cancelAnimationFrame(node.countFrame);
-  if (!target || FX.reduced() || document.hidden) { node.textContent = final; return; }
+  if (!target || FX.reduced() || calm() || document.hidden) { node.textContent = final; return; }
   const LENGTH = 1600;
   let start;
   const step = (now) => {
@@ -1027,10 +1028,14 @@ function renderViewing() {
   $("#viewingBtn").classList.toggle("single", state.names.size < 2);
 }
 
-function renderAll() {
+// The parts around the page.
+function renderFrame() {
   if (!document.body.classList.contains("at-intro")) document.body.dataset.theme = state.settings.theme;
   $("#hideAmounts").checked = state.settings.hideAmounts;
   renderViewing();
+}
+function renderAll() {
+  renderFrame();
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
   ({ home: renderHome, journal: renderJournal, notebook: renderNotebook, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, news: NewsPage.open }[page] || renderHome)();
@@ -1050,6 +1055,7 @@ function popNumbers() {
     const key = page.id + i, text = n.textContent;
     if (shownNumbers.get(key) === text) return;
     shownNumbers.set(key, text);
+    if (calm()) return;
     n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop");
     n.style.animationDelay = `${Math.min(i, 10) * 25}ms`;
   });
@@ -2106,44 +2112,100 @@ function fetchData() {
 
 // Start loading the journal while the start screen is still showing (and while
 // the headlights flare), so it's ready the moment you go in. The result is used once, then thrown away.
-let preloaded = null;
+let preloaded = null, preloadReady = false;
 function preload() {
   if (!Store || !state.me || preloaded) return preloaded;
-  preloaded = (async () => {
+  preloadReady = false;
+  const writes = Kept.writes();
+  const mine = preloaded = (async () => {
+    const list = fetchData();
+    list.catch(() => {}); // someone off the invite list gets an error here, and never sees it
     const profile = await Store.ensureProfile();
-    return { profile, data: profile ? await fetchData() : null, at: Date.now() };
+    return { profile, data: profile ? await list : null, at: Date.now(), writes };
   })();
-  preloaded.catch(() => { preloaded = null; });
+  mine.then(() => { if (preloaded === mine) preloadReady = true; }, () => { if (preloaded === mine) preloaded = null; });
   return preloaded;
 }
+// The preloaded journal, or a new download if that is old, failed, or missed something you saved since.
+async function takePreload() {
+  const pre = await preload()?.catch(() => null);
+  preloaded = null; preloadReady = false;
+  if (pre && Date.now() - pre.at < 5 * 60_000) return { profile: pre.profile, data: pre.writes === Kept.writes() ? pre.data : undefined };
+  return { profile: await Store.ensureProfile() };
+}
 
-async function reload(data) {
-  const [profiles, trades, accounts, payouts, mindset, notes, checkins, reviews, effort] = data || await fetchData();
-  state.accounts = accounts;
-  state.payouts = payouts;
-  state.mind = mindset && new Map(mindset.map((m) => [m.trade_id, Mind.normalize(m)]));
-  state.notes = notes && notes.map(Notes.normalize);
-  state.checkins = checkins && new Map(checkins.map((c) => [c.day, Ranks.normalizeCheckin(c)]));
-  state.reviews = reviews && new Map(reviews.map(Reviews.normalize).map((r) => [Reviews.keyOf(r), r]));
-  state.effort = effort;
-  state.names = new Map(profiles.map((p) => [p.id, p.display_name]));
-  state.names.set(state.me.id, state.profile.display_name);
-  state.avatarPaths = new Map(profiles.filter((p) => p.avatar).map((p) => [p.id, p.avatar]));
-  state.trades = trades;
+// What the database sent, in the shape the app uses.
+function shape([profiles, trades, accounts, payouts, mindset, notes, checkins, reviews, effort]) {
+  return {
+    trades, accounts, payouts, effort,
+    mind: mindset && new Map(mindset.map((m) => [m.trade_id, Mind.normalize(m)])),
+    notes: notes && notes.map(Notes.normalize),
+    checkins: checkins && new Map(checkins.map((c) => [c.day, Ranks.normalizeCheckin(c)])),
+    reviews: reviews && new Map(reviews.map(Reviews.normalize).map((r) => [Reviews.keyOf(r), r])),
+    names: new Map(profiles.map((p) => [p.id, p.display_name])).set(state.me.id, state.profile.display_name),
+    avatarPaths: new Map(profiles.filter((p) => p.avatar).map((p) => [p.id, p.avatar])),
+  };
+}
+const JOURNAL = ["trades", "accounts", "payouts", "effort", "mind", "notes", "checkins", "reviews", "names", "avatarPaths"];
+const journalNow = () => Object.fromEntries(JOURNAL.map((k) => [k, state[k]]));
+const asText = (journal) => JSON.stringify(journal, (_, v) => (v instanceof Map ? [...v] : v));
+Kept.from(() => (state.me && state.profile && JOURNAL.every((k) => state[k])
+  ? { id: state.me.id, data: { profile: state.profile, journal: journalNow(), faces: new Map([...state.faces].filter(([p]) => [...state.avatarPaths.values()].includes(p))) } } : null));
+
+// quiet: draw only if something is different from what's on screen.
+async function reload(data, { draw = true, quiet = false } = {}) {
+  const visit = Kept.visit();
+  // Saved something while this was downloading? The download may not have it, so get it again.
+  for (let tries = 0; !data; tries++) {
+    const writes = Kept.writes(), got = await fetchData();
+    if (writes === Kept.writes() || tries === 3) data = got;
+  }
+  if (visit !== Kept.visit()) return; // signed out meanwhile
+  const next = shape(data), same = quiet && asText(next) === asText(journalNow());
+  Object.assign(state, next);
   if (state.viewing !== "all" && !state.names.has(state.viewing)) state.viewing = state.me.id;
   state.loadedAt = Date.now();
-  renderAll();
+  Kept.saveSoon();
+  if (draw && !same) renderAll();
   loadAvatars(); // pictures fill in a moment later, so they never hold up the journal
 }
 
+// Profile pictures are held as files, so they can be kept with the copy of the journal.
+const faceUrls = new Map(); // stored path -> address of the file in memory
+function holdFace(path, blob) {
+  state.faces.set(path, blob);
+  if (!faceUrls.has(path)) faceUrls.set(path, URL.createObjectURL(blob));
+  return faceUrls.get(path);
+}
 async function loadAvatars() {
+  const visit = Kept.visit();
   try {
-    const urls = await Store.avatarUrls([...state.avatarPaths.values()]);
-    const next = new Map([...state.avatarPaths].filter(([, p]) => urls[p]).map(([id, p]) => [id, urls[p]]));
+    const need = [...new Set(state.avatarPaths.values())].filter((p) => !faceUrls.has(p));
+    const urls = need.length ? await Store.avatarUrls(need) : {};
+    if (Store.mode === "cloud") {
+      await Promise.all(need.filter((p) => urls[p]).map(async (p) => {
+        const res = await fetch(urls[p]).catch(() => null); // if it fails, the link itself still works as a picture
+        const blob = res?.ok && await res.blob().catch(() => null);
+        if (blob && visit === Kept.visit()) holdFace(p, blob);
+      }));
+    }
+    if (visit !== Kept.visit()) return;
+    const at = (p) => faceUrls.get(p) || urls[p];
+    const next = new Map([...state.avatarPaths].filter(([, p]) => at(p)).map(([id, p]) => [id, at(p)]));
     const same = next.size === state.avatars.size && [...next].every(([id, u]) => state.avatars.get(id) === u);
     state.avatars = next;
-    if (!same) renderAll();
+    if (!same) { renderAll(); Kept.saveSoon(); }
   } catch (e) { console.warn("Profile pictures not loaded:", e.message); }
+}
+
+// Signing out takes the copy of the journal off this device.
+function forgetJournal() {
+  state.profile = null; // so nothing still finishing can make a new copy
+  state.faces.clear(); state.avatars = new Map();
+  for (const u of faceUrls.values()) URL.revokeObjectURL(u);
+  faceUrls.clear();
+  preloaded = null; preloadReady = false;
+  return Kept.clear();
 }
 
 // Square, 256 px, JPEG: a few KB, sharp on any screen at avatar size.
@@ -2173,7 +2235,7 @@ async function pickAvatar(file) {
     const blob = await squareImage(file);
     const path = await Store.setAvatar(blob);
     state.avatarPaths.set(state.me.id, path);
-    state.avatars.set(state.me.id, Store.mode === "solo" ? path : URL.createObjectURL(blob));
+    state.avatars.set(state.me.id, Store.mode === "solo" ? path : holdFace(path, blob));
     renderAll(); renderAvatarSetting();
     FX.pulse(btn, "ok");
     toast("Profile picture updated.", "ok");
@@ -2221,11 +2283,20 @@ function showIntro(which) {
   document.body.classList.remove("booting");
 }
 
-async function enterApp() {
+// After a refresh the page is simply back: nothing fades in or counts up.
+const calm = () => document.body.classList.contains("calm");
+
+async function enterApp({ refreshed = false } = {}) {
+  // What's on this device shows first, and the download that is already under way brings it up to date.
+  preload();
+  const kept = preloadReady ? null : await Kept.load(state.me.id);
   window.StartScene?.stop();
   document.body.classList.remove("at-intro");
-  document.body.classList.add("arriving");
-  setTimeout(() => document.body.classList.remove("arriving"), 900);
+  document.body.classList.toggle("calm", refreshed);
+  if (!refreshed) {
+    document.body.classList.add("arriving");
+    setTimeout(() => document.body.classList.remove("arriving"), 900);
+  }
   document.body.dataset.theme = state.settings.theme;
   $("#intro").classList.add("hidden");
   $("#app").classList.remove("hidden");
@@ -2237,28 +2308,67 @@ async function enterApp() {
   document.body.dataset.page = page;
   ui.nav.set(page === "notebook" && onPhone() ? "journal" : page, { silent: true, animate: false });
   renderPageCar(page);
-  showSkeletons();
-  try {
-    // Use what was loaded behind the start screen, if it's fresh; otherwise load now.
-    const pre = preloaded && await preloaded.catch(() => null);
-    preloaded = null;
-    const fresh = pre && Date.now() - pre.at < 5 * 60_000;
-    state.profile = fresh ? pre.profile : await Store.ensureProfile();
-    if (!state.profile) return showIntro("#notMember");
+  if (!kept) showSkeletons();
+  const show = () => {
     loadSettings();
-    state.viewing = state.me.id;
     document.body.dataset.theme = state.settings.theme;
-    await reload(fresh ? pre.data : undefined);
-    if (state.settings.sounds) (window.requestIdleCallback || setTimeout)(() => state.me && Sounds.warm(state.me.id));
-    handoff();
+    if (calm()) document.body.classList.remove("loading"); else handoff();
+    renderFrame();
     showPage(pageInAddress());
+    noticeRankUp();
+    if (state.settings.sounds) (window.requestIdleCallback || setTimeout)(() => state.me && Sounds.warm(state.me.id));
+  };
+  try {
+    if (kept) {
+      state.profile = kept.profile;
+      Object.assign(state, kept.journal);
+      for (const [path, blob] of kept.faces) holdFace(path, blob);
+      state.avatars = new Map([...state.avatarPaths].filter(([, p]) => faceUrls.has(p)).map(([id, p]) => [id, faceUrls.get(p)]));
+      state.viewing = state.me.id;
+      show();
+      return catchUp();
+    }
+    const { profile, data } = await takePreload();
+    state.profile = profile;
+    if (!profile) return showIntro("#notMember");
+    state.viewing = state.me.id;
+    await reload(data, { draw: false });
+    show();
   } catch (e) {
+    if (kept) { // the copy didn't fit: start over without it
+      console.warn("Copy of the journal not used:", e.message);
+      await forgetJournal();
+      return enterApp({ refreshed });
+    }
     // Don't leave a half-loaded app on screen: without a profile, nothing in it works.
     console.error(e);
     document.body.classList.remove("loading");
     state.profile = null;
     $("#configError").textContent = "Couldn't load the journal: " + e.message + ". Refresh to try again; if it keeps happening, the database setup (supabase/schema.sql) needs to be run again.";
     showIntro("#configError");
+  } finally {
+    if (!kept) setTimeout(() => document.body.classList.remove("calm"), 300); // once the page has been drawn
+  }
+}
+
+// The journal is up from the copy on this device. Now make it match the database.
+async function catchUp() {
+  const visit = Kept.visit();
+  try {
+    const { profile, data } = await takePreload();
+    if (visit !== Kept.visit()) return;
+    if (!profile) { // taken off the invite list since
+      await forgetJournal();
+      return showIntro("#notMember");
+    }
+    state.profile = profile;
+    await reload(data, { quiet: true });
+  } catch (e) {
+    if (visit !== Kept.visit()) return;
+    console.warn("Journal not updated:", e.message);
+    toast("Couldn't reach the journal, so this is how it looked last time.", "bad");
+  } finally {
+    setTimeout(() => document.body.classList.remove("calm"), 300);
   }
 }
 
@@ -2312,7 +2422,7 @@ function wire() {
       $("#loginError").textContent = /invalid/i.test(err.message) ? "Wrong email or password." : err.message;
     } finally { btn.disabled = false; }
   });
-  $("#notMemberOut").addEventListener("click", async () => { await Store.signOut(); showIntro("#loginForm"); });
+  $("#notMemberOut").addEventListener("click", async () => { await forgetJournal(); await Store.signOut(); showIntro("#loginForm"); });
 
   // Top bar
   $("#addTradeBtn").addEventListener("click", (e) => openForm(null, e.currentTarget));
@@ -2341,7 +2451,7 @@ function wire() {
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
     if (action === "theme") toggleTheme();
     if (action === "settings") showPage("settings");
-    if (action === "signout") { clearDraft(); clearNoteDrafts(); clearReviewDraft(); await Store.signOut(); state.trades = []; state.notes = state.reviews = null; showIntro("#loginForm"); }
+    if (action === "signout") { clearDraft(); clearNoteDrafts(); clearReviewDraft(); await forgetJournal(); await Store.signOut(); state.trades = []; state.notes = state.reviews = null; showIntro("#loginForm"); }
   });
 
   // Share card
@@ -2597,10 +2707,10 @@ async function init() {
     return showIntro("#configError");
   }
   if (Store.mode === "cloud") {
-    Store.onAuth((event) => { if (event === "SIGNED_OUT") showIntro("#loginForm"); });
+    Store.onAuth((event) => { if (event === "SIGNED_OUT") { forgetJournal(); showIntro("#loginForm"); } });
     if (!state.me) return showIntro("#loginForm");
   }
-  if (refreshedInside()) return enterApp();
+  if (refreshedInside()) return enterApp({ refreshed: true });
   showIntro("#soloStart"); // opened fresh: always the start screen
 }
 

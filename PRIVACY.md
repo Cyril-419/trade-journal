@@ -34,6 +34,8 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 - In solo mode (no shared journal), your trades and screenshots are kept in your browser's local storage and never leave your device.
 - Small preferences: theme, last instrument used, fee per contract, the cars you picked for Home, the last headlines shown on the News page, when the news banner last ran, the last review you closed on Home, and any extra name you ask to be called by.
 - When signed in, Supabase keeps your login session in local storage so you stay signed in.
+- When signed in, a copy of the journal as you last saw it (trades, accounts, payouts, names and profile pictures, and your own mindset answers, notebook, check-ins and reviews), so a refresh shows it right away. It is updated each time you use the journal. Signing out deletes it, and so does another login on the same browser. If you are removed from the invite list, it is deleted the next time the journal opens with a connection.
+- The site's own files and pictures, so they don't download again on every visit.
 - A trade or a note you started but haven't saved is kept on that device until you save it, cancel it or sign out.
 
 **What the journal does not do:**

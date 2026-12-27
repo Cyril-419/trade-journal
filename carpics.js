@@ -46,7 +46,9 @@
     warmed = key;
     try {
       if (navigator.serviceWorker) await navigator.serviceWorker.register("cars-sw.js").then(() => navigator.serviceWorker.ready);
-    } catch (e) { console.warn("Car pictures can't be kept on this device:", e.message); }
+      // The app's own files too, so a refresh doesn't have to ask for each of them.
+      for (const n of document.querySelectorAll("script[src], link[rel=stylesheet]")) await fetch(n.src || n.href, { priority: "low" });
+    } catch (e) { console.warn("Files can't be kept on this device:", e.message); }
     for (const path of new Set(list)) {
       if (warmed !== key) return; // the theme or the car changed: a newer list took over
       try { await (await fetch(url(path), { priority: "low" })).blob(); } catch { warmed = ""; return; } // offline: try again next time
