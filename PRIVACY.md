@@ -1,6 +1,6 @@
 # WDT Trade Journal: Privacy Policy
 
-_Last updated: 26 December 2026_
+_Last updated: 27 December 2026_
 
 WDT Trade Journal is a private, invite-only trade journal for the members of the WDT trading group. It is run by the group's organizer (Cyril), not by a company, and it is not offered to the public. This page explains, in plain language, what the journal stores, who can see it, and how to get it deleted.
 
@@ -61,7 +61,7 @@ Nothing is shared outside the group by the journal. If you save or share a P&L c
 - **Delete a review:** open it from the Notebook page and hold "Hold to delete". Deleting your trades keeps your reviews.
 - **Export your data:** Settings → Export my CSV downloads your trades at any time. Settings → Yearly report makes a PDF of your year inside your browser; it isn't uploaded anywhere.
 - **Delete your account:** ask the organizer. They delete your login, which removes your profile, trades, accounts, payouts, notebook, check-ins and reviews, and then delete your screenshot and profile picture folders. See "To remove someone" in [SETUP.md](SETUP.md).
-- If you are removed from the invite list, you lose access straight away; your data stays until you ask for it to be deleted.
+- If you are removed from the invite list, you lose access straight away and other members stop seeing you and your trades, accounts and payouts. Your data stays saved until you ask for it to be deleted, and shows again if you're invited back.
 
 ## Security
 
