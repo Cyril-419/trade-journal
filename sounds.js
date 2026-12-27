@@ -1,5 +1,6 @@
-// The sounds when you log a win, a loss or a payout. You add the clips in Settings.
-// The part that plays is saved to your private folder in the journal, so it follows your login.
+// The sounds when you log a win, a loss or a payout. Everyone gets the same shared set, kept in
+// private storage behind the login. Your own clip, added in Settings, replaces one for you only:
+// the part that plays is saved to your private folder in the journal, so it follows your login.
 // This browser keeps a copy (IndexedDB), so it starts at once.
 "use strict";
 const Sounds = (() => {
@@ -51,32 +52,46 @@ const Sounds = (() => {
   const put = (user, kind, clip) => clips("readwrite", (s) => s.put(clip, keyOf(user, kind)));
   const drop = (user, kind) => { cache.delete(keyOf(user, kind)); return clips("readwrite", (s) => s.delete(keyOf(user, kind))); };
 
-  // Brings this browser's copies in line with the ones saved to your login. Once per visit.
+  // Brings this browser's copies in line with the shared set and your own clips. Once per visit.
   const synced = new Map(); // user -> promise
   function sync(user) {
     if (!synced.has(user)) synced.set(user, (async () => {
       const saved = await Store.soundPaths(); // null: solo, or the storage isn't set up yet
       if (!saved) return;
       for (const kind of Object.keys(KINDS)) {
-        const own = await ownClip(user, kind), path = saved[kind];
+        const own = await ownClip(user, kind), { path, shared } = saved[kind] || {};
+        if (own && !own.path && (!path || shared)) continue; // your own clip, saved on this device only
         if (path && own?.path !== path) {
           const bytes = await (await Store.downloadSound(path)).arrayBuffer();
           cache.delete(keyOf(user, kind));
-          await put(user, kind, { bytes, name: "Your clip", start: 0, path });
-        } else if (!path && own?.path) await drop(user, kind); // removed on another device
+          await put(user, kind, { bytes, name: shared ? "Shared sound" : "Your clip", start: 0, path, shared });
+        } else if (!path && own) await drop(user, kind); // removed on another device
       }
     })().catch((err) => { synced.delete(user); console.warn("Sounds not synced:", err.message); }));
     return synced.get(user);
   }
 
+  // Decoding needs no tap, unlike playing, so it can happen ahead of time.
+  function decode(bytes) {
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    return (Offline ? new Offline(2, 1, 44100) : unlock()).decodeAudioData(bytes.slice(0));
+  }
+
+  // Gets every sound ready to play, so logging a trade never waits for one.
+  async function warm(user) {
+    await sync(user);
+    await Promise.all(Object.keys(KINDS).map((kind) => load(user, kind).catch(() => null)));
+  }
+
   // null when no clip has been added for this kind.
   async function load(user, kind) {
-    await sync(user);
     const key = keyOf(user, kind);
     if (cache.has(key)) return cache.get(key);
-    const own = await ownClip(user, kind);
+    // What this browser already has plays at once; only a first visit waits for the download.
+    let own = await ownClip(user, kind);
+    if (!own) { await sync(user); own = await ownClip(user, kind); }
     if (!own) return null;
-    const sound = { buffer: await unlock().decodeAudioData(own.bytes.slice(0)), start: own.start };
+    const sound = { buffer: await decode(own.bytes), start: own.start };
     cache.set(key, sound);
     return sound;
   }
@@ -106,7 +121,7 @@ const Sounds = (() => {
     let path;
     try { path = await Store.saveSound(kind, new Blob([wav(buffer, span(kind, buffer.duration, clip.start))], { type: "audio/wav" })); }
     catch (err) { throw new Error("Saved on this device only: " + err.message); }
-    if (path) await put(user, kind, { ...clip, path });
+    if (path) await put(user, kind, { ...clip, path, shared: false });
   }
 
   function stop() {
@@ -155,8 +170,9 @@ const Sounds = (() => {
     await sync(user);
     await Store.removeSound(kind);
     await drop(user, kind);
+    synced.delete(user); // back to the shared sound
   }
 
-  return { KINDS, kindFor, span, unlock, sync, wav, play, stop, ownClip, setOwn, setStart, clearOwn };
+  return { KINDS, kindFor, span, unlock, sync, warm, wav, play, stop, ownClip, setOwn, setStart, clearOwn };
 })();
 if (typeof module !== "undefined") module.exports = Sounds;
