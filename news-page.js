@@ -3,7 +3,9 @@
 
 (function () {
   const N = window.News;
-  const VERSION = new URL(document.currentScript.src).search;
+  // Goes at the end of the globe files' addresses, so an update to the app doesn't download them again.
+  // It only changes when one of them does. tests/news.test.js says what it should be.
+  const GLOBE_VERSION = "?c=19be9ba5e8";
   const CACHE = "tradeJournal.headlines", FRESH = 15 * N.MIN, DAYS_AHEAD = 45;
   const TIER = { 3: "Moves everything", 2: "High impact", 1: "Medium impact" };
   let el, icon, tz, toast, openPage, isOpen;
@@ -68,14 +70,28 @@
   const drawHeadlinesStatus = () => { const n = $("#newsFeedLine"); if (n) n.textContent = feedLine(); };
 
   // ---------------------------------------------------------------- the globe
+  // The globe's files, fetched once. prepare() asks for them ahead of time, so opening News doesn't have to wait.
+  let files = null;
+  function globeFiles() {
+    const photo = async (path) => { const img = new Image(); img.src = path + GLOBE_VERSION; await img.decode(); return img; };
+    if (!files) {
+      const photos = Promise.all(["earth-day.webp", "earth-night.webp"].map(photo));
+      photos.catch(() => {}); // the globe works without them, and says so itself
+      const world = fetch("world.json" + GLOBE_VERSION).then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); });
+      files = { world, photos };
+      Promise.all([world, photos]).catch(() => { files = null; }); // offline: ask again next time
+    }
+    return files;
+  }
+  function prepare() { if (!navigator.connection?.saveData && !globe) globeFiles(); }
+
   async function startGlobe() {
     if (globe) return globe.start();
     if (globeState !== "idle") return;
     globeState = "loading";
     try {
-      const res = await fetch("world.json" + VERSION);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      globe = window.Globe.create({ stage: $("#globeStage"), canvas: $("#globeCanvas"), layer: $("#globeMarkers"), world: await res.json(), photos: ["earth-day.webp", "earth-night.webp"].map((f) => f + VERSION), onPick: ({ iso, name }) => pick(iso && (N.placeByIso(iso)?.id || { name })) });
+      const { world, photos } = globeFiles(), shapes = await world;
+      globe = window.Globe.create({ stage: $("#globeStage"), canvas: $("#globeCanvas"), layer: $("#globeMarkers"), world: shapes, photos, onPick: ({ iso, name }) => pick(iso && (N.placeByIso(iso)?.id || { name })) });
       if (!globe) throw new Error("WebGL isn't available");
       globeState = "ok";
       const next = N.nextHigh(Date.now()), p = N.place(next?.place || "us");
@@ -272,5 +288,5 @@
     document.addEventListener("visibilitychange", tick);
   }
 
-  window.NewsPage = { init, open, close, home, render };
+  window.NewsPage = { init, prepare, open, close, home, render };
 })();

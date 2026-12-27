@@ -1,10 +1,10 @@
-// Keeps the car pictures on the device, so they show at once instead of asking the server again on every visit.
-// It answers for car pictures only. Everything else (the app, your trades) goes to the network as if this wasn't here.
+// Keeps the car pictures and the news globe on the device, so they show at once instead of asking the server again on every visit.
+// It answers for those files only. Everything else (the app, your trades) goes to the network as if this wasn't here.
 "use strict";
 
 const CACHE = "car-pictures";
 const DAY = 86_400_000;
-const isCar = (url) => url.origin === self.location.origin && url.searchParams.has("c") && /\/(cars\/.+|cybertruck)\.webp$/.test(url.pathname);
+const isKept = (url) => url.origin === self.location.origin && url.searchParams.has("c") && /\/((cars\/.+|cybertruck|earth-day|earth-night)\.webp|world\.json)$/.test(url.pathname);
 
 async function refresh(request) {
   const res = await fetch(request.url, { cache: "no-cache" });
@@ -26,5 +26,5 @@ async function answer(event) {
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (event) => {
-  if (event.request.method === "GET" && isCar(new URL(event.request.url))) event.respondWith(answer(event));
+  if (event.request.method === "GET" && isKept(new URL(event.request.url))) event.respondWith(answer(event));
 });
