@@ -143,3 +143,9 @@ body.calm .page-car img.in { transition: none; }
   [data-theme="light"] .page-top.has-car .butler { margin: 0 1rem 0.9rem; max-width: none; }
   [data-theme="light"] .has-car .page-car { inset: 0; }
 }
+
+/* ================================================================ the light / dark switch (spread.js) */
+/* The new look lies on top of the old one, cut to the outline of the liquid. */
+.spreading::view-transition-old(root), .spreading::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Colours change at once underneath, or the new look would still be fading while it spreads. */
+.spreading *, .spreading *::before, .spreading *::after { transition: none !important; }
