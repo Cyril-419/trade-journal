@@ -254,11 +254,15 @@
         }
         return out;
       },
-      // Your sound clips: { win: path, ... }, or null if the storage can't be read.
+      // Which clip plays for each kind: { win: { path, shared }, ... }. Your own beats the shared one.
       async soundPaths() {
-        const { data, error } = await sb.storage.from("sounds").list(user.id, { limit: 100, sortBy: { column: "created_at", order: "asc" } });
-        fail(error);
-        return Object.fromEntries((data || []).map((f) => [f.name.split("-")[0], `${user.id}/${f.name}`]));
+        const out = {};
+        for (const [folder, shared] of [["shared", true], [user.id, false]]) {
+          const { data, error } = await sb.storage.from("sounds").list(folder, { limit: 100, sortBy: { column: "created_at", order: "asc" } });
+          fail(error);
+          for (const f of data || []) out[f.name.match(/^[a-z]*/)[0]] = { path: `${folder}/${f.name}`, shared };
+        }
+        return out;
       },
       async downloadSound(path) {
         const { data, error } = await sb.storage.from("sounds").download(path);
