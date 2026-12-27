@@ -116,7 +116,8 @@ function toast(msg, kind) {
   toastTimer = setTimeout(() => { t.classList.add("hide"); t.classList.remove("show"); }, 3200);
 }
 
-// Plays only for something newly logged, never for an edit or an import.
+// Plays on the tap, without waiting for the save (a failed save stops it).
+// Only for something newly logged, never for an edit or an import.
 function playSound(kind) { if (state.settings.sounds && kind) Sounds.play(state.me.id, kind); }
 
 const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
@@ -996,9 +997,9 @@ async function renderSoundSettings() {
       own[i] ? el("button", { class: "btn small", type: "button", "aria-label": `Play the ${k.label.toLowerCase()} sound`, onclick: async () => { if (!await Sounds.play(me, kind)) toast("That sound couldn't play.", "bad"); } }, "Play") : null,
       el("label", { class: "btn small" },
         el("input", { type: "file", accept: "audio/*,video/*", hidden: true, "aria-label": `Your own ${k.label.toLowerCase()} sound`,
-          onchange: act(async (e) => { const f = e.target.files[0]; if (!f) return; await Sounds.setOwn(me, kind, f); Sounds.play(me, kind); }) }), own[i] ? "Change" : "Add sound"),
-      own[i] ? el("button", { class: "btn ghost small", type: "button", onclick: act(() => { Sounds.stop(); return Sounds.clearOwn(me, kind); }) }, "Remove") : null),
-    own[i] ? el("label", { class: "sound-start" }, "Start at second", el("input", { type: "number", min: "0", step: "0.5", inputmode: "decimal", value: String(own[i].start),
+          onchange: act(async (e) => { const f = e.target.files[0]; if (!f) return; await Sounds.setOwn(me, kind, f); Sounds.play(me, kind); }) }), own[i] && !own[i].shared ? "Change" : "Use my own"),
+      own[i] && !own[i].shared ? el("button", { class: "btn ghost small", type: "button", onclick: act(() => { Sounds.stop(); return Sounds.clearOwn(me, kind); }) }, "Remove") : null),
+    own[i] && !own[i].shared ? el("label", { class: "sound-start" }, "Start at second", el("input", { type: "number", min: "0", step: "0.5", inputmode: "decimal", value: String(own[i].start),
       onchange: act(async (e) => { await Sounds.setStart(me, kind, e.target.value); Sounds.play(me, kind); }) })) : null)));
 }
 
@@ -1514,21 +1515,22 @@ async function submitPayout(e) {
   e.preventDefault();
   const btn = $("#savePayout"), f = e.target.elements;
   if (state.payoutAcct === undefined) { $("#payoutError").textContent = "Pick the account this payout came from."; FX.pulse(btn, "bad"); return; }
-  if (state.settings.sounds) Sounds.unlock();
   const p = S.normalizePayout({ ...state.editingPayout, user_id: state.me.id, account_id: state.payoutAcct, date: f.date.value, amount: f.amount.value, note: f.note.value });
   const problem = S.validatePayout(p);
   if (problem) { $("#payoutError").textContent = capital(problem) + "."; FX.pulse(btn, "bad"); return; }
   btn.disabled = true;
+  if (!state.editingPayout) playSound("payout");
   try {
     const saved = await Store.savePayout(p);
     const i = state.payouts.findIndex((x) => x.id === saved.id);
     if (i >= 0) state.payouts[i] = saved; else state.payouts.push(saved);
     FX.pulse(btn, "ok");
-    if (i < 0) { FX.confetti(btn); playSound("payout"); }
+    if (i < 0) FX.confetti(btn);
     setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
     renderAll();
     toast(i >= 0 ? `Payout updated: ${money(saved.amount)}` : `💸 ${money(saved.amount)} paid out. Logged.`, "ok");
   } catch (err) {
+    Sounds.stop();
     btn.disabled = false;
     FX.pulse(btn, "bad");
     $("#payoutError").textContent = "Couldn't save: " + err.message;
@@ -1712,7 +1714,7 @@ async function submitTrade(e) {
   $("#formError").textContent = "";
   if (!typoCheckPasses(t)) return;
   btn.disabled = true;
-  if (state.settings.sounds) Sounds.unlock();
+  if (!state.editing) playSound(Sounds.kindFor(S.tradePnl(t)));
   const oldShot = state.editing?.screenshot || null;
   const answers = formMindset();
   try {
@@ -1734,7 +1736,6 @@ async function submitTrade(e) {
       await reload();
       FX.pulse(btn, "ok");
       if (S.tradePnl(t) > 0) FX.confetti(btn);
-      playSound(Sounds.kindFor(S.tradePnl(t)));
       setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
       if (mindOk) toast(`Logged on ${picks.length} accounts: ${signedMoney(S.round2(S.tradePnl(t) * picks.length))}`, S.tradePnl(t) >= 0 ? "ok" : "");
       else toast(MIND_FAILED, "bad");
@@ -1761,12 +1762,12 @@ async function submitTrade(e) {
 
     FX.pulse(btn, "ok"); // pulse to confirm, then the sheet tucks away
     if (i < 0 && S.tradePnl(saved) > 0) FX.confetti(btn); // a new winning trade
-    if (i < 0) playSound(Sounds.kindFor(S.tradePnl(saved)));
     setTimeout(() => { $("#tradeModal").close(); btn.disabled = false; }, 420);
     renderAll();
     if (mindOk) toast(`${i >= 0 ? "Updated" : "Logged"} ${saved.symbol} ${saved.side}: ${signedMoney(S.tradePnl(saved))}`, S.tradePnl(saved) >= 0 ? "ok" : "");
     else toast(MIND_FAILED, "bad");
   } catch (err) {
+    Sounds.stop();
     // Don't leave a just-uploaded screenshot in storage if the trade didn't save.
     if (state.shot?.blob && t.screenshot && t.screenshot !== oldShot) Store.removeScreenshotIfUnused?.(t.screenshot).catch(() => {});
     btn.disabled = false;
@@ -2181,6 +2182,7 @@ async function enterApp() {
     state.viewing = state.me.id;
     document.body.dataset.theme = state.settings.theme;
     await reload(fresh ? pre.data : undefined);
+    if (state.settings.sounds) (window.requestIdleCallback || setTimeout)(() => state.me && Sounds.warm(state.me.id));
     handoff();
     const page = location.hash.slice(1);
     showPage(document.getElementById(`${page}-page`) ? page : "home");
