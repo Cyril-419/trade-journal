@@ -58,6 +58,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 body.booting > :not(.bg) { visibility: hidden; }
+body.loading .page { pointer-events: none; } /* nothing to press until your data is in */
 h1, h2, h3 { letter-spacing: -0.02em; }
 h2 { font-size: 1.35rem; margin: 0; }
 h3 { font-size: 0.82rem; margin: 0 0 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }

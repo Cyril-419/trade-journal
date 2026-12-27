@@ -2184,7 +2184,19 @@ async function pickAvatar(file) {
 }
 
 // ---------------------------------------------------------------- landing / auth
+// A refresh puts you back on the page you were on. Opening the journal fresh always shows the start screen.
+const INSIDE_KEY = "wdt-inside"; // kept by this tab only, so a new tab or window starts at the start screen
+const setInside = (on) => { try { if (on) sessionStorage.setItem(INSIDE_KEY, "1"); else sessionStorage.removeItem(INSIDE_KEY); } catch { /* storage disabled: a refresh shows the start screen */ } };
+function refreshedInside() {
+  try { return sessionStorage.getItem(INSIDE_KEY) === "1" && performance.getEntriesByType("navigation")[0]?.type === "reload"; } catch { return false; }
+}
+function pageInAddress() {
+  const page = location.hash.slice(1);
+  return document.getElementById(`${page}-page`) ? page : "home";
+}
+
 function showIntro(which) {
+  setInside(false);
   $("#app").classList.add("hidden");
   $("#intro").classList.remove("hidden");
   ["#loginForm", "#soloStart", "#notMember", "#configError"].forEach((s) => $(s).classList.add("hidden"));
@@ -2218,6 +2230,13 @@ async function enterApp() {
   $("#intro").classList.add("hidden");
   $("#app").classList.remove("hidden");
   document.body.classList.remove("booting");
+  setInside(true);
+  // Your page is up while the trades load, not Home first.
+  const page = pageInAddress();
+  $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${page}-page`));
+  document.body.dataset.page = page;
+  ui.nav.set(page === "notebook" && onPhone() ? "journal" : page, { silent: true, animate: false });
+  renderPageCar(page);
   showSkeletons();
   try {
     // Use what was loaded behind the start screen, if it's fresh; otherwise load now.
@@ -2232,8 +2251,7 @@ async function enterApp() {
     await reload(fresh ? pre.data : undefined);
     if (state.settings.sounds) (window.requestIdleCallback || setTimeout)(() => state.me && Sounds.warm(state.me.id));
     handoff();
-    const page = location.hash.slice(1);
-    showPage(document.getElementById(`${page}-page`) ? page : "home");
+    showPage(pageInAddress());
   } catch (e) {
     // Don't leave a half-loaded app on screen: without a profile, nothing in it works.
     console.error(e);
@@ -2580,9 +2598,10 @@ async function init() {
   }
   if (Store.mode === "cloud") {
     Store.onAuth((event) => { if (event === "SIGNED_OUT") showIntro("#loginForm"); });
-    return showIntro(state.me ? "#soloStart" : "#loginForm");
+    if (!state.me) return showIntro("#loginForm");
   }
-  showIntro("#soloStart"); // the intro is always the start screen
+  if (refreshedInside()) return enterApp();
+  showIntro("#soloStart"); // opened fresh: always the start screen
 }
 
 document.addEventListener("DOMContentLoaded", init);
