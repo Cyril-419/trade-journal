@@ -2,6 +2,10 @@
 "use strict";
 
 (function (root) {
+  // Goes at the end of every car picture's address. It only changes when a picture does, so an update to the app
+  // doesn't make everyone download the cars again. tests/cars.test.js says what it should be.
+  const VERSION = "?c=dbeeb58e2c";
+
   // Every picture is 2080x972 and fades to pure black at its edges, so any of them fits the scene.
   const CARS = [
     { id: "cybertruck", name: "Tesla Cybertruck", src: "cybertruck.webp" },
@@ -31,7 +35,7 @@
   // `carAlways` is one car for every day. Without it, the car goes by the day of the week.
   const forDate = (settings, date) => byId.get(settings?.carAlways) || byId.get(week(settings)[date.getDay()]);
 
-  const Cars = { CARS, DAYS, DEFAULT_WEEK, week, forDate };
+  const Cars = { VERSION, CARS, DAYS, DEFAULT_WEEK, week, forDate };
   if (typeof module !== "undefined" && module.exports) module.exports = Cars;
   else root.Cars = Cars;
 })(typeof window !== "undefined" ? window : globalThis);
