@@ -151,6 +151,56 @@ const Sounds = (() => {
     } catch (err) { console.warn("Sound not played:", err.message); return false; }
   }
 
+  // Hold to confirm: a tone that climbs as the button fills, then a pop. Letting go drops it away.
+  let rising = null;
+  const LOW = 150, HIGH = 750;
+  function holdStart(ms, progress) {
+    if (!unlock()) return;
+    holdCancel();
+    const now = ctx.currentTime, end = now + ms / 1000;
+    const from = LOW * (HIGH / LOW) ** progress;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.05 + 0.1 * progress, now + 0.04);
+    gain.gain.linearRampToValueAtTime(0.18, Math.max(end, now + 0.05));
+    gain.connect(ctx.destination);
+    const tones = [["sine", 1, 1], ["triangle", 2.01, 0.25]].map(([type, ratio, level]) => {
+      const osc = ctx.createOscillator(), mix = ctx.createGain();
+      osc.type = type; mix.gain.value = level;
+      osc.frequency.setValueAtTime(from * ratio, now);
+      osc.frequency.exponentialRampToValueAtTime(HIGH * ratio, end);
+      osc.connect(mix).connect(gain);
+      osc.start(now);
+      osc.stop(end + 1); // in case nothing ever ends it
+      return osc;
+    });
+    rising = { gain, tones };
+  }
+  function holdCancel(fade = 0.12) {
+    if (!rising) return;
+    const { gain, tones } = rising, now = ctx.currentTime;
+    rising = null;
+    for (const p of [gain.gain, ...tones.map((o) => o.frequency)]) {
+      const v = p.value;
+      p.cancelScheduledValues(now);
+      p.setValueAtTime(v, now);
+    }
+    gain.gain.linearRampToValueAtTime(0, now + fade);
+    for (const o of tones) { o.frequency.linearRampToValueAtTime(o.frequency.value * 0.5, now + fade); o.stop(now + fade); }
+  }
+  function holdPop() {
+    holdCancel(0.02);
+    if (!unlock()) return;
+    const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.frequency.setValueAtTime(1100, now);
+    osc.frequency.exponentialRampToValueAtTime(170, now + 0.09);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.5, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.15);
+  }
+
   async function setOwn(user, kind, file) {
     if (file.size > MAX_BYTES) throw new Error("That file is too large (20 MB max).");
     if (!unlock()) throw new Error("This browser can't play sounds.");
@@ -173,6 +223,6 @@ const Sounds = (() => {
     synced.delete(user); // back to the shared sound
   }
 
-  return { KINDS, kindFor, span, unlock, sync, warm, wav, play, stop, ownClip, setOwn, setStart, clearOwn };
+  return { KINDS, kindFor, span, unlock, sync, warm, wav, play, stop, holdStart, holdCancel, holdPop, ownClip, setOwn, setStart, clearOwn };
 })();
 if (typeof module !== "undefined") module.exports = Sounds;
