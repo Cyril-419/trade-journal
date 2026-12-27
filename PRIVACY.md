@@ -25,11 +25,12 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 | Rank points | Worked out from your trades, plus the day and time you checked in and which trades you answered the plan question on | All members can see your points, rank and streak, and the journal shares those check-in times and answered trades to work them out. It never shares your ratings, your checklist or whether you followed your plan. |
 | Payouts you log: date, amount, account and an optional note | Shown on the calendar, your account balances and the Crew board | All members can view them. Only you can add, edit or delete yours. |
 | Chart screenshots you attach | Shown with the trade | All members, through short-lived private links. The storage bucket is not public. |
+| Sound clips you add for wins, losses and payouts (optional). Only the seconds that play are uploaded. | So they play on every device you sign in on | Only you. The storage bucket is not public. The organizer runs the database, so they could look there. |
 | Links to chart pictures you paste (optional) | Shown with the trade | All members. The picture stays on the site it came from. |
 
 **In your own browser only:**
 
-- Your own sound clips, if you add any in Settings, are kept in this browser and never uploaded.
+- A copy of the sound clips you add, so they play at once.
 - In solo mode (no shared journal), your trades and screenshots are kept in your browser's local storage and never leave your device.
 - Small preferences: theme, last instrument used, fee per contract, the cars you picked for Home, the last headlines shown on the News page, when the news banner last ran, the last review you closed on Home, and any extra name you ask to be called by.
 - When signed in, Supabase keeps your login session in local storage so you stay signed in.

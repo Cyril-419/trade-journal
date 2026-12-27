@@ -983,6 +983,7 @@ function renderSettings() {
 async function renderSoundSettings() {
   $("#soundsOn").checked = state.settings.sounds;
   const me = state.me.id, kinds = Object.entries(Sounds.KINDS);
+  await Sounds.sync(me);
   const own = await Promise.all(kinds.map(([kind]) => Sounds.ownClip(me, kind)));
   if (state.me?.id !== me) return;
   const act = (run) => async (e) => {
@@ -990,13 +991,13 @@ async function renderSoundSettings() {
     renderSoundSettings();
   };
   $("#soundList").replaceChildren(...kinds.map(([kind, k], i) => el("div", { class: "sound-row" },
-    el("div", { class: "sound-name" }, el("b", {}, k.label), el("small", { class: "muted" }, own[i] ? own[i].name : k.builtIn)),
+    el("div", { class: "sound-name" }, el("b", {}, k.label), el("small", { class: "muted" }, own[i] ? own[i].name : "No sound yet")),
     el("div", { class: "settings-row" },
-      el("button", { class: "btn small", type: "button", "aria-label": `Play the ${k.label.toLowerCase()} sound`, onclick: async () => { if (!await Sounds.play(me, kind)) toast("That sound couldn't play.", "bad"); } }, "Play"),
+      own[i] ? el("button", { class: "btn small", type: "button", "aria-label": `Play the ${k.label.toLowerCase()} sound`, onclick: async () => { if (!await Sounds.play(me, kind)) toast("That sound couldn't play.", "bad"); } }, "Play") : null,
       el("label", { class: "btn small" },
-        el("input", { type: "file", accept: "audio/*,video/mp4", hidden: true, "aria-label": `Your own ${k.label.toLowerCase()} sound`,
-          onchange: act(async (e) => { const f = e.target.files[0]; if (!f) return; await Sounds.setOwn(me, kind, f); Sounds.play(me, kind); }) }), "Use my own"),
-      own[i] ? el("button", { class: "btn ghost small", type: "button", onclick: act(() => { Sounds.stop(); return Sounds.clearOwn(me, kind); }) }, "Reset") : null),
+        el("input", { type: "file", accept: "audio/*,video/*", hidden: true, "aria-label": `Your own ${k.label.toLowerCase()} sound`,
+          onchange: act(async (e) => { const f = e.target.files[0]; if (!f) return; await Sounds.setOwn(me, kind, f); Sounds.play(me, kind); }) }), own[i] ? "Change" : "Add sound"),
+      own[i] ? el("button", { class: "btn ghost small", type: "button", onclick: act(() => { Sounds.stop(); return Sounds.clearOwn(me, kind); }) }, "Remove") : null),
     own[i] ? el("label", { class: "sound-start" }, "Start at second", el("input", { type: "number", min: "0", step: "0.5", inputmode: "decimal", value: String(own[i].start),
       onchange: act(async (e) => { await Sounds.setStart(me, kind, e.target.value); Sounds.play(me, kind); }) })) : null)));
 }

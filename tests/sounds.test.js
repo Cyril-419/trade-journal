@@ -1,8 +1,6 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const fs = require("node:fs");
-const path = require("node:path");
 const Sounds = require("../sounds.js");
 
 test("wins, losses and break even pick the right sound", () => {
@@ -24,6 +22,10 @@ test("a start past the end or a bad one still plays something", () => {
   assert.deepEqual(Sounds.span("win", 0.2, 0), { from: 0, length: 0.2 });
 });
 
-test("every built-in sound is in the repo", () => {
-  for (const kind of Object.keys(Sounds.KINDS)) assert.ok(fs.statSync(path.join(__dirname, "..", "sounds", kind + ".mp3")).size > 5000);
+test("only the part that plays is saved, as a WAV", () => {
+  const data = new Float32Array(1000 * 20).fill(0.5);
+  const out = Sounds.wav({ sampleRate: 1000, numberOfChannels: 1, length: data.length, getChannelData: () => data }, Sounds.span("win", 20, 5));
+  assert.equal(out.byteLength, 44 + 7000 * 2);
+  assert.equal(Buffer.from(out).toString("latin1", 0, 4), "RIFF");
+  assert.equal(new DataView(out).getInt16(44, true), 16383);
 });

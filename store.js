@@ -128,6 +128,10 @@
           r.readAsDataURL(blob);
         });
       },
+      // Solo sounds live only in this browser (sounds.js keeps them).
+      async soundPaths() { return null; },
+      async saveSound() { return null; },
+      async removeSound() {},
       async removeScreenshot() {},
       async removeScreenshotIfUnused() {},
       async screenshotUrl(path) { return window.ShotLink.isLink(path) ? window.ShotLink.imageUrl(path) : path; },
@@ -249,6 +253,30 @@
           }
         }
         return out;
+      },
+      // Your sound clips: { win: path, ... }, or null if the storage can't be read.
+      async soundPaths() {
+        const { data, error } = await sb.storage.from("sounds").list(user.id, { limit: 100, sortBy: { column: "created_at", order: "asc" } });
+        fail(error);
+        return Object.fromEntries((data || []).map((f) => [f.name.split("-")[0], `${user.id}/${f.name}`]));
+      },
+      async downloadSound(path) {
+        const { data, error } = await sb.storage.from("sounds").download(path);
+        fail(error);
+        return data;
+      },
+      async saveSound(kind, blob) {
+        const path = `${user.id}/${kind}-${S.newId()}.wav`;
+        const { error } = await sb.storage.from("sounds").upload(path, blob, { contentType: "audio/wav", upsert: false });
+        fail(error);
+        await this.removeSound(kind, path);
+        return path;
+      },
+      async removeSound(kind, keep) {
+        const { data, error } = await sb.storage.from("sounds").list(user.id, { limit: 100 });
+        fail(error);
+        const old = (data || []).map((f) => `${user.id}/${f.name}`).filter((p) => p !== keep && p.startsWith(`${user.id}/${kind}-`));
+        if (old.length) fail((await sb.storage.from("sounds").remove(old)).error);
       },
       async listTrades() {
         const out = [];
