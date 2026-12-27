@@ -385,6 +385,27 @@ create policy "delete own avatar" on storage.objects
   for delete to authenticated using (
     bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
+-- 4a2. Sounds ------------------------------------------------------------------
+-- Private bucket, files at <user id>/<file>. Each member can only reach their own clips.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('sounds', 'sounds', false, 3145728, array['audio/wav'])
+on conflict (id) do update
+  set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "read own sounds" on storage.objects;
+drop policy if exists "upload own sounds" on storage.objects;
+drop policy if exists "delete own sounds" on storage.objects;
+create policy "read own sounds" on storage.objects
+  for select to authenticated using (
+    bucket_id = 'sounds' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "upload own sounds" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'sounds' and public.is_member()
+    and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "delete own sounds" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'sounds' and (storage.foldername(name))[1] = auth.uid()::text);
+
 -- 4b. Privacy hardening ---------------------------------------------------------
 -- A trade can only point at a screenshot in its owner's own folder, so nobody can
 -- attach (and keep alive) someone else's image.

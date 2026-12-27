@@ -10,46 +10,47 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>WDT Trade Journal</title>
   <meta name="description" content="WDT Trade Journal: the group's shared futures journal for NQ, MNQ, ES, MES, gold and micro gold." />
-  <link rel="stylesheet" href="styles.css?v=20261227a" />
-  <link rel="stylesheet" href="brand.css?v=20261227a" />
-  <link rel="stylesheet" href="ranks.css?v=20261227a" />
-  <link rel="stylesheet" href="notebook.css?v=20261227a" />
-  <link rel="stylesheet" href="review.css?v=20261227a" />
-  <link rel="stylesheet" href="charts.css?v=20261227a" />
-  <link rel="stylesheet" href="news.css?v=20261227a" />
-  <link rel="stylesheet" href="looks.css?v=20261227a" />
-  <script src="boot.js?v=20261227a"></script>
-  <script src="config.js?v=20261227a" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261227b" />
+  <link rel="stylesheet" href="brand.css?v=20261227b" />
+  <link rel="stylesheet" href="ranks.css?v=20261227b" />
+  <link rel="stylesheet" href="notebook.css?v=20261227b" />
+  <link rel="stylesheet" href="review.css?v=20261227b" />
+  <link rel="stylesheet" href="charts.css?v=20261227b" />
+  <link rel="stylesheet" href="news.css?v=20261227b" />
+  <link rel="stylesheet" href="looks.css?v=20261227b" />
+  <script src="boot.js?v=20261227b"></script>
+  <script src="config.js?v=20261227b" defer></script>
   <script src="vendor/supabase-2.120.1.js" defer></script>
   <script src="vendor/chart-4.6.3.umd.min.js" defer></script>
-  <script src="shotlink.js?v=20261227a" defer></script>
-  <script src="stats.js?v=20261227a" defer></script>
-  <script src="store.js?v=20261227a" defer></script>
-  <script src="mindset.js?v=20261227a" defer></script>
-  <script src="edge.js?v=20261227a" defer></script>
-  <script src="ranks.js?v=20261227a" defer></script>
-  <script src="notebook.js?v=20261227a" defer></script>
-  <script src="review.js?v=20261227a" defer></script>
-  <script src="fx.js?v=20261227a" defer></script>
-  <script src="charts.js?v=20261227a" defer></script>
-  <script src="start.js?v=20261227a" defer></script>
-  <script src="import.js?v=20261227a" defer></script>
-  <script src="presets.js?v=20261227a" defer></script>
-  <script src="odds.js?v=20261227a" defer></script>
-  <script src="voice.js?v=20261227a" defer></script>
-  <script src="cars.js?v=20261227a" defer></script>
-  <script src="records.js?v=20261227a" defer></script>
-  <script src="looks.js?v=20261227a" defer></script>
-  <script src="share.js?v=20261227a" defer></script>
-  <script src="report.js?v=20261227a" defer></script>
-  <script src="news-data.js?v=20261227a" defer></script>
-  <script src="news.js?v=20261227a" defer></script>
-  <script src="globe.js?v=20261227a" defer></script>
-  <script src="news-page.js?v=20261227a" defer></script>
-  <script src="app.js?v=20261227a" defer></script>
-  <script src="ranks-ui.js?v=20261227a" defer></script>
-  <script src="notebook-page.js?v=20261227a" defer></script>
-  <script src="review-page.js?v=20261227a" defer></script>
+  <script src="shotlink.js?v=20261227b" defer></script>
+  <script src="stats.js?v=20261227b" defer></script>
+  <script src="store.js?v=20261227b" defer></script>
+  <script src="mindset.js?v=20261227b" defer></script>
+  <script src="edge.js?v=20261227b" defer></script>
+  <script src="ranks.js?v=20261227b" defer></script>
+  <script src="notebook.js?v=20261227b" defer></script>
+  <script src="review.js?v=20261227b" defer></script>
+  <script src="fx.js?v=20261227b" defer></script>
+  <script src="charts.js?v=20261227b" defer></script>
+  <script src="start.js?v=20261227b" defer></script>
+  <script src="import.js?v=20261227b" defer></script>
+  <script src="presets.js?v=20261227b" defer></script>
+  <script src="odds.js?v=20261227b" defer></script>
+  <script src="voice.js?v=20261227b" defer></script>
+  <script src="cars.js?v=20261227b" defer></script>
+  <script src="sounds.js?v=20261227b" defer></script>
+  <script src="records.js?v=20261227b" defer></script>
+  <script src="looks.js?v=20261227b" defer></script>
+  <script src="share.js?v=20261227b" defer></script>
+  <script src="report.js?v=20261227b" defer></script>
+  <script src="news-data.js?v=20261227b" defer></script>
+  <script src="news.js?v=20261227b" defer></script>
+  <script src="globe.js?v=20261227b" defer></script>
+  <script src="news-page.js?v=20261227b" defer></script>
+  <script src="app.js?v=20261227b" defer></script>
+  <script src="ranks-ui.js?v=20261227b" defer></script>
+  <script src="notebook-page.js?v=20261227b" defer></script>
+  <script src="review-page.js?v=20261227b" defer></script>
 </head>
 <body data-theme="dark" class="booting">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -495,6 +496,12 @@
               <h3>Cars on Home</h3>
               <label>Show <select id="carAlways"></select></label>
               <div id="carWeek" class="car-week"></div>
+            </div>
+            <div class="panel glass settings">
+              <h3>Sounds</h3>
+              <label class="switch"><input type="checkbox" id="soundsOn" /> <span>Play a sound when I log a trade or payout</span></label>
+              <div id="soundList"></div>
+              <p class="muted small">Add an audio or video file for each. Only you can hear yours, on every device you sign in on. Trades play up to 7 seconds, payouts up to 10.</p>
             </div>
             <div class="panel glass settings">
               <h3>Look</h3>
