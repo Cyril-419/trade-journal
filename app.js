@@ -2521,6 +2521,14 @@ function wire() {
   });
   $("#timeZone").addEventListener("change", (e) => { state.settings.timeZone = e.target.value === browserTz() ? "" : e.target.value; saveSettings(); renderAll(); toast("Time zone saved."); });
   $("#soundsOn").addEventListener("change", (e) => { state.settings.sounds = e.target.checked; saveSettings(); if (!e.target.checked) Sounds.stop(); });
+  // iPhones don't count the start of a press as a tap, so sound is switched on by any earlier tap.
+  document.addEventListener("click", () => { if (state.settings.sounds) Sounds.unlock(); }, true);
+  FX.onHold = (step, ms, progress) => {
+    if (step === "cancel") Sounds.holdCancel();
+    else if (!state.settings.sounds) return;
+    else if (step === "start") Sounds.holdStart(ms, progress);
+    else Sounds.holdPop();
+  };
   $("#carAlways").addEventListener("change", (e) => { state.settings.carAlways = e.target.value; saveSettings(); renderCar(); renderCarSettings(); toast("Car saved."); });
   $("#replayIntro").addEventListener("click", () => showIntro("#soloStart"));
 

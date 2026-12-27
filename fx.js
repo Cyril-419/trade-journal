@@ -62,6 +62,7 @@
   // ---------------------------------------------------------------- hold to confirm
   // The button fills while held. Let go early and it drains back. Works with mouse, touch,
   // and keyboard (hold Space or Enter). Ends with a pulse.
+  // FX.onHold, if set, hears about each step: "start" (ms left, how full), "cancel", "done".
   function hold(btn, onConfirm) {
     const ms = Number(btn.dataset.hold) || 900;
     let start = 0, raf = 0, progress = 0, holding = false, done = false;
@@ -75,6 +76,7 @@
           holding = false; done = true;
           btn.classList.remove("holding");
           pulse(btn, "ok");
+          window.FX.onHold?.("done");
           if (navigator.vibrate) navigator.vibrate(20);
           setTimeout(() => { progress = 0; paint(); done = false; }, 450);
           onConfirm();
@@ -91,6 +93,7 @@
       if (done || (e.button !== undefined && e.button !== 0)) return;
       holding = true;
       start = performance.now() - progress * ms;
+      window.FX.onHold?.("start", ms * (1 - progress), progress);
       btn.classList.add("holding");
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(tick);
@@ -98,6 +101,7 @@
     function up() {
       if (!holding) return;
       holding = false;
+      window.FX.onHold?.("cancel");
       btn.classList.remove("holding");
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(tick);
