@@ -26,6 +26,7 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **P&L share card** on Home: Day, Week, Month or Year. Save it as a 1080×1350 image (or share it straight from your phone). "Hide $" switches it to R.
 - **Shared journal** (Supabase): real logins, invite-only list, everyone can view everyone's trades, only you can edit or delete yours. Enforced by database rules.
 - **Crew** leaderboard by period, **Journal** with filters (instrument, side, result, dates), **Analytics** (weekday by session grid, best half hour, spread of results in R, and P&L by instrument, setup, weekday and side), **Calendar** of daily P&L with weekly totals (tap a day or week for its trades), current win or loss streak, equity curve, win rate, profit factor, average R, drawdown.
+- **Sounds** when you log a win, a loss or a payout. Turn them off or use your own clips in Settings (kept in your browser).
 - **UI**: glass design, tap pill glide, hold to confirm (delete), pulse to confirm (save), skeleton loading handoff, menus and sheets that open from where you tapped, velocity tilt on the P&L card, and a start screen where today's car lights up in the dark and you can move the light with your finger (`start.js`, plain WebGL). Respects "reduce motion".
 
 ## Files
@@ -60,6 +61,8 @@ cars.js         the cars on Home and which one shows each day
 cybertruck.webp the Cybertruck for the top of Home (our own 3D model and render)
 cars/           the other cars, same scene. cars/ink/ maps where each picture is bright, so P&L text crossing it gets darker
 cars/light/     the same cars in black, cut out for light mode, with the glowing arch on Home
+sounds.js       win, loss and payout sounds, and your own clips
+sounds/         the built-in sounds, made for this journal
 presets.js      prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
 report.js       the yearly report: one person's year, drawn as a PDF in the browser
 import.js       platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)

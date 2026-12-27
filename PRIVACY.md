@@ -29,6 +29,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 
 **In your own browser only:**
 
+- Your own sound clips, if you add any in Settings, are kept in this browser and never uploaded.
 - In solo mode (no shared journal), your trades and screenshots are kept in your browser's local storage and never leave your device.
 - Small preferences: theme, last instrument used, fee per contract, the cars you picked for Home, the last headlines shown on the News page, when the news banner last ran, the last review you closed on Home, and any extra name you ask to be called by.
 - When signed in, Supabase keeps your login session in local storage so you stay signed in.
