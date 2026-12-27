@@ -339,6 +339,38 @@ alter table public.checkins add column if not exists sleep text check (sleep in 
 alter table public.checkins add column if not exists pulls text[] not null default '{}'
   check (pulls <@ array['loss', 'win', 'missed', 'money', 'rush', 'bored']);
 
+-- 3i. Payout tracker and playbook --------------------------------------------------
+-- (Safe to run on an existing journal: it only adds what's missing.)
+-- Which payout plan an account is on: { plan } or { plan: "custom", days, dayMin, ... }. See js/payday.js.
+alter table public.accounts add column if not exists payout_rules jsonb
+  check (jsonb_typeof(payout_rules) = 'object' and pg_column_size(payout_rules) <= 1000);
+-- Private: your page for each setup is only visible to you.
+create table if not exists public.playbook (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 40),
+  about text not null default '' check (char_length(about) <= 200),
+  video text not null default '' check (char_length(video) <= 300),
+  rules text not null default '' check (char_length(rules) <= 4000),
+  avoid text not null default '' check (char_length(avoid) <= 1000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists playbook_one_page_a_setup on public.playbook (user_id, lower(name));
+alter table public.playbook enable row level security;
+drop policy if exists "read own playbook" on public.playbook;
+drop policy if exists "insert own playbook" on public.playbook;
+drop policy if exists "update own playbook" on public.playbook;
+drop policy if exists "delete own playbook" on public.playbook;
+create policy "read own playbook" on public.playbook
+  for select to authenticated using (user_id = auth.uid() and public.is_member());
+create policy "insert own playbook" on public.playbook
+  for insert to authenticated with check (user_id = auth.uid() and public.is_member());
+create policy "update own playbook" on public.playbook
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member());
+create policy "delete own playbook" on public.playbook
+  for delete to authenticated using (user_id = auth.uid() and public.is_member());
+
 -- 4. Screenshot storage --------------------------------------------------------
 -- Private bucket. Files live at <user id>/<file>. Members can view all, upload/delete only their own.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -443,7 +475,7 @@ revoke all on public.checkins from anon;
 -- Signed-in users need table access for the rules above to apply. Newer Supabase
 -- projects don't grant it automatically, so grant it here (the policies still decide
 -- which rows each person can see or change).
-grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts, public.trade_mindset, public.notes, public.checkins, public.reviews to authenticated;
+grant select, insert, update, delete on public.profiles, public.trades, public.accounts, public.payouts, public.trade_mindset, public.notes, public.checkins, public.reviews, public.playbook to authenticated;
 
 -- The trigger functions are only meant to run as triggers, never be called through the API.
 revoke execute on function public.check_trade_account() from public, anon, authenticated;

@@ -8,7 +8,7 @@
   const P = [];
   const add = (firm, plan, kind, size, o) => P.push({
     id: `${firm}|${plan}|${size}`.toLowerCase().replace(/[^a-z0-9|]/g, ""),
-    label: `${plan} ${size / 1000}K`, firm, kind, size,
+    label: `${plan} ${size / 1000}K`, plan, firm, kind, size,
     dd_type: "eod", dd_locks: true, lock_buffer: 100, daily_loss: null, profit_target: null, consistency: null, ...o,
   });
 
@@ -76,16 +76,20 @@
     add("Topstep", "Express Funded + daily limit", "funded", size, { max_dd: dd, daily_loss: dll, lock_buffer: 0 });
   }
 
-  // Accounts don't store the consistency rule, so look it up from the presets with the same firm and limits.
+  // The presets with the same firm and limits as an account.
+  function matching(a) {
+    const same = (x, y) => (Number(x) || 0) === (Number(y) || 0);
+    return P.filter((p) => p.firm === a.firm && p.kind === a.kind && p.dd_type === a.dd_type &&
+      ["size", "max_dd", "daily_loss", "profit_target"].every((k) => same(p[k], a[k])));
+  }
+  // Accounts don't store the evaluation's consistency rule, so look it up from the matching presets.
   // null when nothing matches, or when matching plans disagree.
   function consistencyFor(a) {
-    const same = (x, y) => (Number(x) || 0) === (Number(y) || 0);
-    const found = new Set(P.filter((p) => p.firm === a.firm && p.kind === a.kind && p.dd_type === a.dd_type &&
-      ["size", "max_dd", "daily_loss", "profit_target"].every((k) => same(p[k], a[k]))).map((p) => p.consistency));
+    const found = new Set(matching(a).map((p) => p.consistency));
     return found.size === 1 ? [...found][0] : null;
   }
 
-  const api = { consistencyFor, PRESETS: P, byId: (id) => P.find((p) => p.id === id) || null, firms: () => [...new Set(P.map((p) => p.firm))] };
+  const api = { matching, consistencyFor, PRESETS: P, byId: (id) => P.find((p) => p.id === id) || null, firms: () => [...new Set(P.map((p) => p.firm))] };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Presets = api;
 })(typeof window !== "undefined" ? window : globalThis);
