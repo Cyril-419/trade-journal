@@ -37,7 +37,7 @@ const state = {
   shot: null,          // new picture in the form: { blob, url }, { link }, { badLink } or { removed: true }
   feesTouched: false,
   loadedAt: 0,
-  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "", carAlways: "", carWeek: null, odds: null, sounds: true },
+  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, shareStyle: "art", lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "", carAlways: "", carWeek: null, odds: null, sounds: true },
 };
 const charts = {};
 const ui = {};
@@ -210,9 +210,11 @@ function handoff() {
 }
 
 // ---------------------------------------------------------------- render: home
+let freshCard = true; // opening Home brings a new picture behind the card
 function renderShareCard() {
   const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts, avatar: state.viewing === "all" ? null : state.avatars.get(state.viewing) });
-  ShareCard.renderCard($("#shareCard"), m);
+  CardStage.render(m, { fresh: freshCard });
+  if (!m.empty) freshCard = false; // trades still loading: keep the picture for when they're in
   return m;
 }
 
@@ -1079,7 +1081,7 @@ function showPage(name) {
   butlerTurn++;
   renderButler(name);
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
-  if (name === "home") { replayCount = true; renderHome(); }
+  if (name === "home") { replayCount = freshCard = true; renderHome(); ui.cardStage.refresh(); } else ui.cardStage?.rest();
   requestAnimationFrame(popNumbers);
   if (name === "crew") { renderCrew(); ui.crewPills.refresh(); }
   if (name === "journal") { renderJournal(); ui.journalViews.refresh(); }
@@ -2476,11 +2478,12 @@ function wire() {
   });
 
   // Share card
+  ui.cardStage = CardStage.start({ settings: () => state.settings, saveSettings, car: () => Cars.forDate(state.settings, new Date()), still: () => FX.reduced() || calm(), toast });
   $("#hideAmounts").addEventListener("change", (e) => { state.settings.hideAmounts = e.target.checked; saveSettings(); renderHero(); renderShareCard(); });
   const doExport = async (share, btn) => {
     try {
       const m = ShareCard.model({ trades: statsTrades(), payouts: viewPayouts(), period: state.period, name: viewName(), hideAmounts: state.settings.hideAmounts, avatar: state.viewing === "all" ? null : state.avatars.get(state.viewing) });
-      const res = await ShareCard.exportCard(m, { share });
+      const res = await ShareCard.exportCard(m, { share, scene: CardStage.scene() });
       if (res !== "cancelled") { FX.pulse(btn, "ok"); toast(res === "shared" ? "Shared." : "Image saved."); }
     } catch (err) { FX.pulse(btn, "bad"); toast("Couldn't make the image: " + err.message, "bad"); }
   };

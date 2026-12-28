@@ -43,7 +43,8 @@
     const paidList = payouts.filter((p) => p.date >= st.range.start && p.date <= st.range.end);
     const paidSum = S.sumPayouts(paidList);
     const paid = paidList.length ? (hideAmounts ? (paidList.length > 1 ? `${paidList.length} payouts` : "Got paid") : `Paid out ${fmtMoney(paidSum, false)}`) : null;
-    return { ...labels(period, st.range), name, avatar, tone, big, stats, symbols, paid, curve: st.curve, empty: !st.totalTrades && !paid };
+    return { ...labels(period, st.range), name, avatar, tone, big, stats, symbols, paid, curve: st.curve,
+      value: hideAmounts ? totalR : st.netPnl, format: hideAmounts ? fmtR : (n) => fmtMoney(S.round2(n)), empty: !st.totalTrades && !paid };
   }
 
   // ---------------------------------------------------------------- DOM card
@@ -274,18 +275,23 @@
     } catch { return null; }
   }
 
-  async function exportCard(m, { share = false } = {}) {
-    const avatarBitmap = m.avatar ? await loadBitmap(m.avatar) : null;
-    const blob = await toBlob(drawCard({ ...m, avatarBitmap }));
+  // `scene` is the picture or car behind the numbers. Without one, it's the plain card.
+  async function exportCard(m, { share = false, scene = null } = {}) {
+    const avatarBitmap = !scene && m.avatar ? await loadBitmap(m.avatar) : null;
+    const blob = await toBlob(scene ? CardArt.still(m, scene) : drawCard({ ...m, avatarBitmap }));
     const fileName = `pnl-${m.title.toLowerCase().replace(/\s+/g, "-")}-${new Date().toLocaleDateString("en-CA")}.png`;
-    const file = new File([blob], fileName, { type: "image/png" });
+    return deliver(new File([blob], fileName, { type: "image/png" }), share);
+  }
+
+  // Opens the share sheet, or saves the file.
+  async function deliver(file, share) {
     if (share && navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return "shared"; }
       catch (e) { if (e.name === "AbortError") return "cancelled"; }
     }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = fileName;
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     return "saved";
@@ -296,5 +302,5 @@
     catch { return false; }
   };
 
-  window.ShareCard = { model, renderCard, drawCard, exportCard, canShareFiles, fmtMoney };
+  window.ShareCard = { model, renderCard, drawCard, exportCard, deliver, canShareFiles, fmtMoney };
 })();

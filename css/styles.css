@@ -292,6 +292,9 @@ input[type="date"] { min-height: 2.6rem; }
   background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
+.share-card.pic { padding: 0; background: #000; }
+.share-card.pic::before { content: none; }
+.share-card canvas { display: block; width: 100%; height: 100%; }
 .share-card[data-tone="down"] { --a: #ff4d6d; --b: #ff9aab; --glow: rgba(255,77,109,0.45); }
 .share-card[data-tone="flat"] { --a: #ffffff; --b: #bdbdbd; --glow: rgba(255,255,255,0.22); }
 .sc-top { display: flex; align-items: center; justify-content: space-between; padding: 0.4rem 0.5rem 0; }
@@ -533,6 +536,7 @@ dialog.sheet.sheet-in::backdrop { animation: fadeIn 0.3s; }
   .form-row, .form-grid { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   #addTradeBtn { padding: 0.55rem 0.9rem; }
   .share-card { padding: 1.2rem; border-radius: 26px; }
+  .share-card.pic { padding: 0; }
   .sc-stat span { font-size: 0.95rem; }
 }
 
