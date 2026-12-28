@@ -39,7 +39,8 @@
     const set = (car) => [startPic(car), homePics(car, theme).src, homePics(car, theme).ink];
     const list = [...set(today)];
     if (!navigator.connection?.saveData) {
-      list.push(...pageCars.map((id) => pagePic(id, theme)), ...set(next), homePics(today, other).src, homePics(today, other).ink);
+      // The other look too, so a switch between light and dark has its cars ready.
+      list.push(...pageCars.map((id) => pagePic(id, theme)), ...set(next), homePics(today, other).src, homePics(today, other).ink, ...pageCars.map((id) => pagePic(id, other)));
     }
     const key = list.join();
     if (key === warmed) return;
