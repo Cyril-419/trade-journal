@@ -1,0 +1,78 @@
+/* Phones only: the round + beside the tab bar, the greeting in the top bar, and one line each where rows used to stack.
+   Loaded last. Light and dark share every size here; only colours may differ between them. */
+.plus-btn, .streak-row .short, #filterToggle .ic { display: none; }
+@media (max-width: 860px) {
+  /* The bottom: tabs on the left, + on the right. Full screen, they sit just above the home line. */
+  .app { --foot: max(0.6rem, calc(env(safe-area-inset-bottom) - 0.5rem)); }
+  body[data-theme] .sidebar.glass { right: calc(0.75rem + 72px); bottom: var(--foot); }
+  .plus-btn { display: grid; place-items: center; position: fixed; z-index: 18; /* under the shade when More is open */ right: 0.75rem; bottom: var(--foot); width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--accent); color: var(--on-accent); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.6); cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform 0.45s var(--spring); }
+  .plus-btn .ic { width: 28px; height: 28px; stroke-width: 2.2; pointer-events: none; }
+  .plus-btn .bolt, .plus-btn.held .plus { display: none; } .plus-btn.held .bolt { display: block; }
+  .plus-btn.pressed { transform: scale(0.9); } .plus-btn.held { transform: scale(1.14); }
+  .plus-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* The top: your picture, the greeting, •••. Looking at someone else, their name takes the greeting's place. */
+  .topbar { top: calc(0.6rem + env(safe-area-inset-top)); }
+  .topbar::before { inset-block-start: calc(-1.2rem - env(safe-area-inset-top)); }
+  .topbar :is(#quickBtn, #addTradeBtn) { display: none; }
+  .topbar .mine { flex: none; justify-content: center; width: 44px; height: 44px; padding: 0; }
+  .topbar .mine .avatar { width: 36px; height: 36px; }
+  .topbar .mine > :not(.avatar), .topbar .chip:not(.mine) ~ .butler { display: none; }
+  .topbar .top-actions { margin-left: auto; }
+  .topbar .icon-btn { width: 44px; height: 44px; }
+  .topbar .butler { flex: 1; min-width: 0; margin: 0; font-size: clamp(0.86rem, 3.86vw, 1.06rem); line-height: 1.25; letter-spacing: -0.015em; }
+  .page-top:not(.has-car) { display: none; }
+  .page-top.has-car { height: calc(min(34vw, 180px) + 6px); margin-bottom: 0.6rem; }
+  .page-top.has-car::before { top: calc(-6rem - env(safe-area-inset-top)); }
+  .stage-scene { top: calc(4.5rem + env(safe-area-inset-top)); }
+
+  /* Home: one line above the P&L. News first while it passes, then whatever still needs you; swipe for the rest. */
+  .top-line { display: flex; gap: 0.5rem; margin: 0 -0.6rem; padding: 0 0.6rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 0.6rem; scrollbar-width: none; overflow-anchor: none; }
+  .top-line::-webkit-scrollbar { display: none; }
+  .top-line > * { flex: 1 0 calc(100% - 2.4rem); min-width: 0; scroll-snap-align: start; order: 3; }
+  .top-line > :empty, .top-line > .hidden { display: none; }
+  .top-line > .news-line { order: 1; }
+  .top-line > #reviewRow { order: 4; }
+  .top-line > :has(> .streak-row) { order: 5; }
+  .top-line > :has(> .checkin-row.done) { order: 6; }
+  .top-line :is(.checkin-row, .streak-row), .top-line > .news-line { height: 50px; margin: 0 0 0.6rem; }
+  .top-line .review-row { margin: 0 0 0.6rem; } .top-line .review-row .checkin-row { margin: 0; }
+  .top-line .checkin-row, .top-line .checkin-row.done:has(.plan-line) { padding-block: 0; border-radius: 999px; }
+  .top-line .checkin-row:not(.done) { padding-right: 0.35rem; }
+  .top-line .checkin-row:not(.done) small { display: none; }
+  .top-line .checkin-row.done > span { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  .top-line .checkin-row.done > span > * { flex: none; }
+  .top-line .checkin-row.done > span > :last-child { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-line .streak-row { padding-block: 0; border-radius: 999px; }
+  .streak-row .short { display: inline; } .streak-row .full { display: none; }
+  .top-line .streak-row > span:last-child { min-width: 0; line-height: 1.25; }
+
+  /* Journal: the view, the sort, search and filters on one row. */
+  .journal-bar { gap: 0.5rem; margin-bottom: 0.8rem; scroll-margin-top: calc(4.6rem + env(safe-area-inset-top)); }
+  #journalViews { display: none; }
+  .journal-bar .toolbar { display: contents; }
+  .journal-bar > select, .toolbar #sortSelect { flex: 0 1 auto; width: auto; min-width: 0; max-width: none; height: 44px; min-height: 0; padding: 0 0.9rem; border-radius: 999px; font-weight: 600; text-overflow: ellipsis; }
+  .toolbar #sortSelect { order: 1; }
+  .toolbar > .btn { order: 2; flex: none; display: grid !important; grid-auto-flow: column; place-content: center; align-items: center; min-width: 44px; height: 44px; padding: 0; }
+  #journal-page[data-view="best"] .toolbar > .btn { display: none !important; }
+  .toolbar #searchToggle { margin-left: auto; }
+  .toolbar #filterToggle { order: 3; }
+  #filterToggle .ic { display: block; } .toolbar > .btn .ic { width: 20px; height: 20px; }
+  #filterToggle .filter-word { display: none; }
+  #filterToggle.on { padding: 0 0.8rem; } #filterToggle .filter-count { white-space: pre; }
+  .toolbar input[type="search"] { display: none; order: 1; flex: 1 1 0; height: 44px; border-radius: 999px; padding-inline: 1.1rem; }
+  .toolbar input[type="search"]::-webkit-search-cancel-button { display: none; }
+  .searching input[type="search"] { display: block; }
+  .journal-bar.searching > select, .searching .toolbar #sortSelect { display: none !important; }
+  .toolbar .filter-panel { order: 4; }
+  /* With a second kind of trade there is one more choice on the row, so the sort shrinks to its arrows. */
+  .journal-bar:has(#kindSelect:not(.hidden)) #sortSelect { flex: none; width: 44px; padding: 0; color: transparent; -webkit-appearance: none; appearance: none; background: var(--sort) center / 20px no-repeat, var(--field) !important; }
+  .journal-bar:has(#kindSelect:not(.hidden)) > select { flex: 1 1 5.2rem; padding: 0 0.6rem 0 0.8rem; }
+  .journal-bar:has(#kindSelect:not(.hidden)) #searchToggle { margin-left: 0; }
+  #sortSelect { --sort: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5v14M4.5 15.5 8 19l3.5-3.5M16 19V5M12.5 8.5 16 5l3.5 3.5'/%3E%3C/svg%3E"); }
+
+  /* Accounts: named while there's room, so it isn't mistaken for the + that logs a trade. */
+  #firmPills.hidden ~ #addAccountBtn { width: auto; height: 44px; padding: 0 1.1rem; border-radius: 999px; font-size: 0.95rem; font-weight: 600; }
+  #firmPills.hidden ~ #addAccountBtn .add-word { display: inline; }
+}

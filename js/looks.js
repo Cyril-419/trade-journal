@@ -184,6 +184,7 @@ function renderHighlights() {
 // Journal's three views share one page, so the filters carry over from the list to the days.
 function showJournalView(view) {
   $("#journal-page").dataset.view = view;
+  $("#viewSelect").value = view;
   if (view !== "days") daysShown = DAYS_AT_ONCE;
   renderJournal();
 }

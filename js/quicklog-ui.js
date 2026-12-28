@@ -31,7 +31,7 @@ function readQuickLog() {
     return box.replaceChildren(el("p", { class: "muted small" }, "Instrument, long or short, contracts, entry and exit. You can add a stop, a target, a time or a setup too, like "),
       el("p", { class: "muted small" }, "\"es short 1 5920 to 5912 stop 5925 9:35\""));
   }
-  if (other) return box.replaceChildren(el("p", { class: "muted small" }, "Quick log only reads futures. For forex and options, use + Log trade."));
+  if (other) return box.replaceChildren(el("p", { class: "muted small" }, "Quick log only reads futures. For forex and options, use Log trade."));
   const cell = (label, value, cls = "") => el("div", { class: `quick-cell ${label === "Setup" ? "wide" : ""}` }, el("small", {}, label), el("b", { class: cls }, value));
   const cells = [
     cell("Instrument", q.symbol || "–"), cell("Direction", q.side ? capital(q.side) : "–", q.side === "long" ? "pos" : q.side === "short" ? "neg" : ""),
@@ -90,6 +90,6 @@ function wireQuickLog() {
     if (!state.profile || document.body.classList.contains("at-intro") || $("#app").classList.contains("hidden")) return;
     if (e.target.closest("input, textarea, select, [contenteditable]") || $("dialog[open]")) return;
     e.preventDefault();
-    openQuickLog($("#quickBtn"));
+    openQuickLog(onPhone() ? $("#plusBtn") : $("#quickBtn"));
   });
 }
