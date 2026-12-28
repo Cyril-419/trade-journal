@@ -283,11 +283,18 @@
     return deliver(new File([blob], fileName, { type: "image/png" }), share);
   }
 
+  // Opened from an iPhone's Home Screen. Downloads do nothing there, so files can only leave through the share sheet.
+  const homeScreen = () => navigator.standalone === true;
+
   // Opens the share sheet, or saves the file.
   async function deliver(file, share) {
-    if (share && navigator.canShare?.({ files: [file] })) {
+    if ((share || homeScreen()) && navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return "shared"; }
-      catch (e) { if (e.name === "AbortError") return "cancelled"; }
+      catch (e) {
+        // iPhones also say "abort" when they couldn't read the file, and then no sheet ever opened.
+        if (e.name === "AbortError" && !/reading files/i.test(e.message)) return "cancelled";
+        if (homeScreen()) throw new Error(`the share menu didn't open (${e.name}). Tap again.`);
+      }
     }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(file);
@@ -302,5 +309,5 @@
     catch { return false; }
   };
 
-  window.ShareCard = { model, renderCard, drawCard, exportCard, deliver, canShareFiles, fmtMoney };
+  window.ShareCard = { model, renderCard, drawCard, exportCard, deliver, canShareFiles, homeScreen, fmtMoney };
 })();

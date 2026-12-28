@@ -265,6 +265,7 @@ input[type="date"] { min-height: 2.6rem; }
 .share-col { display: flex; flex-direction: column; gap: 0.9rem; align-items: stretch; }
 .share-col > .pill-group { align-self: center; }
 .share-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: center; }
+.video-hint { margin: 0; text-align: center; }
 .home-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .home-side .panel { margin: 0; }
 
