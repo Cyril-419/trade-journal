@@ -1965,10 +1965,8 @@ async function submitTrade(e, from) {
 function exportCsv() {
   const mine = state.trades.filter(isMine);
   if (!mine.length) return toast("You have no trades to export yet.");
-  const blob = new Blob([S.toCsv(mine, accountLabel, mindOf())], { type: "text/csv" });
-  const a = el("a", { href: URL.createObjectURL(blob), download: `my-trades-${today()}.csv` });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  ShareCard.deliver(new File([S.toCsv(mine, accountLabel, mindOf())], `my-trades-${today()}.csv`, { type: "text/csv" }), false)
+    .catch((err) => toast("Couldn't export your trades: " + err.message, "bad"));
 }
 
 // ----- yearly report: always your own year. The PDF is made while you look at the preview, because phones
@@ -2014,6 +2012,7 @@ function renderReport() {
 
 function saveReport(btn) {
   if (!reportFile) return renderReport(); // it failed, so this is the "Try again" tap
+  if (ShareCard.homeScreen()) return shareReport(btn); // downloads do nothing there; its menu has Save to Files
   const a = el("a", { href: URL.createObjectURL(reportFile), download: reportFile.name });
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
@@ -2021,7 +2020,7 @@ function saveReport(btn) {
 }
 async function shareReport(btn) {
   try { await navigator.share({ files: [reportFile] }); FX.pulse(btn, "ok"); }
-  catch (err) { if (err.name !== "AbortError") $("#reportError").textContent = "Couldn't share it. Save the PDF instead."; }
+  catch (err) { if (err.name !== "AbortError") $("#reportError").textContent = ShareCard.homeScreen() ? "The share menu didn't open. Tap again." : "Couldn't share it. Save the PDF instead."; }
 }
 
 // ----- platform import: pick file -> preview -> confirm

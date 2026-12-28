@@ -21,8 +21,16 @@
     return next.art;
   }
 
+  // An iPhone's own menu says Save Video. Other phones and computers word it their own way.
+  const iphone = () => /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+  function hint(on) {
+    $("videoHint").textContent = !on ? "" : iphone() ? "Tap Share video, then Save Video to put it in Photos." : "Tap Share video to save it or send it.";
+    $("videoHint").classList.toggle("hidden", !on);
+  }
+
   function dropVideo() {
-    video = null;
+    video = null; hint(false);
     if (!busy) $("saveVideoBtn").textContent = "Save video";
   }
 
@@ -75,15 +83,21 @@
   async function saveVideo(btn) {
     if (busy || !scene) return;
     // Phones only open the share sheet straight after a tap, so there it takes a second tap once the video is made.
-    if (video) { await hand(btn, true); return; }
+    if (video) {
+      try { await hand(btn, true); }
+      catch (err) { FX.pulse(btn, "bad"); hooks.toast("Couldn't share the video: " + err.message, "bad"); } // it's kept, so another tap can try again
+      return;
+    }
     const m = model, sc = scene;
     busy = true; btn.disabled = true;
     try {
       const made = await CardArt.record(m, sc, (k) => { btn.textContent = `Recording ${Math.round(k * 100)}%`; });
       busy = false; btn.disabled = false;
-      if (m !== model || sc !== scene) { btn.textContent = "Save video"; await ShareCard.deliver(made, false); hooks.toast("Video saved."); return; }
-      video = made;
-      if (navigator.canShare?.({ files: [made] })) { btn.textContent = "Share video"; hooks.toast("Your video is ready. Tap Share video."); }
+      const sheet = navigator.canShare?.({ files: [made] });
+      if ((m !== model || sc !== scene) && !(sheet && ShareCard.homeScreen())) { btn.textContent = "Save video"; await ShareCard.deliver(made, false); hooks.toast("Video saved."); return; }
+      // Kept as plain bytes: an iPhone can throw away a recording's file while the journal is in the background.
+      video = { bytes: await made.arrayBuffer(), name: made.name, type: made.type };
+      if (sheet) { btn.textContent = "Share video"; hint(true); hooks.toast("Your video is ready."); }
       else await hand(btn, false);
     } catch (err) {
       busy = false; btn.disabled = false; dropVideo();
@@ -92,10 +106,10 @@
   }
 
   async function hand(btn, share) {
-    const res = await ShareCard.deliver(video, share);
+    const res = await ShareCard.deliver(new File([video.bytes], video.name, { type: video.type }), share);
     if (res === "cancelled") return;
-    dropVideo();
-    FX.pulse(btn, "ok"); hooks.toast(res === "shared" ? "Shared." : "Video saved.");
+    if (res === "saved") dropVideo(); // after the share sheet it stays, to save it and then send it too
+    FX.pulse(btn, "ok"); hooks.toast(res === "shared" ? "Done." : "Video saved.");
   }
 
   // `hooks` are what this needs from the app: settings(), saveSettings(), car(), still(), toast().
