@@ -23,3 +23,8 @@
   .sidebar #trayBtn { display: flex; }
   .topbar .chip { max-width: calc(50vw - 440px); }
 }
+/* With the full width there is room for the page's car in the middle, under the menu, and the greeting beside it. */
+@media (min-width: 1280px) {
+  .page-car img { right: auto; left: 50%; width: 708px; margin-left: -354px; }
+  .page-top.has-car .butler { max-width: calc(50% - 350px); font-size: clamp(1.5rem, 2vw, 2rem); }
+}
