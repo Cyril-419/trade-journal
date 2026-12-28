@@ -1,0 +1,30 @@
+/* Wide screens: the menu lies along the top, so pages get the full width. Every page by name from 1360px;
+   a bit narrower and Playbook, Pass odds and Settings go under More. Below 1280px it doesn't fit next to the buttons, so the menu stays at the side (and at the bottom on phones). */
+.top-mark, #modeNote { display: none; }
+#pagesMenu .ic { width: 18px; height: 18px; }
+@media (min-width: 1280px) {
+  .app { display: block; }
+  body[data-theme] .sidebar.glass { position: fixed; z-index: 20; top: 1.2rem; left: 50%; transform: translateX(-50%); width: max-content; height: auto; padding: 5px; border-radius: 999px; }
+  .sidebar .brand, .sidebar-foot { display: none; }
+  .sidebar .pill-group.vertical { flex-direction: row; gap: 0; width: auto; overflow: visible; }
+  .sidebar .pill { height: 36px; padding: 0 0.58rem; gap: 0.35rem; font-size: 0.9rem; font-weight: 600; }
+  .sidebar .pill:not(.active) .ic { display: none; }
+  .sidebar .pill .ic { width: 17px; height: 17px; }
+  .sidebar #trayBtn { display: none; }
+  .top-mark { display: block; flex: none; width: 38px; height: 26px; margin-left: 0.25rem; }
+  .topbar .top-actions { margin-left: auto; }
+  .topbar .chip { max-width: calc(50vw - 514px); } /* a long name stops before the menu */
+  .topbar #viewingName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar::before { inset: -1.2rem -1rem -1rem; -webkit-mask-image: none; mask-image: none; }
+  #modeNote { display: block; margin: 0 0 1rem; text-align: center; }
+}
+@media (min-width: 1280px) and (max-width: 1359px) {
+  .sidebar .pill:is([data-page="playbook"], [data-page="odds"], [data-page="settings"]) { display: none; }
+  .sidebar #trayBtn { display: flex; }
+  .topbar .chip { max-width: calc(50vw - 440px); }
+}
+/* With the full width there is room for the page's car in the middle, under the menu, and the greeting beside it. */
+@media (min-width: 1280px) {
+  .page-car img { right: auto; left: 50%; width: 708px; margin-left: -354px; }
+  .page-top.has-car .butler { max-width: calc(50% - 350px); font-size: clamp(1.5rem, 2vw, 2rem); }
+}
