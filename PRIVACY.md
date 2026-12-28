@@ -41,8 +41,8 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 
 **What the journal does not do:**
 
-- No cookies for tracking, no analytics, no ads, no tracking pixels. The one thing embedded from another site is a YouTube video you add to your playbook, and its player only loads when you press play.
-- No fonts, scripts or libraries are loaded from other sites. Everything is served from the journal's own site, and the page's security policy blocks anything else except Supabase, pictures added by link from TradingView, Imgur or Gyazo, playbook videos from YouTube and, for headlines, GDELT (see below).
+- No cookies for tracking, no analytics, no ads, no tracking pixels. Two things are embedded from other sites: a YouTube video you add to your playbook, whose player only loads when you press play, and TradingView's calendar on the News page, which only loads when you open its Forecasts tab and counts its own visits (see below).
+- No fonts, scripts or libraries are loaded from other sites. Everything is served from the journal's own site, and the page's security policy blocks anything else except Supabase, pictures added by link from TradingView, Imgur or Gyazo, playbook videos from YouTube, the forecasts calendar from TradingView and, for headlines, GDELT (see below).
 - Your data is not sold, shared with advertisers, or sent to any AI service.
 - The journal doesn't ask for your real name, phone number, location or broker logins. Imported files are read inside your browser and only the trade fields above are saved, never the file itself. Platform account IDs are visible to the group, so leave that field empty if you'd rather keep them private.
 
@@ -53,6 +53,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 
 - **The GDELT Project** supplies the headlines on the News page, from its own site or from its public files on Google Cloud. Only when you open that page, your browser asks GDELT for recent market headlines, so GDELT or Google can see your IP address, like any site you visit. The request is the same for everyone and carries nothing about you or your trades. Opening a headline takes you to that publisher's own site.
 - **TradingView, Imgur and Gyazo** host pictures that members add by link. When you open a trade with one, or paste one, your browser loads the picture from that site, so the site can see your IP address. It isn't told which page or trade you came from. Deleting the trade removes the link, not the picture on that site.
+- **TradingView** also supplies the calendar in the Forecasts tab on the News page. Opening that tab loads it inside its own frame, so TradingView can see your IP address and which site it is on, and it records how its calendar is used. It can't see your trades or anything else in the journal.
 - **YouTube** (Google) hosts the videos you link in your playbook. Opening a setup with one loads its still picture from YouTube, and pressing play loads YouTube's player in its privacy-enhanced mode, so Google can see your IP address. The player is told which site it is on (YouTube won't play without that), not which setup you're reading.
 
 Chart.js and supabase-js are open-source code libraries copied into the site itself; they don't send data anywhere on their own.
