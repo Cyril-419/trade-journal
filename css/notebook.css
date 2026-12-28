@@ -56,7 +56,6 @@ body[data-theme] #noteForm textarea { background: transparent; border: 0; box-sh
 .book-switch { display: none !important; }
 @media (max-width: 860px) {
   /* The tab bar is full, so on phones the Notebook shares the Journal tab. */
-  .sidebar .pill[data-page="notebook"] { display: none; }
   .book-switch { display: grid !important; grid-template-columns: 1fr 1fr; margin-bottom: 1rem; width: 100%; }
   .book-switch .pill { text-align: center; min-height: 42px; }
   .book-top { grid-template-columns: minmax(0, 1fr); }

@@ -169,7 +169,7 @@ const READY_SAID = { Sharp: "Wait for your setup.", Okay: "Stick to the plan.", 
 // ---------------------------------------------------------------- Home: a nudge until you've checked in or traded, then your shape for the day
 function renderCheckinRow() {
   const box = $("#checkinRow"), day = checkinDay();
-  $("#checkinMenu").classList.toggle("hidden", !state.checkins);
+  ["#checkinMenu", "#checkinTile"].forEach((id) => $(id).classList.toggle("hidden", !state.checkins));
   const mine = state.checkins && viewingMe() && state.checkins.get(day);
   if (mine) return box.replaceChildren(el("button", { class: "checkin-row done glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
     readyShape(readyNumbers(mine)),
