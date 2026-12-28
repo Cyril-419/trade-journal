@@ -79,8 +79,6 @@
 .src-list small { display: block; color: var(--muted); }
 
 @media (max-width: 860px) {
-  .sidebar .pill[data-page="news"] { display: none; } /* opens from Home or the menu, like Pass odds */
-  body[data-page="news"] .sidebar .pill-glider { opacity: 0 !important; }
   .news-stats { grid-template-columns: 1fr 1fr; }
   .news-main { display: block; height: auto; }
   .globe-stage { height: min(100vw, 58svh); }

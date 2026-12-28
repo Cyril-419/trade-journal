@@ -72,7 +72,6 @@ body[data-theme] #quickText { font-size: 1.2rem; font-weight: 600; padding: 0.95
 .book-start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; }
 
 @media (max-width: 860px) {
-  .sidebar .pill[data-page="playbook"] { display: none; }
   .book-switch { grid-template-columns: repeat(3, 1fr) !important; }
   .pay-grid { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
   .pay-foot .btn { min-height: 40px; }

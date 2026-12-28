@@ -1071,13 +1071,30 @@ function setViewing(id) {
 }
 
 // ---------------------------------------------------------------- navigation
+// Which tab lights up. Phones have five pages on the bar, and the rest live under More.
+const MORE_PAGES = ["odds", "news", "settings"];
+const tabFor = (page) => {
+  if (!onPhone()) return page;
+  if (page === "notebook" || page === "playbook") return "journal"; // they share the Journal tab
+  return MORE_PAGES.includes(page) ? "more" : page;
+};
+function openTray(open) {
+  const tray = $("#tray");
+  if (tray.inert === !open) return;
+  if (open) FX.closeMenu();
+  tray.inert = !open;
+  document.body.classList.toggle("tray-open", open);
+  $("#trayBtn").setAttribute("aria-expanded", String(open));
+  $$("#tray button").forEach((b) => b.classList.toggle("current", b.dataset.go === document.body.dataset.page));
+}
 function showPage(name) {
   if (!document.getElementById(`${name}-page`)) name = "home";
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${name}-page`));
   document.body.dataset.page = name;
   renderPageCar(name);
   setTimeout(() => CarPics.warm(state.settings, Object.values(PAGE_CARS)).then(NewsPage.prepare), 1500);
-  ui.nav.set((name === "notebook" || name === "playbook") && onPhone() ? "journal" : name, { silent: true });
+  openTray(false);
+  ui.nav.set(tabFor(name), { silent: true });
   butlerTurn++;
   renderButler(name);
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
@@ -2325,7 +2342,7 @@ async function enterApp({ refreshed = false } = {}) {
   const page = pageInAddress();
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${page}-page`));
   document.body.dataset.page = page;
-  ui.nav.set((page === "notebook" || page === "playbook") && onPhone() ? "journal" : page, { silent: true, animate: false });
+  ui.nav.set(tabFor(page), { silent: true, animate: false });
   renderPageCar(page);
   if (!kept) showSkeletons();
   const show = () => {
@@ -2394,6 +2411,15 @@ async function catchUp() {
 // ---------------------------------------------------------------- wire up
 function wire() {
   ui.nav = FX.pills($("#nav"), (page) => showPage(page));
+  // More isn't a page, so its tap stops here and never reaches the pills.
+  $("#trayBtn").addEventListener("click", (e) => { e.stopPropagation(); openTray($("#tray").inert); });
+  $("#trayShade").addEventListener("click", () => openTray(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#tray").inert) { openTray(false); $("#trayBtn").focus(); } });
+  $("#tray").addEventListener("click", (e) => {
+    const go = e.target.closest("button")?.dataset.go;
+    if (!go) return;
+    if (go === "checkin") { openTray(false); openCheckin($("#trayBtn")); } else showPage(go);
+  });
   NewsPage.init({ el, icon, tz: myTz, toast, openPage: () => showPage("news"), isOpen: () => $("#news-page").classList.contains("active") });
   ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderHero(); renderSessionClock(); renderAccountStrip(); renderShareCard(); popNumbers(); });
   ui.journalViews = FX.pills($("#journalViews"), showJournalView);
@@ -2467,13 +2493,8 @@ function wire() {
     if (action === "report") openReport($("#moreBtn"));
     if (action === "import") openImport($("#moreBtn"));
     if (action === "checkin") openCheckin($("#moreBtn"));
-    if (action === "odds") showPage("odds");
-    if (action === "notebook") showPage("notebook");
-    if (action === "playbook") showPage("playbook");
-    if (action === "news") showPage("news");
     if (action === "payout") { state.editing = null; openPayout(null, $("#moreBtn")); }
     if (action === "theme") toggleTheme(e.target.closest("button"), e);
-    if (action === "settings") showPage("settings");
     if (action === "signout") { clearDraft(); clearNoteDrafts(); clearReviewDraft(); await forgetJournal(); await Store.signOut(); state.trades = []; state.notes = state.reviews = state.playbook = null; showIntro("#loginForm"); }
   });
 
