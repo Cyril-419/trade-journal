@@ -10,6 +10,7 @@
 
   const style = () => hooks.settings().shareStyle || "art";
   const still = () => hooks.still() || document.hidden;
+  const onScreen = (box) => { const r = box.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
   const key = () => JSON.stringify([model, scene?.art?.id ?? scene?.car?.id]);
 
   function pick(tone) {
@@ -49,6 +50,7 @@
     $("saveVideoBtn").classList.toggle("hidden", !CardArt.videoType());
     stop?.(); stop = null;
     if (animate && !still()) stop = CardArt.play(node, m, scene);
+    else if (animate && hooks.counting() && onScreen(box)) stop = CardArt.countUp(node, m, scene, Tally.LENGTH);
     else CardArt.draw(node.getContext("2d"), m, scene);
   }
 

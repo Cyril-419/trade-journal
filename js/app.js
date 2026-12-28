@@ -1045,6 +1045,7 @@ function renderAll() {
   ({ home: renderHome, journal: renderJournal, notebook: renderNotebook, playbook: renderPlaybook, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, news: NewsPage.open }[page] || renderHome)();
   renderButler(page);
   popNumbers();
+  Tally.again();
   if ($("#noteModal").open) renderNoteLinks(); // a trade it links to may have changed
   noticeRankUp();
 }
@@ -1059,7 +1060,7 @@ function popNumbers() {
     const key = page.id + i, text = n.textContent;
     if (shownNumbers.get(key) === text) return;
     shownNumbers.set(key, text);
-    if (calm()) return;
+    if (calm() || Tally.active()) return;
     n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop");
     n.style.animationDelay = `${Math.min(i, 10) * 25}ms`;
   });
@@ -2321,8 +2322,18 @@ function showIntro(which) {
   document.body.classList.remove("booting");
 }
 
-// After a refresh the page is simply back: nothing fades in or counts up.
+// After a refresh the page is simply back: nothing fades in. Only the numbers count up (tally.js).
 const calm = () => document.body.classList.contains("calm");
+
+const SCROLL_KEY = "wdt-scroll"; // how far down the page you were, so a refresh leaves you there
+addEventListener("pagehide", () => { try { sessionStorage.setItem(SCROLL_KEY, String(Math.round(scrollY))); } catch { /* storage disabled */ } });
+function countUpAgain() {
+  let top = 0;
+  try { top = Number(sessionStorage.getItem(SCROLL_KEY)) || 0; } catch { /* storage disabled */ }
+  popNumbers(); // remembers the real numbers first, so none of them pops afterwards
+  window.scrollTo({ top, behavior: "instant" });
+  Tally.start(popNumbers);
+}
 
 async function enterApp({ refreshed = false } = {}) {
   // What's on this device shows first, and the download that is already under way brings it up to date.
@@ -2354,6 +2365,7 @@ async function enterApp({ refreshed = false } = {}) {
     if (calm()) document.body.classList.remove("loading"); else handoff();
     renderFrame();
     showPage(pageInAddress());
+    if (refreshed) countUpAgain();
     noticeRankUp();
     if (state.settings.sounds) (window.requestIdleCallback || setTimeout)(() => state.me && Sounds.warm(state.me.id));
   };
@@ -2502,7 +2514,7 @@ function wire() {
   });
 
   // Share card
-  ui.cardStage = CardStage.start({ settings: () => state.settings, saveSettings, car: () => Cars.forDate(state.settings, new Date()), still: () => FX.reduced() || calm(), toast });
+  ui.cardStage = CardStage.start({ settings: () => state.settings, saveSettings, car: () => Cars.forDate(state.settings, new Date()), still: () => FX.reduced() || calm(), counting: () => Tally.active(), toast });
   $("#hideAmounts").addEventListener("change", (e) => { state.settings.hideAmounts = e.target.checked; saveSettings(); renderHero(); renderShareCard(); });
   const doExport = async (share, btn) => {
     try {

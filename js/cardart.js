@@ -66,7 +66,7 @@
   const heading = (m) => (/^\d{4}$/.test(m.sub) ? `${m.title} ${m.sub}` : `${m.title}, ${m.sub}`);
 
   // ------------------------------------------------------------------ a picture behind the numbers
-  function drawArt(ctx, m, { art, img }, t) {
+  function drawArt(ctx, m, { art, img }, t, count) {
     const grey = art.kind === "cut", zoom = 1 + 0.05 * Math.min(1, t / LENGTH); // a slow push in
     ctx.fillStyle = grey ? "#bababa" : "#000"; ctx.fillRect(0, 0, W, H);
     ctx.drawImage(img, (W - W * zoom) / 2, (H - H * zoom) / 2, W * zoom, H * zoom);
@@ -82,7 +82,7 @@
     ctx.shadowColor = grey ? "rgba(0,0,0,.75)" : "rgba(0,0,0,.7)"; ctx.shadowBlur = 26 * blur; ctx.shadowOffsetY = 2 * blur;
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#fff";
     ctx.font = `700 46px ${FAM}`; small(heading(m), W / 2, 128);
-    fit(ctx, m.big, 800, 178, W - 130); ctx.fillText(amount(m, k), W / 2, 745);
+    fit(ctx, m.big, 800, 178, W - 130); ctx.fillText(amount(m, Math.min(k, count)), W / 2, 745);
     plLine(ctx, m, k, grey);
     ctx.globalAlpha = ease((t - 1.9) / 0.7);
     stats(m).forEach((s, i) => {
@@ -96,7 +96,7 @@
 
   // ------------------------------------------------------------------ the car: its lights come on, one by one
   // The picture holds six tiles, one per light. Added together they light the car.
-  function drawCar(ctx, m, { img }, t) {
+  function drawCar(ctx, m, { img }, t, count) {
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
     const lights = [ease((t - 0.1) / 0.25), ease(t - 0.9), ease(t - 1.3) * 0.9, ease((t - 1.1) / 1.2), ease((t - 1.2) / 1.2) * 0.6, ease(t - 1.3) * 0.7];
     const tw = img.naturalWidth / 3, th = img.naturalHeight / 2;
@@ -116,7 +116,7 @@
     ctx.save();
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     ctx.fillStyle = "#a3a3a3"; ctx.font = `500 34px ${FAM}`; ctx.fillText(heading(m), W / 2, 92);
-    ctx.fillStyle = color; fit(ctx, m.big, 800, 128, W - 120); ctx.fillText(amount(m, k), W / 2, 222);
+    ctx.fillStyle = color; fit(ctx, m.big, 800, 128, W - 120); ctx.fillText(amount(m, Math.min(k, count)), W / 2, 222);
     plLine(ctx, m, k);
     ctx.globalAlpha = ease((t - 2.4) / 0.7);
     stats(m).forEach((s, i) => {
@@ -134,15 +134,31 @@
     return { ...scene, img: await load(scene.art ? artSrc(scene.art) : CarPics.url(CarPics.startPic(scene.car))) };
   }
   // Draws at the size of the canvas it's given. Shadows don't scale by themselves, so they're told how much.
-  function draw(ctx, m, scene, t = LENGTH) {
+  // `count` is how far the big number has counted (0 to 1), for when only that moves.
+  function draw(ctx, m, scene, t = LENGTH, count = 1) {
     blur = ctx.canvas.width / W;
     ctx.save(); ctx.scale(blur, blur);
-    (scene.art ? drawArt : drawCar)(ctx, m, scene, t);
+    (scene.art ? drawArt : drawCar)(ctx, m, scene, t, count);
     ctx.restore();
   }
 
   function canvas() { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; }
   function still(m, scene) { const c = canvas(); draw(c.getContext("2d"), m, scene); return c; }
+
+  // Counts the big number up on a card that is otherwise all there (after a refresh). Returns a way to stop it.
+  function countUp(node, m, scene, ms) {
+    const ctx = node.getContext("2d");
+    let frame, start;
+    const step = (now) => {
+      start ??= now;
+      const t = Math.min(1, (now - start) / ms);
+      draw(ctx, m, scene, LENGTH, ease(t));
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    draw(ctx, m, scene, LENGTH, 0);
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }
 
   // Plays the card once on `node`. Returns a way to stop it.
   function play(node, m, scene, onEnd) {
@@ -202,5 +218,5 @@
     return new File(parts, `pnl-${m.title.toLowerCase().replace(/\s+/g, "-")}-${new Date().toLocaleDateString("en-CA")}.${mp4 ? "mp4" : "webm"}`, { type: mp4 ? "video/mp4" : "video/webm" });
   }
 
-  window.CardArt = { W, H, load, artSrc, ready, draw, still, play, canvas, videoType, record };
+  window.CardArt = { W, H, load, artSrc, ready, draw, still, countUp, play, canvas, videoType, record };
 })();

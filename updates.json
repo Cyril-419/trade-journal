@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-28c",
+    "notes": [
+      { "title": "Numbers count up", "text": "Refresh any page and your results count up to where they are." }
+    ]
+  },
+  {
     "id": "2026-12-28b",
     "notes": [
       { "title": "Smoother Journal tabs", "text": "Trades, Notebook and Playbook share one car, and the highlight slides between them." }
