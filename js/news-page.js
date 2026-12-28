@@ -260,7 +260,7 @@
     // One nudge per release if the journal is open when it gets close.
     if (w?.stage === "now" && w.gap <= 15 * N.MIN && told !== w.event.key) { told = w.event.key; toast(`${w.together.map((e) => e.short).join(" + ")} in ${N.countdown(w.gap)}. Mind your open trades.`); }
     // Never pushes the page down while you're reading further along.
-    if ((running && !arriving) || !box.parentElement.offsetHeight || (!arriving && scrollY > 8) || !N.bannerDue(w, seen, now)) return;
+    if ((running && !arriving) || !box.closest(".page").offsetHeight || (!arriving && scrollY > 8) || !N.bannerDue(w, seen, now)) return;
     running = true;
     const text = bannerText(now, w), done = () => finish(w);
     const line = el("span", { class: "nl-text", onanimationend: done }, el("b", {}, text[0]), ...text.slice(1).map((t) => el("span", {}, t)));
@@ -271,6 +271,7 @@
     line.style.setProperty("--run", `${((line.offsetWidth + line.parentElement.clientWidth) / PACE).toFixed(1)}s`);
     clearTimeout(still);
     if (FX.reduced()) still = setTimeout(done, 15_000); // no movement: it just stays long enough to read
+    box.parentElement.scrollLeft = 0; // on a phone it shares one line with the other rows, and goes first
     if (!arriving) FX.fold(box, true);
   }
   async function finish(w, atOnce) {

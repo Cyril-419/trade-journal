@@ -267,5 +267,28 @@
       .catch(() => {}).then(() => { node.style.overflow = ""; });
   }
 
-  window.FX = { pills, pulse, hold, menu, closeMenu, openSheet, tilt, reduced, confetti, fold };
+  // ---------------------------------------------------------------- one button, two jobs: a tap, or a press of about half a second
+  // .held shows the press has landed. The second job starts when you let go, because iPhones only open the keyboard then.
+  function press(btn, onTap, onHold) {
+    let timer = 0, from = null, skip = 0;
+    const reset = () => { clearTimeout(timer); btn.classList.remove("pressed", "held"); };
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      reset();
+      from = e;
+      btn.classList.add("pressed");
+      timer = setTimeout(() => { btn.classList.add("held"); if (navigator.vibrate) navigator.vibrate(15); }, 450);
+    });
+    btn.addEventListener("pointermove", (e) => { if (from && !btn.classList.contains("held") && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 14) reset(); });
+    btn.addEventListener("pointerup", () => {
+      const held = btn.classList.contains("held");
+      reset();
+      if (held) { skip = performance.now() + 500; onHold(btn); }
+    });
+    ["pointercancel", "pointerleave"].forEach((t) => btn.addEventListener(t, reset));
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+    btn.addEventListener("click", () => { if (performance.now() > skip) onTap(btn); });
+  }
+
+  window.FX = { pills, pulse, press, hold, menu, closeMenu, openSheet, tilt, reduced, confetti, fold };
 })();

@@ -450,7 +450,7 @@ function renderHome() {
   });
 
   const recent = S.sortByDate(trades).slice(-6).reverse();
-  $("#recentTrades").replaceChildren(...(recent.length ? recent.map((t) => tradeItem(t)) : [el("p", { class: "muted" }, viewingMe() ? "No trades yet. Tap + Log trade to add your first." : "No trades yet.")]));
+  $("#recentTrades").replaceChildren(...(recent.length ? recent.map((t) => tradeItem(t)) : [el("p", { class: "muted" }, viewingMe() ? "No trades yet. Tap + to add your first." : "No trades yet.")]));
 }
 
 function tradeItem(t, open = openDetail) {
@@ -552,7 +552,8 @@ function renderFilterState() {
   const on = JOURNAL_FILTERS.map((x) => $(x)).filter((f) => f.value);
   const day = (v) => new Date(v + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const label = (f) => f.id === "fromFilter" ? `From ${day(f.value)}` : f.id === "toFilter" ? `To ${day(f.value)}` : f.selectedOptions[0].textContent;
-  $("#filterToggle").textContent = on.length ? `Filters · ${on.length}` : "Filters";
+  $("#filterToggle .filter-count").textContent = on.length ? ` · ${on.length}` : "";
+  $("#filterToggle").setAttribute("aria-label", on.length ? `Filters, ${on.length} on` : "Filters");
   $("#filterToggle").classList.toggle("on", on.length > 0);
   $("#filterClear").disabled = !on.length;
   $("#filterChips").replaceChildren(...on.map((f) => el("button", { class: "chip-s", type: "button", "aria-label": `Remove filter: ${label(f)}`,
@@ -563,7 +564,19 @@ function openFilters(open) {
   $("#filterPanel").hidden = !open;
   $("#filterToggle").setAttribute("aria-expanded", String(open));
   // On a phone the panel is taller than what's left of the screen, so bring its top up.
-  if (window.matchMedia("(max-width: 860px)").matches) $(".toolbar").scrollIntoView({ block: "start", behavior: FX.reduced() ? "auto" : "smooth" });
+  if (window.matchMedia("(max-width: 860px)").matches) $(".journal-bar").scrollIntoView({ block: "start", behavior: FX.reduced() ? "auto" : "smooth" });
+}
+
+// Phones: search is a button until you need it. Closing it clears what you typed, so nothing stays hidden by surprise.
+function openSearch(open) {
+  const input = $("#searchInput"), had = input.value;
+  $(".journal-bar").classList.toggle("searching", open);
+  $("#searchToggle").replaceChildren(icon(open ? "x" : "search"));
+  $("#searchToggle").setAttribute("aria-label", open ? "Close search" : "Search trades");
+  $("#searchToggle").setAttribute("aria-expanded", String(open));
+  if (open) return input.focus({ preventScroll: true });
+  input.value = "";
+  if (had) renderJournal();
 }
 
 function renderPayoutList() {
@@ -1015,6 +1028,8 @@ function renderViewing() {
   $("#viewingYou").classList.toggle("hidden", !(viewingMe() && state.names.size > 1));
   $("#viewingAvatar").replaceWith(state.viewing === "all" ? el("span", { class: "avatar", id: "viewingAvatar" }, icon("crew")) : Object.assign(avatarEl(state.viewing), { id: "viewingAvatar" }));
   $("#viewingBtn").classList.toggle("single", state.names.size < 2);
+  $("#viewingBtn").classList.toggle("mine", viewingMe()); // a phone then shows only your picture, beside the greeting
+  $("#viewingBtn").setAttribute("aria-label", `Showing ${$("#viewingName").textContent}`);
 }
 
 // The parts around the page.
@@ -2527,6 +2542,7 @@ function wire() {
   ui.symbolPills = FX.pills($("#symbolPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
   ui.kindPills = $$("[data-kind-pills]").map((g) => FX.pills(g, pickKind));
   $("#kindSelect").addEventListener("change", (e) => pickKind(e.target.value));
+  $("#viewSelect").addEventListener("change", (e) => ui.journalViews.set(e.target.value));
   ui.kindFormPills = FX.pills($("#kindFormPills"), switchKind);
   ui.pairPills = FX.pills($("#pairPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
   ui.tickerPills = FX.pills($("#tickerPills"), (v) => {
@@ -2586,7 +2602,16 @@ function wire() {
   });
   $("#notMemberOut").addEventListener("click", async () => { await forgetJournal(); await Store.signOut(); showIntro("#loginForm"); });
 
+  // On a phone the greeting sits in the top bar, beside your picture.
+  const phone = matchMedia("(max-width: 860px)");
+  const placeButler = () => (phone.matches ? $("#viewingBtn").after($("#butler")) : $("#pageTop").append($("#butler")));
+  phone.addEventListener("change", placeButler);
+  placeButler();
+  // The strip behind the phone's clock follows the theme.
+  new MutationObserver(() => { $('meta[name="theme-color"]').content = document.body.dataset.theme === "light" ? "#c9c9c9" : "#000000"; }).observe(document.body, { attributeFilter: ["data-theme"] });
+
   // Top bar
+  FX.press($("#plusBtn"), (btn) => openForm(null, btn), openQuickLog);
   $("#addTradeBtn").addEventListener("click", (e) => openForm(null, e.currentTarget));
   $("#viewingBtn").addEventListener("click", (e) => {
     if (state.names.size < 2) return;
@@ -2603,6 +2628,7 @@ function wire() {
     const action = e.target.closest("button")?.dataset.action;
     if (!action) return;
     FX.closeMenu();
+    if (action === "quick") openQuickLog($("#moreBtn"));
     if (action === "export") exportCsv();
     if (action === "report") openReport($("#moreBtn"));
     if (action === "import") openImport($("#moreBtn"));
@@ -2700,6 +2726,9 @@ function wire() {
 
   // Journal
   ["#groupCopies", "#searchInput", "#accountFilter", "#sessionFilter", "#symbolFilter", "#sideFilter", "#resultFilter", "#fromFilter", "#toFilter"].forEach((s) => $(s).addEventListener("input", renderJournal));
+  openSearch(false);
+  $("#searchToggle").addEventListener("click", () => openSearch(!$(".journal-bar").classList.contains("searching")));
+  $("#searchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); }); // puts the keyboard away
   $("#filterToggle").addEventListener("click", () => openFilters($("#filterPanel").hidden));
   $("#filterDone").addEventListener("click", () => { openFilters(false); $("#filterToggle").focus({ preventScroll: true }); });
   $("#filterClear").addEventListener("click", () => { JOURNAL_FILTERS.forEach((x) => { $(x).value = ""; }); renderJournal(); $("#filterDone").focus({ preventScroll: true }); });

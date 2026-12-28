@@ -164,5 +164,5 @@ function renderStreakRow() {
   box.replaceChildren(el(g.length ? "button" : "div", { class: `streak-row glass ${worse || !enough ? "caution" : ""}`, type: g.length ? "button" : null,
     onclick: g.length ? (e) => openTradeList(`Your next trade after ${x.after}+ losses`, g, [], e.currentTarget) : null },
     el("span", { class: "streak-pips", "aria-hidden": "true" }, ...Array.from({ length: Math.min(6, x.count) }, () => el("i"))),
-    el("span", {}, el("b", {}, `${x.count} losses in a row`), el("small", {}, text))));
+    el("span", {}, el("b", {}, `${x.count} losses in a row`), el("small", {}, el("span", { class: "full" }, text), el("span", { class: "short" }, enough ? `Your next one wins ${Math.round(s.winRate)}% of the time` : "Slow down, wait for your setup")))));
 }
