@@ -3,7 +3,7 @@
 "use strict";
 
 (function () {
-  const LENGTH = 1000; // ms, all numbers together
+  const LENGTH = 1600; // ms, all numbers together
   // Money, percentages, R, "1.33x" and the calendar's short "+1.2k". Names like "50K eval" and dates don't match.
   const RESULT = /(?<![\w.,$])([+\-−]?)(\$?)(\d[\d,]*(?:\.\d+)?)(%|R(?!\w)|x(?!\w)|[kKM](?!\w))?/g;
   const PLAIN = /(?<!of |\/|[\d.,])\d[\d,]*(?:\.\d+)?/g;
