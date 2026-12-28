@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-28e",
+    "notes": [
+      { "title": "Cars without the box", "text": "The car sits straight on the page again, below your name and the buttons." }
+    ]
+  },
+  {
     "id": "2026-12-28d",
     "notes": [
       { "title": "Light and dark line up", "text": "Every page keeps its shape when you switch, so only the colours change." }
