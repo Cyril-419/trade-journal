@@ -125,7 +125,7 @@ function renderForm(trades) {
   box.classList.toggle("hidden", !last.length);
   const word = { win: "Won", loss: "Lost" };
   box.replaceChildren(...last.map((t) => {
-    const o = S.outcome(t), label = `${word[o] || "Break even"} ${signedMoney(S.tradePnl(t))}, ${t.symbol}, ${t.date}`;
+    const o = S.outcome(t), label = `${word[o] || "Break even"} ${signedMoney(S.tradePnl(t))}, ${S.titleOf(t)}, ${t.date}`;
     return el("button", { type: "button", class: o, title: label, "aria-label": label, onclick: (e) => openDetail(t, e.currentTarget) });
   }));
 }
@@ -165,8 +165,8 @@ function tradePic(t) {
 const winSteps = (n, shown = Math.min(n, 24)) => el("span", { class: "stat-steps", "aria-hidden": "true" }, ...Array.from({ length: shown }, (_, i) => el("i", { style: `height:${30 + 70 * (i + 1) / shown}%;opacity:${0.4 + 0.6 * (i + 1) / shown}` })));
 
 function renderHighlights() {
-  const b = Records.bests(statsTrades());
-  const about = (t) => [`${t.symbol} ${t.side}`, t.setup, monthDay(t.date)].filter(Boolean).join(" · ");
+  const b = Records.bests(pageTrades());
+  const about = (t) => [`${S.titleOf(t)} ${S.sideWord(t)}`, t.setup, monthDay(t.date)].filter(Boolean).join(" · ");
   const span = (from, to) => (from === to ? monthDay(from) : `${monthDay(from)} to ${monthDay(to)}`);
   const card = (label, value, cls, note, pic, open) => el("button", { class: "best glass", type: "button", onclick: (e) => open(e.currentTarget) }, el("small", {}, label), el("b", { class: cls }, value), el("small", {}, note), pic);
   const cards = [

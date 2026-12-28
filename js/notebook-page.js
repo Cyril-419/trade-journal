@@ -174,13 +174,13 @@ function renderNoteLinks() {
   const on = Notes.linkedTrades({ trade_ids: [...links] }, rows, all);
   const picking = !$("#notePick").classList.contains("hidden");
   $("#noteLinks").replaceChildren(...on.map((t) => el("div", { class: "note-link" }, tradeItem(t),
-    el("button", { class: "icon-btn", type: "button", "aria-label": `Unlink ${t.symbol} from ${shortDay(t.date)}`, onclick: () => linkTrade(t, false) }, icon("x")))));
+    el("button", { class: "icon-btn", type: "button", "aria-label": `Unlink ${S.titleOf(t)} from ${shortDay(t.date)}`, onclick: () => linkTrade(t, false) }, icon("x")))));
   $("#notePickBtn").classList.toggle("hidden", !rows.length);
   $("#notePickBtn").textContent = picking ? "Done" : on.length ? "+ Link another" : "+ Link a trade";
   $("#notePickBtn").setAttribute("aria-expanded", String(picking));
   if (!picking) return;
   const words = $("#notePickSearch").value.toLowerCase().split(/\s+/).filter(Boolean), used = new Set(on);
-  const found = rows.filter((t) => !used.has(t) && words.every((w) => `${t.symbol} ${t.side} ${t.setup} ${t.date} ${shortDay(t.date)} ${S.outcome(t)}`.toLowerCase().includes(w)));
+  const found = rows.filter((t) => !used.has(t) && words.every((w) => `${S.titleOf(t)} ${S.kindOf(t)} ${S.sideWord(t)} ${t.setup} ${t.date} ${shortDay(t.date)} ${S.outcome(t)}`.toLowerCase().includes(w)));
   $("#notePickList").replaceChildren(...(found.length ? found.slice(0, 20).map((t) => tradeItem(t, () => linkTrade(t, true))) : [el("p", { class: "muted small" }, "No other trades match.")]),
     found.length > 20 ? el("p", { class: "muted small" }, `Showing the newest 20 of ${found.length}. Search to find older ones.`) : "");
 }

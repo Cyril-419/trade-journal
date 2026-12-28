@@ -1,4 +1,4 @@
-// Pure calculation functions for futures trades: no DOM, no storage, no network.
+// Pure calculation functions for futures, forex and options trades: no DOM, no storage, no network.
 // Kept separate from app.js so they can be unit tested with Node.
 
 (function (root) {
@@ -16,6 +16,20 @@
     GC:  { name: "Gold",               short: "GC",  pointValue: 100, tick: 0.1,  micro: false },
     MGC: { name: "Micro Gold",         short: "MGC", pointValue: 10,  tick: 0.1,  micro: true },
   };
+  // The seven major pairs. The dollar is on one side of each, so P&L never needs a rate from anywhere else.
+  // pip = the usual unit of movement, dp = decimals a price is quoted in.
+  const LOT = 100000;
+  const FOREX = {
+    "EUR/USD": { name: "Euro / Dollar", pip: 0.0001, dp: 5 },
+    "USD/JPY": { name: "Dollar / Yen", pip: 0.01, dp: 3 },
+    "GBP/USD": { name: "Pound / Dollar", pip: 0.0001, dp: 5 },
+    "USD/CAD": { name: "Dollar / Canadian", pip: 0.0001, dp: 5 },
+    "AUD/USD": { name: "Aussie / Dollar", pip: 0.0001, dp: 5 },
+    "USD/CHF": { name: "Dollar / Swiss", pip: 0.0001, dp: 5 },
+    "NZD/USD": { name: "Kiwi / Dollar", pip: 0.0001, dp: 5 },
+  };
+  const SHARES = 100; // one US option contract covers 100 shares
+  const KINDS = [{ id: "futures", name: "Futures" }, { id: "forex", name: "Forex" }, { id: "options", name: "Options" }];
   const ALIASES = { GOLD: "GC", "MICRO GOLD": "MGC", MICROGOLD: "MGC", MGOLD: "MGC" };
 
   // Accepts platform spellings: "NQZ6", "MNQH26", "/ESH6", "ES 03-26", "NQ MAR26", "CON.F.US.MNQ.H26".
@@ -35,12 +49,52 @@
   const pointValue = (symbol) => (INSTRUMENTS[canonicalSymbol(symbol)] || {}).pointValue || 1;
   const tickSize = (symbol) => (INSTRUMENTS[canonicalSymbol(symbol)] || {}).tick || 0.01;
 
+  // "eurusd", "EUR-USD" and "EUR/USD" are the same pair. null when it isn't one of ours.
+  function pairOf(s) {
+    const six = String(s || "").toUpperCase().replace(/[^A-Z]/g, ""), pair = `${six.slice(0, 3)}/${six.slice(3)}`;
+    return FOREX[pair] ? pair : null;
+  }
+
+  // ---- Futures, forex or options ----------------------------------------------
+  const kindOf = (t) => t.kind || "futures"; // trades from before there were three
+  // What trades are grouped by. An option keeps apart from a future with the same letters (ES is also a stock).
+  const groupOf = (t) => (kindOf(t) === "options" ? `${t.symbol} options` : t.symbol);
+  const groupName = (group) => (INSTRUMENTS[group] || FOREX[group] || {}).name || "";
+  const titleOf = (t) => (kindOf(t) === "options" ? `${t.symbol} ${t.strike} ${t.opt_type}` : t.symbol);
+  const sideWord = (t) => (kindOf(t) === "options" ? (t.side === "short" ? "sold" : "bought") : t.side);
+  const sizeText = (t) => (kindOf(t) === "forex" ? `${Number(t.qty).toFixed(2)} lots` : String(t.qty));
+  const priceText = (t, p) => (p === null || p === undefined ? "–" : Number(p).toFixed(kindOf(t) === "forex" ? FOREX[t.symbol]?.dp ?? 5 : 2));
+
+  // Dollars for a move of `pts`. When the dollar comes first in a pair (USD/JPY) the profit is in the other
+  // currency, and the price the trade closed at turns it back into dollars.
+  function dollars(t, pts, closedAt) {
+    const kind = kindOf(t), size = pts * Number(t.qty);
+    if (kind === "options") return size * SHARES;
+    if (kind === "forex") return (size * LOT) / (t.symbol.startsWith("USD/") ? Number(closedAt) : 1);
+    return size * pointValue(t.symbol);
+  }
+  // The smallest move worth noticing: a tick, a tenth of a pip, a cent of premium.
+  const tickOf = (t) => (kindOf(t) === "forex" ? (FOREX[t.symbol]?.pip || 0.0001) / 10 : kindOf(t) === "options" ? 0.01 : tickSize(t.symbol));
+
   // ---- One trade ------------------------------------------------------------
   const dir = (t) => (t.side === "short" ? -1 : 1);
 
   // Points captured per contract (positive = in your favour).
   function tradePoints(t) {
-    return round2((Number(t.exit) - Number(t.entry)) * dir(t));
+    const pts = (Number(t.exit) - Number(t.entry)) * dir(t);
+    return kindOf(t) === "forex" ? Math.round(pts * 1e5) / 1e5 : round2(pts); // a pip is far smaller than a cent
+  }
+  const tradePips = (t) => Math.round((tradePoints(t) / (FOREX[t.symbol]?.pip || 0.0001)) * 10) / 10;
+
+  // How far it went, in the words of its market. `short` fits a table cell.
+  function moveText(t, short = false) {
+    const pts = tradePoints(t), plus = pts > 0 ? "+" : "";
+    if (kindOf(t) === "forex") return `${short ? plus : ""}${tradePips(t)} pips`;
+    if (kindOf(t) === "options") {
+      const pct = Math.round((Number(t.exit) / Number(t.entry) - 1) * 100);
+      return short ? plus + pts.toFixed(2) : `Premium ${pct > 0 ? "up" : pct < 0 ? "down" : "flat"}${pct ? ` ${Math.abs(pct)}%` : ""}`;
+    }
+    return short ? plus + pts : `${pts} pts · ${tradeTicks(t)} ticks`;
   }
 
   function tradeTicks(t) {
@@ -49,7 +103,7 @@
 
   // Dollar P&L after fees.
   function tradePnl(t) {
-    return round2(tradePoints(t) * Number(t.qty) * pointValue(t.symbol) - Number(t.fees || 0));
+    return round2(dollars(t, tradePoints(t), t.exit) - Number(t.fees || 0));
   }
 
   // Dollars at risk between entry and stop, or null without a usable stop.
@@ -57,14 +111,14 @@
     const stop = Number(t.stop);
     if (!(stop > 0)) return null;
     const pts = (Number(t.entry) - stop) * dir(t);
-    return pts > 0 ? round2(pts * Number(t.qty) * pointValue(t.symbol)) : null;
+    return pts > 0 ? round2(dollars(t, pts, stop)) : null;
   }
 
   function plannedReward(t) {
     const target = Number(t.target);
     if (!(target > 0)) return null;
     const pts = (target - Number(t.entry)) * dir(t);
-    return pts > 0 ? round2(pts * Number(t.qty) * pointValue(t.symbol)) : null;
+    return pts > 0 ? round2(dollars(t, pts, target)) : null;
   }
 
   // Result in R (multiples of the risk you planned). null when there's no valid stop.
@@ -77,9 +131,10 @@
   function levelWarnings(t) {
     const out = [];
     const e = Number(t.entry), s = Number(t.stop), tp = Number(t.target);
-    const long = t.side !== "short";
-    if (s > 0 && (long ? s >= e : s <= e)) out.push(`Stop should be ${long ? "below" : "above"} entry for a ${long ? "long" : "short"}`);
-    if (tp > 0 && (long ? tp <= e : tp >= e)) out.push(`Target should be ${long ? "above" : "below"} entry for a ${long ? "long" : "short"}`);
+    const long = t.side !== "short", opt = kindOf(t) === "options";
+    const from = opt ? "the premium" : "entry", kind = opt ? `an option you ${sideWord(t)}` : `a ${long ? "long" : "short"}`;
+    if (s > 0 && (long ? s >= e : s <= e)) out.push(`Stop should be ${long ? "below" : "above"} ${from} for ${kind}`);
+    if (tp > 0 && (long ? tp <= e : tp >= e)) out.push(`Target should be ${long ? "above" : "below"} ${from} for ${kind}`);
     return out;
   }
 
@@ -122,7 +177,7 @@
       best: pnls.length ? Math.max(...pnls) : 0,
       worst: pnls.length ? Math.min(...pnls) : 0,
       maxDrawdown: maxDrawdown(trades),
-      contracts: sum(trades.map((t) => Number(t.qty) || 0)),
+      contracts: round2(sum(trades.map((t) => Number(t.qty) || 0))),
       fees: round2(sum(trades.map((t) => Number(t.fees) || 0))),
       avgR: rs.length ? round2(sum(rs) / rs.length) : null,
     };
@@ -265,10 +320,10 @@
     const out = [], groups = new Map();
     for (const t of trades) {
       if (!t.copy_group) { out.push(t); continue; }
-      const key = [t.copy_group, t.user_id, t.symbol, t.side, t.date, t.entry, t.exit].join("|");
+      const key = [t.copy_group, t.user_id, titleOf(t), t.expiry, t.side, t.date, t.entry, t.exit].join("|");
       const g = groups.get(key);
       if (!g) { const m = { ...t, copies: 1, accounts: [t.account_id] }; groups.set(key, m); out.push(m); continue; }
-      g.qty += Number(t.qty); g.fees = round2(Number(g.fees) + Number(t.fees || 0));
+      g.qty = round2(Number(g.qty) + Number(t.qty)); g.fees = round2(Number(g.fees) + Number(t.fees || 0));
       g.copies += 1; g.accounts.push(t.account_id);
       if (g.stop !== t.stop) g.stop = null; // risk per copy may differ; R needs one stop
     }
@@ -441,9 +496,9 @@
 
   // One running total per instrument, best first. `recent` is its last 10 trades (or the
   // newer half of fewer), once there are 8 to go on.
-  function instrumentLines(trades) {
+  function instrumentLines(trades, groupBy = groupOf) {
     const by = new Map();
-    for (const t of sortByDate(trades)) { if (!by.has(t.symbol)) by.set(t.symbol, []); by.get(t.symbol).push(t); }
+    for (const t of sortByDate(trades)) { const k = groupBy(t); if (!by.has(k)) by.set(k, []); by.get(k).push(t); }
     return [...by].map(([symbol, list]) => {
       let run = 0;
       const curve = [0, ...list.map((t) => (run = round2(run + tradePnl(t))))];
@@ -588,7 +643,7 @@
 
   // ---- CSV -----------------------------------------------------------------
   // id, account and copy_group let a file come back in without duplicating or unlinking trades.
-  const CSV_FIELDS = ["date", "entry_time", "exit_time", "session", "symbol", "side", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"];
+  const CSV_FIELDS = ["date", "entry_time", "exit_time", "session", "symbol", "side", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes", "kind", "opt_type", "strike", "expiry"];
 
   function csvEscape(value) {
     let s = String(value ?? "");
@@ -613,7 +668,8 @@
 
   // Everything typed into a trade, as one string: two trades that match are the same trade.
   const tradeSignature = (t) => JSON.stringify([t.date, t.entry_time || "", t.symbol, t.side, Number(t.qty), Number(t.entry), Number(t.exit),
-    t.stop ?? null, t.target ?? null, Number(t.fees || 0), t.setup || "", String(t.notes || "").replace(/\s+/g, " ").trim()]);
+    t.stop ?? null, t.target ?? null, Number(t.fees || 0), t.setup || "", String(t.notes || "").replace(/\s+/g, " ").trim(),
+    ...(kindOf(t) === "options" ? [t.opt_type, Number(t.strike), t.expiry] : [])]);
 
   // Rows from this journal's own CSV that aren't in the journal yet. Matches on the trade's id first
   // (so an edited trade isn't added again), then on its contents for older exports without ids.
@@ -682,15 +738,21 @@
   const optNum = (v) => (v === "" || v === null || v === undefined || isNaN(Number(v)) ? null : Number(v));
 
   function normalizeTrade(rec) {
+    // A pair is forex even when nothing says so, as in a CSV made by hand.
+    const kind = KINDS.some((k) => k.id === rec.kind) ? rec.kind : pairOf(rec.symbol) ? "forex" : "futures", opt = kind === "options";
+    const symbol = opt ? String(rec.symbol || "").trim().toUpperCase().slice(0, 12) : (kind === "forex" && pairOf(rec.symbol)) || canonicalSymbol(rec.symbol);
     return {
       id: rec.id || newId(),
       user_id: rec.user_id || null,
       date: String(rec.date || "").slice(0, 10),
-      symbol: canonicalSymbol(rec.symbol),
+      kind, symbol,
+      opt_type: opt && ["call", "put"].includes(String(rec.opt_type).toLowerCase()) ? String(rec.opt_type).toLowerCase() : null,
+      strike: opt ? optNum(rec.strike) : null,
+      expiry: opt && /^\d{4}-\d{2}-\d{2}/.test(rec.expiry || "") ? String(rec.expiry).slice(0, 10) : null,
       side: String(rec.side || "long").toLowerCase() === "short" ? "short" : "long",
       qty: Number(rec.qty),
       entry: Number(rec.entry),
-      exit: Number(rec.exit),
+      exit: optNum(rec.exit) ?? NaN, // blank is not 0: an option can close at 0
       stop: optNum(rec.stop),
       target: optNum(rec.target),
       fees: Number(rec.fees || 0),
@@ -709,10 +771,17 @@
 
   function validateTrade(t) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date) || isNaN(new Date(t.date).getTime())) return "date must be YYYY-MM-DD";
-    if (!t.symbol) return "instrument is required";
-    if (!(t.qty > 0) || !Number.isInteger(t.qty)) return "contracts must be a whole number above 0";
-    if (!(t.entry > 0)) return "entry price must be greater than 0";
-    if (!(t.exit > 0)) return "exit price must be greater than 0";
+    const kind = kindOf(t), opt = kind === "options";
+    if (!t.symbol) return opt ? "ticker is required" : "instrument is required";
+    if (kind === "forex" && !FOREX[t.symbol]) return "pair must be one of the seven majors";
+    if (opt && !t.opt_type) return "pick call or put";
+    if (opt && !(t.strike > 0)) return "strike must be greater than 0";
+    if (opt && !t.expiry) return "expiry is required";
+    if (opt && t.expiry < t.date) return "expiry can't be before the trade date";
+    if (kind === "forex" ? !(t.qty >= 0.01) : !(t.qty > 0) || !Number.isInteger(t.qty)) return kind === "forex" ? "lots must be 0.01 or more" : "contracts must be a whole number above 0";
+    if (!(t.entry > 0)) return `entry ${opt ? "premium" : "price"} must be greater than 0`;
+    if (opt && !(t.exit >= 0)) return "exit premium is missing. If it went to 0, turn on Expired worthless";
+    if (!opt && !(t.exit > 0)) return "exit price must be greater than 0";
     if (t.stop !== null && !(t.stop > 0)) return "stop loss must be greater than 0";
     if (t.target !== null && !(t.target > 0)) return "take profit must be greater than 0";
     if (!(t.fees >= 0)) return "fees can't be negative";
@@ -724,13 +793,14 @@
     const out = [], e = Number(t.entry), x = Number(t.exit);
     const off = (a, b) => Math.abs(a - b) / b;
     const pct = (n) => Math.round(n * 100) + "%";
+    if (todayStr && t.date > todayStr) out.push("The date is in the future");
+    if (kindOf(t) === "options") return out; // premiums double and halve all the time
     if (e > 0 && x > 0 && off(x, e) > 0.05) out.push(`Exit ${x} is ${pct(off(x, e))} away from your entry ${e}`);
     for (const [k, v] of [["Stop", t.stop], ["Target", t.target]]) if (e > 0 && v > 0 && off(v, e) > 0.1) out.push(`${k} ${v} is ${pct(off(v, e))} away from your entry ${e}`);
     // Compare with this instrument's last trade, if it was within a month.
-    const last = sortByDate(recent.filter((r) => r.id !== t.id && r.symbol === t.symbol && r.date <= t.date)).at(-1);
+    const last = sortByDate(recent.filter((r) => r.id !== t.id && groupOf(r) === groupOf(t) && r.date <= t.date)).at(-1);
     if (e > 0 && last && Date.parse(t.date) - Date.parse(last.date) < 31 * 86400000 && off(e, last.entry) > 0.2)
       out.push(`Entry ${e} is far from your last ${t.symbol} trade at ${last.entry}`);
-    if (todayStr && t.date > todayStr) out.push("The date is in the future");
     return out;
   }
 
@@ -743,7 +813,8 @@
   }
 
   const api = {
-    INSTRUMENTS, canonicalSymbol, pointValue, tickSize,
+    INSTRUMENTS, FOREX, KINDS, canonicalSymbol, pairOf, pointValue, tickSize, tickOf,
+    kindOf, groupOf, groupName, titleOf, sideWord, sizeText, priceText, moveText, tradePips,
     tradePnl, tradePoints, tradeTicks, plannedRisk, plannedReward, rMultiple, levelWarnings, outcome,
     summary, equityCurve, maxDrawdown, groupPnl, pnlByWeekday, weekdayBars, dailyPnl,
     SESSIONS, tradingDay, tradingToday, sessionAt, sessionOf, nyClock, byTradingDay, weekdaySessionGrid, halfHours, standout, rSpread, streak, instrumentLines, afterLosses, MIN_SAMPLE, monthWeeks, sessionName, normalizePayout, validatePayout, sumPayouts, dailyPayouts,

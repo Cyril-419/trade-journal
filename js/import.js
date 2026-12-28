@@ -89,7 +89,7 @@
   function makeTrade(o, platform) {
     const t = S.normalizeTrade({
       date: o.open.date, entry_time: o.open.time, exit_time: o.close?.time,
-      symbol: o.symbol, side: o.side, qty: o.qty,
+      kind: "futures", symbol: o.symbol, side: o.side, qty: o.qty,
       entry: Math.round(o.entry * 1e4) / 1e4,
       exit: Math.round(o.exit * 1e4) / 1e4,
       fees: S.round2(o.fees || 0),

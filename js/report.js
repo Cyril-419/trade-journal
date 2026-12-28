@@ -36,9 +36,9 @@
       const s = S.summary(once.filter(mine));
       return { label, trades: s.totalTrades, winRate: s.wins + s.losses ? s.winRate : null, fees: s.fees, net: s.netPnl, paidOut: S.sumPayouts(ps.filter(mine)) };
     });
-    const instruments = [...new Set(once.map((t) => t.symbol))].map((symbol) => {
-      const s = S.summary(once.filter((t) => t.symbol === symbol));
-      return { label: symbol, name: S.INSTRUMENTS[symbol]?.name || "", trades: s.totalTrades, winRate: s.wins + s.losses ? s.winRate : null, fees: s.fees, net: s.netPnl };
+    const instruments = [...new Set(once.map(S.groupOf))].map((group) => {
+      const mine = once.filter((t) => S.groupOf(t) === group), s = S.summary(mine);
+      return { label: mine[0].symbol, name: S.kindOf(mine[0]) === "options" ? "Options" : S.groupName(group), trades: s.totalTrades, winRate: s.wins + s.losses ? s.winRate : null, fees: s.fees, net: s.netPnl };
     }).sort((a, b) => b.net - a.net);
     const days = Object.entries(S.dailyPnl(ts)).sort((a, b) => b[1].pnl - a[1].pnl);
     const accountName = (id) => accounts.find((a) => a.id === id)?.name || "No account";

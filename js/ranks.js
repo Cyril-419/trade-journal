@@ -71,7 +71,7 @@
     const risk = S.plannedRisk(t) === null ? null : Math.abs(t.entry - t.stop);
     if (risk === null) return false;
     const past = (t.side === "short" ? t.exit - t.stop : t.stop - t.exit);
-    return past > Math.max(risk * 0.1, 4 * S.tickSize(t.symbol)) + 1e-9;
+    return past > Math.max(risk * 0.1, 4 * S.tickOf(t)) + 1e-9;
   }
 
   // What one day earned: { checkin: 20, logged: 20, ... }. `checkedAt` is when they checked in, or undefined.

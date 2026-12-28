@@ -151,6 +151,25 @@ create trigger trades_account_owner before insert or update on public.trades
 -- (Safe to run on an existing journal: it only adds what's missing.)
 alter table public.trades add column if not exists session text check (session in ('asia', 'london', 'nyam', 'nypm'));
 
+-- 3c-2. Forex and options ---------------------------------------------------------
+-- Trades from before this are futures. Lots can be 0.50, and an option can close at 0.
+alter table public.trades add column if not exists kind text not null default 'futures' check (kind in ('futures', 'forex', 'options'));
+alter table public.trades add column if not exists opt_type text check (opt_type in ('call', 'put'));
+alter table public.trades add column if not exists strike numeric check (strike > 0);
+alter table public.trades add column if not exists expiry date;
+do $$ begin
+  if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'trades' and column_name = 'qty') = 'integer' then
+    alter table public.trades alter column qty type numeric;
+  end if;
+end $$;
+alter table public.trades drop constraint if exists trades_exit_check;
+alter table public.trades add constraint trades_exit_check check (exit > 0 or (kind = 'options' and exit = 0));
+alter table public.trades drop constraint if exists trades_kind_fields;
+alter table public.trades add constraint trades_kind_fields check (
+  (kind = 'forex' or qty = trunc(qty))
+  and case when kind = 'options' then opt_type is not null and strike is not null and expiry is not null
+      else opt_type is null and strike is null and expiry is null end);
+
 create table if not exists public.payouts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,

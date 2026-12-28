@@ -347,7 +347,7 @@ $("#checkinModal").addEventListener("click", (e) => {
 
 // ---------------------------------------------------------------- Analytics: how you showed up
 function renderCheckinReport() {
-  const box = $("#checkinPanels"), trades = statsTrades();
+  const box = $("#checkinPanels"), trades = pageTrades();
   if (!viewingMe() || !state.checkins?.size || !trades.length) return box.replaceChildren();
   const r = Ranks.report(trades, state.checkins);
   const panel = (title, ...kids) => el("div", { class: "panel glass" }, el("h3", {}, title), ...kids);

@@ -1,5 +1,12 @@
 [
   {
+    "id": "2026-12-28g",
+    "notes": [
+      { "title": "Forex and options", "text": "Pick Futures, Forex or Options at the top when you log a trade." },
+      { "title": "See one type at a time", "text": "Log a second type and Journal, Analytics and Calendar can show just one." }
+    ]
+  },
+  {
     "id": "2026-12-28f",
     "notes": [
       { "title": "Forecasts on News", "text": "See what is expected before CPI, jobs and other big US releases." }
