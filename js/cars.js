@@ -4,7 +4,7 @@
 (function (root) {
   // Goes at the end of every car picture's address. It only changes when a picture does, so an update to the app
   // doesn't make everyone download the cars again. tests/cars.test.js says what it should be.
-  const VERSION = "?c=b647a15567";
+  const VERSION = "?c=e9eff33798";
 
   // Every picture is 2080x972 and fades to pure black at its edges, so any of them fits the scene.
   const CARS = [
