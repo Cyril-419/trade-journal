@@ -2648,7 +2648,8 @@ function wire() {
     } catch (err) { FX.pulse(btn, "bad"); toast("Couldn't make the image: " + err.message, "bad"); }
   };
   $("#saveCardBtn").addEventListener("click", (e) => doExport(false, e.currentTarget));
-  if (ShareCard.canShareFiles()) {
+  // In the Home Screen app, Save image already opens the share menu.
+  if (ShareCard.canShareFiles() && !ShareCard.homeScreen()) {
     $("#shareCardBtn").classList.remove("hidden");
     $("#shareCardBtn").addEventListener("click", (e) => doExport(true, e.currentTarget));
   }
