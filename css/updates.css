@@ -1,0 +1,21 @@
+/* The "New update" pill and its patch notes (updates.js). Under the menus and the phone's tab bar. */
+.update-pill { position: fixed; z-index: 15; left: 50%; bottom: calc(1.6rem + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 1.2rem); display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.55rem 0.45rem 1.1rem; border-radius: 999px; white-space: nowrap; animation: updateIn 0.45s var(--spring); }
+body[data-theme] .update-pill.glass { background: var(--sheet-solid); }
+.update-pill .btn { padding: 0.42rem 0.95rem; }
+.update-pill .update-link { padding: 0.5rem 0.1rem; border: 0; background: none; color: var(--muted); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+body[data-theme] .update-pill .update-x { padding: 0.45rem; border-color: transparent; background: none; box-shadow: none; color: var(--muted); }
+.update-pill.open { display: block; width: min(25rem, calc(100vw - 1.2rem)); padding: 1.1rem 1.2rem 1.2rem; border-radius: 28px; white-space: normal; }
+.update-head { display: flex; justify-content: space-between; align-items: center; }
+.update-head b { font-size: 1.1rem; }
+.update-pill ul { display: grid; gap: 0.75rem; margin: 0.7rem 0 1rem; padding: 0; list-style: none; }
+.update-pill li b, .update-pill li span { display: block; }
+.update-pill li span { color: var(--muted); font-size: 0.9rem; }
+.update-pill.open > .btn { display: block; margin-left: auto; }
+@keyframes updateIn { from { opacity: 0; transform: translate(-50%, 24px); } }
+/* Short messages show above the pill, not on top of it. */
+body:has(.update-pill:not(.hidden, .open)) .toast[popover] { bottom: calc(5.4rem + env(safe-area-inset-bottom)); }
+@media (max-width: 860px) {
+  .update-pill { bottom: calc(6.4rem + env(safe-area-inset-bottom)); }
+  body:has(.update-pill:not(.hidden, .open)) .toast[popover] { bottom: calc(10.2rem + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .update-pill { animation: none; } }
