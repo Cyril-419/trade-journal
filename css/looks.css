@@ -96,20 +96,19 @@ body[data-theme] .filter-panel.glass { background: color-mix(in srgb, var(--shee
 .best-cards .empty { grid-column: 1 / -1; }
 
 /* ---- the car at the top of a page. On Home the car has its own scene.
-   The card is the same size in both looks, and so is everything on it: only colours belong under [data-theme] here,
-   or the page jumps when you switch between light and dark. */
+   It has no card and no edge, and it starts below the name and the buttons. Sizes and places are the same in both looks:
+   only colours and fades belong under [data-theme] here, or the page jumps when you switch between light and dark. */
 .page-car { display: none; }
-.page-top.has-car { position: relative; display: flex; align-items: flex-end; height: 210px; margin: 0 0 1rem; border-radius: 28px; background: #000; box-shadow: var(--rim), var(--drop); }
-.page-top.has-car .butler { position: relative; margin: 0 0 1.2rem 1.5rem; max-width: calc(100% - min(54%, 630px) - 3rem); font-size: clamp(1.5rem, 2.7vw, 2.2rem); }
-.has-car .page-car { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
-.page-car img { position: absolute; right: 1.25rem; bottom: 0; max-width: none; width: min(54%, 630px); height: auto; aspect-ratio: 3; opacity: 0; transform: translateX(26px); }
+.page-top.has-car { position: relative; display: flex; align-items: flex-end; height: 236px; margin: 0 0 1rem; }
+.page-top.has-car .butler { position: relative; margin: 0 0 0.4rem; max-width: calc(100% - min(60%, 708px) - 1rem); font-size: clamp(1.5rem, 2.7vw, 2.2rem); }
+.has-car .page-car { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.page-car img { position: absolute; right: 0; bottom: 0; max-width: none; width: min(60%, 708px); height: auto; aspect-ratio: 3; opacity: 0; transform: translateX(26px); }
 .page-car img.in { opacity: 1; transform: none; transition: opacity 0.18s ease, transform 0.5s var(--ease); }
 body.calm .page-car img.in { transition: none; }
-/* The dark pictures have a floor that isn't quite black, so their edges fade into the card. The light ones are cut out. */
-[data-theme="dark"] .page-car img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(0deg, transparent, #000 14%); -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(0deg, transparent, #000 14%); mask-composite: intersect; }
-@media (min-width: 861px) { [data-theme="dark"] .has-car .page-car { mix-blend-mode: lighten; } } /* the card's bright edge shows through the picture */
-[data-theme="light"] .page-top.has-car { background: #fff; box-shadow: var(--drop); }
+/* The dark pictures aren't cut out like the light ones, so their edges and floor fade into the page. */
+[data-theme="dark"] .page-car img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(0deg, transparent, #000 30%, #000 96%, transparent); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(0deg, transparent, #000 30%, #000 96%, transparent); mask-composite: intersect; }
+@media (min-width: 861px) { [data-theme="dark"] .has-car .page-car { mix-blend-mode: lighten; } }
 
 @media (max-width: 860px) {
   .sess-labels b { font-size: 0.85rem; } .sess-net { font-size: 0.82rem; }
@@ -131,10 +130,14 @@ body.calm .page-car img.in { transition: none; }
   .best { padding: 0.9rem 1rem; border-radius: 22px; }
   .best small { font-size: 0.77rem; }
   .best .spark, .stat-steps { height: 44px; }
-  /* The whole car, with the greeting under it: text can't sit on the car. */
-  .page-top.has-car { height: auto; min-height: 184px; margin-bottom: 0.8rem; padding-top: min(33vw, 150px); border-radius: 24px; }
-  .page-top.has-car .butler { margin: 0 1rem 0.9rem; max-width: none; font-size: 1.35rem; }
-  .page-car img { width: auto; height: min(32vw, 146px); top: 0.4rem; bottom: auto; right: 50%; margin-right: max(-48vw, -219px); }
+  /* The car runs off the left edge of the screen. There is room for two lines under it, so pages with one don't sit higher. */
+  .page-top.has-car { height: 206px; margin-bottom: 0.8rem; }
+  .page-top.has-car .butler { max-width: none; font-size: 1.35rem; margin-bottom: 0.2rem; }
+  .has-car .page-car { inset: 0 -0.6rem; }
+  /* Dark: the top of the page goes fully black, like the picture, so the picture has no visible edge. Lighter on a phone than blending. */
+  .page-top.has-car::before { content: ""; position: absolute; inset: -6rem -0.6rem -0.6rem; pointer-events: none; }
+  [data-theme="dark"] .page-top.has-car::before { background: linear-gradient(0deg, transparent, #000 40%); }
+  .page-car img { width: auto; height: 158px; top: 0; bottom: auto; }
 }
 
 /* ================================================================ the light / dark switch (spread.js) */
