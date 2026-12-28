@@ -71,6 +71,7 @@ js/
   stats.js          all the trading math (futures P&L, R, periods, CSV), no DOM
   store.js          data: Supabase (shared) or localStorage (solo), same API
   updates.js        the "New update" pill and its patch notes
+  tally.js          results on screen count up after a refresh
   voice.js          the butler's greetings
 css/
   styles.css        base theme, layout, animations, mobile layout
