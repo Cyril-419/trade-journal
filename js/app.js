@@ -1061,11 +1061,30 @@ function setViewing(id) {
 // Which tab lights up. Phones have five pages on the bar, and the rest live under More.
 const MORE_PAGES = ["accounts", "odds", "news", "settings"];
 const BOOK_PAGES = ["journal", "notebook", "playbook"]; // they share the Journal tab and the switch at the top
+// Wide screens have the menu at the top. From 1360px every page fits in it; below that these go under More.
+const TOP_MORE = ["playbook", "odds", "settings"];
+const wideScreen = matchMedia("(min-width: 1280px)"), roomForAll = matchMedia("(min-width: 1360px)");
+const underMore = (page) => wideScreen.matches && !roomForAll.matches && TOP_MORE.includes(page);
 const tabFor = (page) => {
+  if (wideScreen.matches) return underMore(page) ? "more" : page;
   if (!onPhone()) return page;
   if (BOOK_PAGES.includes(page)) return "journal";
   return MORE_PAGES.includes(page) ? "more" : page;
 };
+// Light up the page's tab. On wide screens More takes the name of the page you opened from it.
+function lightTab(page, opts) {
+  const named = underMore(page);
+  $("#trayLabel").textContent = named ? $(`#nav [data-page="${page}"] span`).textContent : "More";
+  $("#trayIcon").setAttribute("href", named ? `#i-${page}` : "#i-grid");
+  $("#trayBtn").setAttribute("aria-label", named ? `${$("#trayLabel").textContent}, more pages` : "More pages");
+  $("#trayBtn").setAttribute("aria-controls", wideScreen.matches ? "pagesMenu" : "tray");
+  ui.nav.set(tabFor(page), { silent: true, ...opts });
+}
+function openPagesMenu() {
+  $("#pagesMenu").replaceChildren(...TOP_MORE.map((page) => el("button", { role: "menuitem", class: page === document.body.dataset.page ? "current" : "", onclick: () => { FX.closeMenu(); showPage(page); } },
+    icon(page), $(`#nav [data-page="${page}"] span`).textContent)));
+  FX.menu($("#pagesMenu"), $("#trayBtn"));
+}
 function openTray(open) {
   const tray = $("#tray");
   if (tray.inert === !open) return;
@@ -1083,7 +1102,7 @@ function showPage(name) {
   renderPageCar(name);
   setTimeout(() => CarPics.warm(state.settings, Object.values(PAGE_CARS)).then(NewsPage.prepare), 1500);
   openTray(false);
-  ui.nav.set(tabFor(name), { silent: true });
+  lightTab(name);
   butlerTurn++;
   renderButler(name);
   if (name === "analytics") renderAnalytics(); // charts need a visible canvas to size correctly
@@ -2417,7 +2436,7 @@ async function enterApp({ refreshed = false } = {}) {
   const page = pageInAddress();
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${page}-page`));
   document.body.dataset.page = page;
-  ui.nav.set(tabFor(page), { silent: true, animate: false });
+  lightTab(page, { animate: false });
   if (BOOK_PAGES.includes(page)) ui.bookSwitch.set(page, { silent: true, animate: false });
   renderPageCar(page);
   if (!kept) showSkeletons();
@@ -2489,7 +2508,8 @@ async function catchUp() {
 function wire() {
   ui.nav = FX.pills($("#nav"), (page) => showPage(page));
   // More isn't a page, so its tap stops here and never reaches the pills.
-  $("#trayBtn").addEventListener("click", (e) => { e.stopPropagation(); openTray($("#tray").inert); });
+  $("#trayBtn").addEventListener("click", (e) => { e.stopPropagation(); if (wideScreen.matches) openPagesMenu(); else openTray($("#tray").inert); });
+  for (const size of [wideScreen, roomForAll]) size.addEventListener("change", () => { FX.closeMenu(); openTray(false); lightTab(document.body.dataset.page, { animate: false }); });
   $("#trayShade").addEventListener("click", () => openTray(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#tray").inert) { openTray(false); $("#trayBtn").focus(); } });
   $("#tray").addEventListener("click", (e) => {
@@ -2850,7 +2870,7 @@ async function init() {
     return;
   }
   wire();
-  $("#modeBadge").textContent = Store.mode === "cloud" ? "Shared journal" : "Solo mode · saved in this browser";
+  $("#modeBadge").textContent = $("#modeNote").textContent = Store.mode === "cloud" ? "Shared journal" : "Solo mode · saved in this browser";
   try {
     state.me = await Store.init();
   } catch (e) {

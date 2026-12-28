@@ -1,5 +1,12 @@
 [
   {
+    "id": "2026-12-28i",
+    "notes": [
+      { "title": "Menu at the top", "text": "On a laptop the menu sits along the top now, so every page is wider." },
+      { "title": "Smaller windows", "text": "If a page isn't in the bar, it's under More." }
+    ]
+  },
+  {
     "id": "2026-12-28h",
     "notes": [
       { "title": "Accounts page", "text": "All your prop accounts in one place, by firm or all together. On a phone it's under More." },

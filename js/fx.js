@@ -4,6 +4,7 @@
 
 (function () {
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const WIDE = "(min-width: 1280px)"; // the menu lies along the top from here up
   const finePointer = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   // ---------------------------------------------------------------- tap pill glide
@@ -16,16 +17,19 @@
 
     function place(target, animate = true) {
       if (!glider) return;
+      // Already there, or on its way: a resize halfway through must not cut the glide short.
+      const to = target && `translate(${target.offsetLeft}px, ${target.offsetTop}px)`;
+      if (!animate && target?.offsetParent && glider.style.opacity === "1" && glider.style.transform === to && glider.style.width === target.offsetWidth + "px" && glider.style.height === target.offsetHeight + "px") return;
       if (!target || target.offsetParent === null) { glider.style.opacity = target ? glider.style.opacity : "0"; return; }
       glider.style.transition = animate && !reduced() ? "" : "none";
       glider.style.opacity = "1";
       glider.style.width = target.offsetWidth + "px";
       glider.style.height = target.offsetHeight + "px";
-      glider.style.transform = `translate(${target.offsetLeft}px, ${target.offsetTop}px)`;
+      glider.style.transform = to;
       if (animate && !reduced()) {
         glider.classList.remove("stretch");
         void glider.offsetWidth;
-        glider.classList.add(vertical ? "stretch-v" : "stretch");
+        glider.classList.add(vertical && !matchMedia(WIDE).matches ? "stretch-v" : "stretch");
         setTimeout(() => glider.classList.remove("stretch", "stretch-v"), 360);
       }
     }
