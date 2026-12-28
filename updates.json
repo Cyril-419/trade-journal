@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-28b",
+    "notes": [
+      { "title": "Smoother Journal tabs", "text": "Trades, Notebook and Playbook share one car, and the highlight slides between them." }
+    ]
+  },
+  {
     "id": "2026-12-28",
     "notes": [
       { "title": "Quick log", "text": "Type a trade in one line when you're in a hurry." },
