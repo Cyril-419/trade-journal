@@ -1,53 +1,6 @@
-// The payout tracker on Home, and the payout plan in the account form. The rules are in payday.js;
+// The payout meters on the Accounts page, and the payout plan in the account form. The rules are in payday.js;
 // helpers like el() and state come from app.js.
 "use strict";
-
-const PAY_CARDS = 6; // more than this and the rest wait behind a button
-let payShowAll = false;
-
-function renderPayTracker() {
-  const box = $("#payTracker");
-  const everyone = state.viewing === "all", tz = (a) => accountTz(a);
-  const list = state.accounts.filter((a) => a.kind === "funded" && a.active !== false && (everyone || a.user_id === state.viewing));
-  const cards = list.map((a) => {
-    const rules = Payday.rulesFor(a);
-    return { a, rules, st: rules && Payday.status(a, rules, acctStatus(a), state.trades, state.payouts, S.tradingToday(), tz(a)) };
-  }).filter((c) => c.rules || mine(c.a)); // only you can say which plan your account is on
-  if (!cards.length) return box.replaceChildren();
-  const rank = (c) => (!c.st ? 1 : c.st.state === "ready" ? 0 : c.st.state === "close" ? 2 : 3);
-  const left = (c) => (c.st ? Math.max(c.st.winLeft || 0, c.st.tradeLeft || 0) * 1e6 + (c.st.more || 0) : 0);
-  cards.sort((x, y) => rank(x) - rank(y) || left(x) - left(y) || x.a.name.localeCompare(y.a.name, undefined, { numeric: true }));
-  const shown = payShowAll ? cards : cards.slice(0, PAY_CARDS);
-  const ready = cards.filter((c) => c.st?.state === "ready").length;
-  box.replaceChildren(...[
-    el("div", { class: "pay-head" }, el("h3", {}, "Payouts"), el("span", { class: "muted small" }, ready ? `${ready} ready` : "")),
-    el("div", { class: "pay-grid" }, ...shown.map(payCard)),
-    cards.length > shown.length ? el("button", { class: "btn small", type: "button", onclick: () => { payShowAll = true; renderPayTracker(); } }, `Show all ${cards.length}`) : null,
-    el("p", { class: "muted small" }, "From closed trades and each firm's published rules (Dec 2026). Check your dashboard before you ask."),
-  ].filter(Boolean));
-}
-
-function payCard({ a, rules, st }) {
-  const own = mine(a);
-  const head = el("div", { class: "pay-name" }, el("b", {}, a.name), el("span", { class: "muted small" }, everyoneLabel(a, rules)));
-  if (!st) {
-    const options = Payday.plansFor(a);
-    return el("div", { class: "pay-card glass" }, head,
-      el("div", { class: "pay-title" }, options.length ? "Which plan is this?" : "Add its payout rules"),
-      el("p", { class: "muted small" }, options.length ? "Its payout rules depend on it." : "Then this shows how far the next payout is."),
-      el("div", { class: "pay-foot" },
-        ...options.map((p) => el("button", { class: "btn small", type: "button", onclick: (e) => savePayoutPlan(a, { plan: p.id }, e.currentTarget) }, p.name)),
-        el("button", { class: "btn small", type: "button", onclick: (e) => openPayoutRules(a, e.currentTarget) }, options.length ? "Other" : "Add rules")));
-  }
-  return el("div", { class: `pay-card glass ${st.state}` }, head,
-    el("div", { class: "pay-title" }, st.title),
-    el("p", { class: "muted small" }, st.note),
-    ...st.meters.map(payMeter),
-    own ? el("div", { class: "pay-foot" },
-      st.state === "ready" ? el("button", { class: "btn small primary", type: "button", onclick: (e) => openPayout(null, e.currentTarget, a.id) }, "Log the payout") : null,
-      el("button", { class: "link-btn small", type: "button", onclick: (e) => openPayoutRules(a, e.currentTarget) }, "Change plan")) : null);
-}
-const everyoneLabel = (a, rules) => [state.viewing === "all" ? nameOf(a.user_id) : null, rules?.name].filter(Boolean).join(" · ");
 
 function payMeter(m) {
   const row = (value) => el("div", { class: "pay-row" }, el("span", { class: "muted" }, m.label), el("b", {}, value));

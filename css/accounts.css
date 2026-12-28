@@ -1,0 +1,72 @@
+/* The Accounts page, the firm logos, and removing an account. */
+
+/* ---- firm logos (also in the list on Home) */
+.firm-logo { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 8px; overflow: hidden; background: var(--field); box-shadow: 0 0 0 0.5px var(--glass-edge); color: var(--text); font-size: 0.85rem; font-weight: 700; line-height: 1; }
+.firm-logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.firm-logo.small { width: 16px; height: 16px; border-radius: 5px; font-size: 0.6rem; }
+.acc-group .firm-logo { align-self: center; }
+
+/* ---- filter and totals */
+.account-bar { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1.1rem; }
+#firmPills { max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#firmPills::-webkit-scrollbar { display: none; }
+#firmPills .pill { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+#firmPills small { font-weight: 600; opacity: 0.6; }
+#addAccountBtn { flex: none; margin-left: auto; }
+.account-totals { display: flex; flex-wrap: wrap; gap: 0.5rem 2.4rem; margin: 0 0.3rem 1.4rem; }
+.account-totals:empty { display: none; }
+.account-totals div { display: flex; flex-direction: column; gap: 0.1rem; }
+.account-totals span { color: var(--muted); font-size: 0.85rem; }
+.account-totals b { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+
+/* ---- cards */
+.account-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
+.firm-head { display: none; align-items: center; gap: 0.5rem; margin: 0.6rem 0.3rem 0; }
+.firm-head h3, .closed-accounts h3 { margin: 0; font-size: 1.2rem; font-weight: 650; letter-spacing: -0.02em; text-transform: none; color: var(--text); }
+.account-card { display: flex; flex-direction: column; min-width: 0; padding: 1.1rem 1.2rem 1rem; border-radius: 26px; }
+body[data-theme] .account-card.glass { background: color-mix(in srgb, var(--sheet-solid) 94%, transparent); }
+.account-head { display: flex; align-items: center; gap: 0.65rem; }
+.account-head > div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.account-dots { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: -8px -10px -8px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.account-dots:hover, .account-dots[aria-expanded="true"] { background: var(--field); color: var(--text); }
+.account-dots .ic { width: 20px; height: 20px; }
+.one-firm .firm-word { display: none; }
+.account-card .acc-bal { margin-top: 0.6rem; }
+.account-card .acc-bal small { margin-left: 0.4rem; }
+.account-card p { margin: 0.2rem 0 0; }
+.account-card .account-line { margin-top: 0.7rem; font-weight: 650; }
+.account-line.warn { color: var(--warn); font-size: inherit; }
+.account-card .pay-meter { margin-top: 0.7rem; }
+.account-card .pay-bar, .account-card .pay-days i { height: 6px; }
+.pay-bar.room i { background: color-mix(in srgb, var(--text) 62%, transparent); }
+.pay-bar.room.low i { background: var(--warn); }
+.account-plans { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.account-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: auto; padding-top: 1rem; }
+.account-note { margin: 0.9rem 0.3rem 0; }
+
+/* ---- closed */
+.closed-accounts { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 1.6rem; }
+.closed-accounts:empty { display: none; }
+.closed-accounts h3 { margin-left: 0.3rem; }
+.closed-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1.2rem; border-radius: 22px; }
+.closed-row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.closed-net { font-variant-numeric: tabular-nums; }
+
+/* ---- removing */
+.remove-option { position: relative; display: block; width: 100%; padding: 0.9rem 1rem; border: 0; border-radius: 18px; background: var(--field); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.remove-option :is(b, span:not(.hold-fill)) { display: block; }
+.remove-option span:not(.hold-fill) { margin-top: 0.15rem; color: var(--muted); font-size: 0.9rem; }
+.remove-option.bad b { color: var(--neg); }
+.remove-option.holding :is(b, span:not(.hold-fill)) { color: #fff; }
+
+@media (max-width: 860px) {
+  .account-grid { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .account-grid:not(.one-firm) .firm-head { display: flex; }
+  .firm-word { display: none; }
+  #addAccountBtn { width: 46px; height: 46px; padding: 0; border-radius: 50%; font-size: 1.4rem; font-weight: 500; }
+  .add-word { display: none; }
+  .account-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1rem; }
+  .account-foot .btn, .account-plans .btn { min-height: 40px; }
+  .closed-row .reopen { display: none; } /* no room beside the name; it is under the dots too */
+  .closed-row { gap: 0.6rem; padding: 0.8rem 0.9rem; }
+}

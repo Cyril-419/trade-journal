@@ -555,21 +555,12 @@ dialog.sheet.sheet-in::backdrop { animation: fadeIn 0.3s; }
 /* ================================================================ prop accounts */
 .account-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
 .account-strip:empty { display: none; }
-.account-empty, .account-card { font: inherit; color: var(--text); text-align: left; border-radius: 22px; padding: 1rem 1.1rem; cursor: pointer; display: flex; flex-direction: column; gap: 0.45rem; transition: transform 0.3s var(--spring); }
+.account-empty { font: inherit; color: var(--text); text-align: left; border-radius: 22px; padding: 1rem 1.1rem; cursor: pointer; display: flex; flex-direction: column; gap: 0.45rem; transition: transform 0.3s var(--spring); }
 .account-empty { border-style: dashed; grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
-.account-card:hover, .account-empty:hover { transform: translateY(-2px); }
-.account-card.lvl-tight { border-color: color-mix(in srgb, var(--warn) 60%, transparent); }
-.account-card.lvl-breached { border-color: color-mix(in srgb, var(--neg) 70%, transparent); }
-.acc-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.account-empty:hover { transform: translateY(-2px); }
 .acc-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.acc-kind { font-size: 0.72rem; font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-edge); color: var(--muted); white-space: nowrap; }
-.acc-kind.funded { color: var(--pos); border-color: color-mix(in srgb, var(--pos) 40%, transparent); }
 .acc-bal { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .acc-bal small { font-size: 0.85rem; font-weight: 600; letter-spacing: 0; }
-.acc-row { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.5rem; font-size: 0.82rem; align-items: center; }
-.acc-row > span:first-child { color: var(--muted); }
-.acc-row b { font-variant-numeric: tabular-nums; }
-.acc-row .meter, .acc-row small { grid-column: 1 / -1; }
 .meter { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
 .meter i { display: block; height: 100%; border-radius: inherit; transition: width 0.6s var(--ease); }
 .meter.ok i { background: var(--pos); } .meter.warn i { background: var(--warn); } .meter.danger i { background: var(--neg); }
@@ -577,10 +568,6 @@ dialog.sheet.sheet-in::backdrop { animation: fadeIn 0.3s; }
 .acc-status { align-self: flex-start; font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 999px; }
 .acc-status.tight { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
 .acc-status.breached { background: var(--neg-soft); color: var(--neg); }
-.account-list { display: flex; flex-direction: column; }
-.acc-line { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.4rem; background: none; border: 0; border-bottom: 1px solid var(--hairline); color: var(--text); font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
-.acc-line:hover { background: var(--glass); }
-.acc-line.inactive { opacity: 0.55; }
 
 /* ================================================================ import */
 .howto { font-size: 0.88rem; color: var(--muted); }
@@ -673,9 +660,6 @@ body.has-accounts .col-account { display: table-cell; }
 
 .paid-pill { color: var(--muted); }
 .acc-summary > span.paid-pill b, .paid-text { color: var(--gold-text); font-weight: 700; font-variant-numeric: tabular-nums; }
-.acc-summary .payout-btn { margin-left: auto; }
-.acc-summary .payout-btn + .btn { margin-left: 0; }
-.paid-row { padding-top: 0.2rem; border-top: 1px dashed var(--hairline); }
 
 .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 0.5rem; }
 .panel-head h3 { margin: 0; }
@@ -737,7 +721,6 @@ button.payout-row { cursor: pointer; } button.payout-row:hover { background: var
 [data-theme="light"] .meter { background: rgba(23, 23, 23, 0.08); }
 [data-theme="light"] .chip-s { background: #fff; border-color: rgba(23, 23, 23, 0.1); }
 [data-theme="light"] .chip-s.on { background: color-mix(in srgb, var(--accent) 10%, #fff); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); }
-[data-theme="light"] .acc-kind { background: #f6f6f6; border-color: rgba(23, 23, 23, 0.08); }
 [data-theme="light"] .menu { box-shadow: 0 1px 2px rgba(23, 23, 23, 0.06), 0 18px 40px -10px rgba(23, 23, 23, 0.22); border-color: rgba(23, 23, 23, 0.08); }
 [data-theme="light"] .menu button:hover, [data-theme="light"] .menu button:focus-visible { background: rgba(83, 83, 83, 0.07); }
 [data-theme="light"] dialog.sheet { background: rgba(255, 255, 255, 0.97); box-shadow: 0 30px 80px -20px rgba(23, 23, 23, 0.35); border-color: rgba(23, 23, 23, 0.06); }

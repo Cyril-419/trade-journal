@@ -27,7 +27,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "
 /* ---------------------------------------------------------------- glass surfaces */
 body[data-theme] .glass { border-color: var(--glass-edge); box-shadow: var(--rim), var(--drop); -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%); }
 .panel, .home-side .panel { border-radius: 28px; }
-.card, .account-card, .account-empty, .acc-summary, .payout-banner { border-radius: 24px; }
+.card, .account-empty, .acc-summary, .payout-banner { border-radius: 24px; }
 .sidebar { border-radius: 30px; }
 .table-wrap.glass, .calendar-grid { border-radius: 28px; }
 body[data-theme] .menu.glass { border-radius: 26px; padding: 8px; background: color-mix(in srgb, var(--glass-strong) 88%, transparent); }
@@ -76,7 +76,7 @@ body[data-theme] .switch input:checked { background: var(--accent); }
 .chip #viewingYou { font-weight: 500; line-height: 1; padding-top: 0.12em; }
 
 /* ---------------------------------------------------------------- numbers */
-.num, .value, .acc-bal, .acc-row b, .crew-pnl, .cal-pnl, .sc-big, .sc-stat span, .detail-pnl, .pv-big, .pv-meta,
+.num, .value, .acc-bal, .crew-pnl, .cal-pnl, .sc-big, .sc-stat span, .detail-pnl, .pv-big, .pv-meta,
 .ti-pnl, .pr-amt, .pb-main b, .acc-summary b, .acc-tr, .st-row, .kv b, .trades-table td.num, input[type="number"], #monthSummary, #journalSummary { font-variant-numeric: tabular-nums; }
 
 /* ---------------------------------------------------------------- icons and mark */
@@ -113,7 +113,7 @@ body[data-theme] .switch input:checked { background: var(--accent); }
   /* Floating tab bar: five pages and More. */
   body[data-theme] .sidebar.glass { left: 0.75rem; right: 0.75rem; padding: 0.3rem; gap: 0; flex-direction: column; border-radius: 2rem; background: var(--tabbar) !important; transition: background-color 0.3s var(--ease); }
   .sidebar .pill-group.vertical { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; overflow: visible; }
-  .sidebar .pill:is([data-page="notebook"], [data-page="playbook"], [data-page="odds"], [data-page="news"], [data-page="settings"]), #checkinMenu { display: none; }
+  .sidebar .pill:is([data-page="accounts"], [data-page="notebook"], [data-page="playbook"], [data-page="odds"], [data-page="news"], [data-page="settings"]), #checkinMenu { display: none; }
   #trayBtn { display: flex; }
 
   /* More: the bar itself grows upwards into a grid of the other pages. */
@@ -121,8 +121,9 @@ body[data-theme] .switch input:checked { background: var(--accent); }
   .tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0.3rem; min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0.42s; }
   .tray-grid button { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; padding: 0.65rem 0; border: 0; background: none; color: var(--text); font-family: inherit; font-weight: 600; font-size: 0.78rem; line-height: 1.2; opacity: 0; transform: translateY(14px) scale(0.94); transition: opacity 0.2s, transform 0.42s var(--spring); }
   .tray-grid button.hidden { display: none; }
-  .tray-grid button:nth-child(-n+3) { padding-top: 1.1rem; }
-  .tray-grid button:nth-child(n+4) { padding-bottom: 1.1rem; }
+  .tray-grid .tray-wide { grid-column: 1 / -1; flex-direction: row; gap: 0.85rem; padding: 1.1rem 0.5rem 0.35rem; font-size: 0.95rem; text-align: left; }
+  .tray-wide small { display: block; margin-top: 0.1rem; color: var(--muted); font-weight: 500; font-size: 0.8rem; }
+  .tray-grid button:nth-child(n+5) { padding-bottom: 1.1rem; }
   .tray-grid i { display: grid; place-items: center; width: 3.7rem; height: 3.7rem; border-radius: 1.25rem; background: var(--field); box-shadow: var(--rim); transition: transform 0.2s var(--spring); }
   .tray-grid .ic { width: 25px; height: 25px; }
   .tray-grid button:active i { transform: scale(0.92); }
@@ -130,8 +131,8 @@ body[data-theme] .switch input:checked { background: var(--accent); }
   .tray-open .tray { grid-template-rows: 1fr; }
   .tray-open .tray-grid { visibility: visible; }
   .tray-open .tray-grid button { opacity: 1; transform: none; transition-delay: 0.06s; }
-  .tray-open .tray-grid button:nth-child(3n+2) { transition-delay: 0.09s; }
-  .tray-open .tray-grid button:nth-child(3n) { transition-delay: 0.12s; }
+  .tray-open .tray-grid button:nth-child(3n) { transition-delay: 0.09s; }
+  .tray-open .tray-grid button:nth-child(3n+4) { transition-delay: 0.12s; }
   body.tray-open[data-theme] .sidebar.glass { background: color-mix(in srgb, var(--sheet) 86%, transparent) !important; }
   .tray-shade { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; touch-action: none; transition: opacity 0.3s; }
   [data-theme="light"] .tray-shade { background: rgba(23, 23, 23, 0.28); }
@@ -275,7 +276,7 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
 [data-theme="light"] .pill-glider { background: rgba(255, 255, 255, 0.75); }
 [data-theme="light"] .vertical .pill { color: var(--text); }
 [data-theme="light"] .vertical .pill-glider { background: rgba(255, 255, 255, 0.55); }
-[data-theme="light"] :is(.cal-cell, .chip-s, .acc-kind) { background: rgba(255, 255, 255, 0.35); }
+[data-theme="light"] :is(.cal-cell, .chip-s) { background: rgba(255, 255, 255, 0.35); }
 [data-theme="light"] .cal-cell.blank { background: none; }
 [data-theme="light"] .cal-cell.pos-bg { background: rgba(190, 255, 226, 0.6); }
 [data-theme="light"] .cal-cell.neg-bg { background: rgba(255, 214, 222, 0.65); }
@@ -348,7 +349,6 @@ body[data-theme] .stage :is(.acc-summary, .acc-table) { background: none; border
 body[data-theme="light"] .stage .pill-group { background: rgba(255, 255, 255, 0.3); }
 [data-theme="light"] .stage .btn:not(.primary) { --glass: rgba(255, 255, 255, 0.4); }
 [data-theme="light"] .stage .btn:not(.primary):hover { background: rgba(255, 255, 255, 0.6); }
-[data-theme="light"] .stage .acc-kind { background: rgba(255, 255, 255, 0.35); }
 @media (min-width: 861px) {
   /* Two stats each side of the truck, level with it. */
   .hero-stats { position: absolute; inset: 0; pointer-events: none; }
@@ -468,7 +468,6 @@ button.hh-card { cursor: pointer; }
 .odds-source button:disabled { opacity: 0.5; cursor: not-allowed; }
 .odds-head .link-btn { padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 #accountOdds { align-self: flex-start; }
-.acc-summary .odds-btn + .payout-btn { margin-left: 0; }
 @media (max-width: 1100px) { .odds-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) {
   /* The tab bar holds six; on phones Pass odds opens from Home, an account, or the menu. */
