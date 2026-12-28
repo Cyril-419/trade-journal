@@ -95,22 +95,21 @@ body[data-theme] .filter-panel.glass { background: color-mix(in srgb, var(--shee
 .stat-steps i { flex: 1 1 0; border-radius: 4px; background: var(--pos); }
 .best-cards .empty { grid-column: 1 / -1; }
 
-/* ---- the car at the top of a page. On Home the car has its own scene. */
+/* ---- the car at the top of a page. On Home the car has its own scene.
+   The card is the same size in both looks, and so is everything on it: only colours belong under [data-theme] here,
+   or the page jumps when you switch between light and dark. */
 .page-car { display: none; }
-.has-car .page-car { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit;
-  -webkit-mask-image: linear-gradient(90deg, transparent 24%, #000 56%, #000 90%, transparent), linear-gradient(0deg, transparent, #000 34%); -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent 24%, #000 56%, #000 90%, transparent), linear-gradient(0deg, transparent, #000 34%); mask-composite: intersect; }
-.page-car img { max-width: none; width: auto; position: absolute; right: 0; bottom: 0; height: 100%; aspect-ratio: 3; opacity: 0; transform: translateX(26px); }
+.page-top.has-car { position: relative; display: flex; align-items: flex-end; height: 210px; margin: 0 0 1rem; border-radius: 28px; background: #000; box-shadow: var(--rim), var(--drop); }
+.page-top.has-car .butler { position: relative; margin: 0 0 1.2rem 1.5rem; max-width: calc(100% - min(54%, 630px) - 3rem); font-size: clamp(1.5rem, 2.7vw, 2.2rem); }
+.has-car .page-car { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.page-car img { position: absolute; right: 1.25rem; bottom: 0; max-width: none; width: min(54%, 630px); height: auto; aspect-ratio: 3; opacity: 0; transform: translateX(26px); }
 .page-car img.in { opacity: 1; transform: none; transition: opacity 0.18s ease, transform 0.5s var(--ease); }
 body.calm .page-car img.in { transition: none; }
-.page-top.has-car { position: relative; display: flex; align-items: flex-end; height: 262px; margin: -4.4rem 0 1rem; }
-.page-top.has-car .butler { position: relative; max-width: 60%; margin: 0 0 0.4rem; font-size: clamp(1.5rem, 2.7vw, 2.2rem); }
-@media (min-width: 861px) { [data-theme="dark"] .has-car .page-car { mix-blend-mode: lighten; } }
-/* In light mode the car stands on a white card. */
-[data-theme="light"] .page-top.has-car { margin-top: 0; height: 210px; border-radius: 28px; background: #fff; box-shadow: var(--drop); }
-[data-theme="light"] .page-top.has-car .butler { margin: 0 0 1.2rem 1.5rem; max-width: calc(100% - min(54%, 630px) - 3rem); }
-[data-theme="light"] .has-car .page-car { -webkit-mask-image: none; mask-image: none; } /* cut out, so nothing to fade */
-[data-theme="light"] .page-car img { right: 1.25rem; width: min(54%, 630px); height: auto; }
+/* The dark pictures have a floor that isn't quite black, so their edges fade into the card. The light ones are cut out. */
+[data-theme="dark"] .page-car img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(0deg, transparent, #000 14%); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(0deg, transparent, #000 14%); mask-composite: intersect; }
+@media (min-width: 861px) { [data-theme="dark"] .has-car .page-car { mix-blend-mode: lighten; } } /* the card's bright edge shows through the picture */
+[data-theme="light"] .page-top.has-car { background: #fff; box-shadow: var(--drop); }
 
 @media (max-width: 860px) {
   .sess-labels b { font-size: 0.85rem; } .sess-net { font-size: 0.82rem; }
@@ -132,16 +131,10 @@ body.calm .page-car img.in { transition: none; }
   .best { padding: 0.9rem 1rem; border-radius: 22px; }
   .best small { font-size: 0.77rem; }
   .best .spark, .stat-steps { height: 44px; }
-  .page-top.has-car { height: 184px; margin: -3.6rem 0 0.8rem; }
-  .page-top.has-car .butler { max-width: none; font-size: 1.35rem; margin-bottom: 0.2rem; }
-  .has-car .page-car { inset: 0 -0.6rem;
-    -webkit-mask-image: linear-gradient(0deg, transparent 12%, #000 52%, #000 74%, transparent 96%); mask-image: linear-gradient(0deg, transparent 12%, #000 52%, #000 74%, transparent 96%); }
-  .page-car img { height: 88%; bottom: 12%; right: -4%; }
-  /* Dark text can't sit on a dark car, so the greeting goes under it. */
-  [data-theme="light"] .page-top.has-car { height: auto; min-height: 184px; padding-top: min(33vw, 150px); border-radius: 24px; }
-  [data-theme="light"] .page-car img { width: auto; height: min(32vw, 146px); top: 0.4rem; bottom: auto; right: 50%; margin-right: max(-48vw, -219px); }
-  [data-theme="light"] .page-top.has-car .butler { margin: 0 1rem 0.9rem; max-width: none; }
-  [data-theme="light"] .has-car .page-car { inset: 0; }
+  /* The whole car, with the greeting under it: text can't sit on the car. */
+  .page-top.has-car { height: auto; min-height: 184px; margin-bottom: 0.8rem; padding-top: min(33vw, 150px); border-radius: 24px; }
+  .page-top.has-car .butler { margin: 0 1rem 0.9rem; max-width: none; font-size: 1.35rem; }
+  .page-car img { width: auto; height: min(32vw, 146px); top: 0.4rem; bottom: auto; right: 50%; margin-right: max(-48vw, -219px); }
 }
 
 /* ================================================================ the light / dark switch (spread.js) */
