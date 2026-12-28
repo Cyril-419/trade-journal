@@ -27,6 +27,7 @@
   function hint(on) {
     $("videoHint").textContent = !on ? "" : iphone() ? "Tap Share video, then Save Video to put it in Photos." : "Tap Share video to save it or send it.";
     $("videoHint").classList.toggle("hidden", !on);
+    $("saveVideoBtn").classList.toggle("primary", on);
   }
 
   function dropVideo() {
