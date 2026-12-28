@@ -6,6 +6,7 @@
   const W = 1080, H = 1350, LENGTH = 5; // a video is 5 seconds
   const FAM = '-apple-system, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif';
   const TONE = { up: "#22e39a", down: "#ff5c78", flat: "#e6e6e6" };
+  let blur = 1; // how much smaller than full size the card is being drawn
   const ease = (t) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
 
   // ------------------------------------------------------------------ pictures
@@ -50,6 +51,16 @@
     ctx.beginPath(); ctx.arc(end[0], end[1], dot, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
   }
 
+  // The line across the bottom of both cards: green when up, red when down. On grey it gets a dark edge to stand out.
+  function plLine(ctx, m, k, grey = false) {
+    if (k <= 0) return;
+    const color = TONE[m.tone];
+    ctx.save();
+    ctx.shadowOffsetY = 0; ctx.shadowColor = grey ? "rgba(0,0,0,.85)" : color; ctx.shadowBlur = 22 * blur;
+    line(ctx, m.curve, { x: 60, y: 930, w: 960, h: 170 }, k, { color, width: grey ? 8 : 6, dot: 11, fill: true });
+    ctx.restore();
+  }
+
   const stats = (m) => m.stats.slice(0, 3);
   const amount = (m, k) => (k >= 1 || m.value === null ? m.big : m.format(m.value * k));
   const heading = (m) => (/^\d{4}$/.test(m.sub) ? `${m.title} ${m.sub}` : `${m.title}, ${m.sub}`);
@@ -71,15 +82,15 @@
     ctx.shadowColor = grey ? "rgba(0,0,0,.75)" : "rgba(0,0,0,.7)"; ctx.shadowBlur = 26 * blur; ctx.shadowOffsetY = 2 * blur;
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#fff";
     ctx.font = `700 46px ${FAM}`; small(heading(m), W / 2, 128);
-    line(ctx, m.curve, { x: 150, y: 210, w: W - 300, h: 250 }, k, { color: "#ffffff", width: 7, dot: 11 });
     fit(ctx, m.big, 800, 178, W - 130); ctx.fillText(amount(m, k), W / 2, 745);
+    plLine(ctx, m, k, grey);
     ctx.globalAlpha = ease((t - 1.9) / 0.7);
     stats(m).forEach((s, i) => {
-      const x = [220, 540, 860][i];
-      fit(ctx, s.v, 700, 58, 290); small(s.v, x, 1130);
-      ctx.font = `600 30px ${FAM}`; small(s.k, x, 1178);
+      const x = [200, 540, 880][i];
+      fit(ctx, s.v, 700, 58, 290); small(s.v, x, 1215);
+      ctx.font = `600 30px ${FAM}`; small(s.k, x, 1257);
     });
-    ctx.globalAlpha = 0.9; ctx.font = `600 27px ${FAM}`; small(m.paid ? `${m.paid}  ·  WDT Trade Journal` : "WDT Trade Journal", W / 2, 1290);
+    ctx.globalAlpha = 0.9; ctx.font = `600 27px ${FAM}`; small(m.paid ? `${m.paid}  ·  WDT Trade Journal` : "WDT Trade Journal", W / 2, 1315);
     ctx.restore();
   }
 
@@ -106,7 +117,7 @@
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     ctx.fillStyle = "#a3a3a3"; ctx.font = `500 34px ${FAM}`; ctx.fillText(heading(m), W / 2, 92);
     ctx.fillStyle = color; fit(ctx, m.big, 800, 128, W - 120); ctx.fillText(amount(m, k), W / 2, 222);
-    if (k > 0) { ctx.shadowColor = color; ctx.shadowBlur = 22 * blur; line(ctx, m.curve, { x: 60, y: 930, w: 960, h: 170 }, k, { color, width: 6, dot: 11, fill: true }); ctx.shadowBlur = 0; }
+    plLine(ctx, m, k);
     ctx.globalAlpha = ease((t - 2.4) / 0.7);
     stats(m).forEach((s, i) => {
       const x = [200, 540, 880][i];
@@ -123,7 +134,6 @@
     return { ...scene, img: await load(scene.art ? artSrc(scene.art) : CarPics.url(CarPics.startPic(scene.car))) };
   }
   // Draws at the size of the canvas it's given. Shadows don't scale by themselves, so they're told how much.
-  let blur = 1;
   function draw(ctx, m, scene, t = LENGTH) {
     blur = ctx.canvas.width / W;
     ctx.save(); ctx.scale(blur, blur);
