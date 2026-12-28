@@ -28,12 +28,14 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **Crew** leaderboard by period, **Journal** with filters (instrument, side, result, dates), **Analytics** (weekday by session grid, best half hour, spread of results in R, and P&L by instrument, setup, weekday and side), **Calendar** of daily P&L with weekly totals (tap a day or week for its trades), current win or loss streak, equity curve, win rate, profit factor, average R, drawdown.
 - **Sounds** when you log a win, a loss or a payout. Everyone gets the same shared set from private storage (the `shared` folder of the `sounds` bucket, not this repo), and Settings lets you swap in your own.
 - **Phone tab bar**: five pages and More. More opens the bar upwards into a grid with Notebook, Playbook, Check in, Pass odds, News and Settings. On a computer every page is on the side, and the ••• menu only holds things that aren't pages.
+- **Update pill**: when a new version is out, open pages show a small "New update" pill with patch notes and Refresh. People who open the journal later see "Journal updated" once instead. **To announce an update:** add it at the top of `updates.json` (three short notes at most) and put the same id in the `update` tag in `index.html`. Skip it for small fixes.
 - **UI**: glass design, tap pill glide, hold to confirm (delete), pulse to confirm (save), skeleton loading handoff, menus and sheets that open from where you tapped, velocity tilt on the P&L card, and a start screen where today's car lights up in the dark and you can move the light with your finger (`start.js`, plain WebGL). Respects "reduce motion".
 
 ## Files
 
 ```
 index.html      page structure
+updates.json    patch notes, newest first
 cars-sw.js      keeps pictures and app files on the device (has to sit at the top level to work)
 js/
   app.js            screens, forms and events
@@ -68,6 +70,7 @@ js/
   start.js          the start screen: today's car lit up in the dark, plain WebGL
   stats.js          all the trading math (futures P&L, R, periods, CSV), no DOM
   store.js          data: Supabase (shared) or localStorage (solo), same API
+  updates.js        the "New update" pill and its patch notes
   voice.js          the butler's greetings
 css/
   styles.css        base theme, layout, animations, mobile layout
@@ -78,6 +81,7 @@ css/
   notebook.css      Notebook page
   ranks.css         ranks and the check-in
   review.css        day and week reviews
+  updates.css       the update pill
 assets/         globe pictures (NASA, public domain), country shapes (Natural Earth, public domain) and the light mode background
 cars/           the car pictures. ink/ maps where each one is bright, so P&L text crossing it gets darker; light/ is light mode. Credits in CREDITS.txt
 docs/           setup guide
