@@ -130,14 +130,14 @@ body.calm .page-car img.in { transition: none; }
   .best { padding: 0.9rem 1rem; border-radius: 22px; }
   .best small { font-size: 0.77rem; }
   .best .spark, .stat-steps { height: 44px; }
-  /* The car runs off the left edge of the screen. There is room for two lines under it, so pages with one don't sit higher. */
-  .page-top.has-car { height: 206px; margin-bottom: 0.8rem; }
+  /* The whole car, as wide as the screen. There is room for two lines under it, so pages with one don't sit higher. */
+  .page-top.has-car { height: calc(min(34vw, 180px) + 56px); margin-bottom: 0.8rem; }
   .page-top.has-car .butler { max-width: none; font-size: 1.35rem; margin-bottom: 0.2rem; }
   .has-car .page-car { inset: 0 -0.6rem; }
   /* Dark: the top of the page goes fully black, like the picture, so the picture has no visible edge. Lighter on a phone than blending. */
   .page-top.has-car::before { content: ""; position: absolute; inset: -6rem -0.6rem -0.6rem; pointer-events: none; }
   [data-theme="dark"] .page-top.has-car::before { background: linear-gradient(0deg, transparent, #000 40%); }
-  .page-car img { width: auto; height: 158px; top: 0; bottom: auto; }
+  .page-car img { width: min(100%, 540px); right: 50%; margin-right: max(-50%, -270px); top: 0; bottom: auto; }
 }
 
 /* ================================================================ the light / dark switch (spread.js) */
