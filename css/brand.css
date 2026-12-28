@@ -118,11 +118,10 @@ body[data-theme] .switch input:checked { background: var(--accent); }
 
   /* More: the bar itself grows upwards into a grid of the other pages. */
   .tray { display: grid; grid-template-rows: 0fr; width: 100%; transition: grid-template-rows 0.42s var(--ease); }
-  .tray-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 0.3rem; min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0.42s; }
-  .tray-grid button { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; padding: 0.65rem 0; border: 0; background: none; color: var(--text); font-family: inherit; font-weight: 600; font-size: 0.78rem; line-height: 1.2; opacity: 0; transform: translateY(14px) scale(0.94); transition: opacity 0.2s, transform 0.42s var(--spring); }
+  .tray-grid { display: flex; flex-wrap: wrap; justify-content: center; /* four, then the rest centred below */ min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0.42s; }
+  .tray-grid button { width: 25%; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; padding: 0.65rem 0; border: 0; background: none; color: var(--text); font-family: inherit; font-weight: 600; font-size: 0.78rem; line-height: 1.2; opacity: 0; transform: translateY(14px) scale(0.94); transition: opacity 0.2s, transform 0.42s var(--spring); }
   .tray-grid button.hidden { display: none; }
-  .tray-grid .tray-wide { grid-column: 1 / -1; flex-direction: row; gap: 0.85rem; padding: 1.1rem 0.5rem 0.35rem; font-size: 0.95rem; text-align: left; }
-  .tray-wide small { display: block; margin-top: 0.1rem; color: var(--muted); font-weight: 500; font-size: 0.8rem; }
+  .tray-grid button:nth-child(-n+4) { padding-top: 1.1rem; }
   .tray-grid button:nth-child(n+5) { padding-bottom: 1.1rem; }
   .tray-grid i { display: grid; place-items: center; width: 3.7rem; height: 3.7rem; border-radius: 1.25rem; background: var(--field); box-shadow: var(--rim); transition: transform 0.2s var(--spring); }
   .tray-grid .ic { width: 25px; height: 25px; }
@@ -131,8 +130,7 @@ body[data-theme] .switch input:checked { background: var(--accent); }
   .tray-open .tray { grid-template-rows: 1fr; }
   .tray-open .tray-grid { visibility: visible; }
   .tray-open .tray-grid button { opacity: 1; transform: none; transition-delay: 0.06s; }
-  .tray-open .tray-grid button:nth-child(3n) { transition-delay: 0.09s; }
-  .tray-open .tray-grid button:nth-child(3n+4) { transition-delay: 0.12s; }
+  .tray-open .tray-grid button:nth-child(even) { transition-delay: 0.09s; }
   body.tray-open[data-theme] .sidebar.glass { background: color-mix(in srgb, var(--sheet) 86%, transparent) !important; }
   .tray-shade { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; touch-action: none; transition: opacity 0.3s; }
   [data-theme="light"] .tray-shade { background: rgba(23, 23, 23, 0.28); }
