@@ -266,8 +266,8 @@ function wireNotebook() {
     else if (kind !== "plan" && Notes.isTemplate(f.body.value)) f.body.value = "";
     growNote(); renderNoteKind(); noteChanged();
   });
-  // Journal | Notebook, on phones, where the tab bar has no room for another tab.
-  ui.bookSwitch = $$("[data-book-switch]").map((g) => FX.pills(g, (page) => showPage(page)));
+  // Trades | Notebook | Playbook, on phones, where the tab bar has no room for another tab.
+  ui.bookSwitch = FX.pills($("#bookSwitch"), (page) => showPage(page));
   $("#noteSearch").addEventListener("input", () => renderNoteGrid());
   // Under a filter, "New" makes that kind.
   $("#noteNew").addEventListener("click", (e) => openNote(notebook.kind === "plan" ? { kind: "plan", week: Notes.weekToPlan() } : { kind: notebook.kind || "note" }, e.currentTarget));
