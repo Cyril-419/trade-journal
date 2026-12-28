@@ -1,6 +1,6 @@
 # WDT Trade Journal
 
-The WDT group's shared trade journal, for a small crew trading **NQ, MNQ, ES, MES, gold (GC) and micro gold (MGC)**, built for prop firm traders. Log a trade in a few taps, see everyone's trades, and post a clean P&L card.
+The WDT group's shared trade journal, for a small crew trading **NQ, MNQ, ES, MES, gold (GC) and micro gold (MGC)**, plus the seven major forex pairs and single calls and puts on stocks and indexes, built for prop firm traders. Log a trade in a few taps, see everyone's trades, and post a clean P&L card.
 
 **Live:** `https://cyril-419.github.io/trade-journal/` (GitHub Pages).
 Without setup it runs in **solo mode** (saved in your browser). To share it with the crew, follow **[SETUP.md](docs/SETUP.md)**.
@@ -8,6 +8,7 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 ## Features
 
 - **Futures trade form**: instrument, long/short, minis or micros, win/loss/BE, entry, exit, stop, take profit, date, fees, setup, a picture of the trade (pick, drag or paste a screenshot, or paste a TradingView link) and notes. P&L uses real point values ($20 NQ, $2 MNQ, $50 ES, $5 MES, $100 GC, $10 MGC) and shows points, ticks and R live. Tapping Win or Loss fills the exit from your TP or SL; a stop on the wrong side is flagged.
+- **Futures, forex and options**: a switch at the top of the trade form changes the fields to match. Forex takes lots and shows pips, with yen, franc and Canadian dollar results turned back into dollars at the exit price. Options take call or put, strike, expiry and the premiums, 100 shares a contract, and can expire worthless. Once you log a second type, Journal, Analytics and Calendar can show one type at a time. Imports and quick log read futures only.
 - **Import from your platform**: drop in a CSV export from Tradovate (Performance, Orders or Fills), NinjaTrader 8 (Trades), Rithmic R|Trader Pro (order history) or TopstepX. Fills are paired first in, first out into flat-to-flat trades (scale-ins, scale-outs and flips handled). You see a preview first, and re-importing the same file skips trades you already have.
 - **Prop accounts**: add each eval or funded account with its starting balance, max drawdown (trailing end of day, trailing intraday or static), daily loss limit and profit target. Home shows each account's balance, room left before the drawdown floor, what's left of today's limit, and progress to target. Trades are tagged to an account, and imports match accounts by platform account ID. Presets for Lucid Trading, Tradeify and MyFundedFutures plans fill in the rules for you (`presets.js`; firms change rules often, so check them).
 - **Pass odds**: plays an account forward 4,000 times against its rules (drawdown, daily limit, target, best-day rule) and shows how often it passes, how long that takes and what trading smaller or bigger would do. Uses your own trades once there are 20 over 10 trading days, or numbers you type in, and works for a firm's plan before you buy it. An estimate, not a promise. Runs in the browser (`odds.js`).

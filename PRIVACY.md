@@ -1,6 +1,6 @@
 # WDT Trade Journal: Privacy Policy
 
-_Last updated: 27 December 2026_
+_Last updated: 28 December 2026_
 
 WDT Trade Journal is a private, invite-only trade journal for the members of the WDT trading group. It is run by the group's organizer (Cyril), not by a company, and it is not offered to the public. This page explains, in plain language, what the journal stores, who can see it, and how to get it deleted.
 
@@ -14,7 +14,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 | Your password | To sign you in. It is stored hashed by Supabase; nobody, including the organizer, can read it. | Nobody |
 | Display name | Shown next to your trades and on the Crew board. It starts as the part of your email before the "@"; you can change it in Settings. | All members |
 | Profile picture (optional) | Shown on the Crew board, the people menu and your P&L card. It's cropped to a small square in your browser before upload, and replacing or removing it deletes the old file. | All members, through short-lived private links. The storage bucket is not public. |
-| Your trades: date, instrument, side, contracts, entry, exit, stop, target, fees, setup, notes | The point of the journal | All members can view them. Only you can add, edit or delete yours. |
+| Your trades: date, type (futures, forex or options), instrument, side, contracts or lots, entry, exit, stop, target, fees, setup, notes, and for options call or put, strike and expiry | The point of the journal | All members can view them. Only you can add, edit or delete yours. |
 | Your prop and personal accounts: name, firm, type, size, drawdown and profit target rules, payout plan, and the platform account ID from your imports | To track each account's balance and limits, and to match imported trades to the right account | All members can view them. Only you can change yours. |
 | Trade times and import IDs from platform exports (Tradovate, NinjaTrader, Rithmic, TopstepX) | So imported trades aren't added twice | All members |
 | Each trade's session (Asia, London, NY AM, NY PM) | To show P&L by session | All members |
@@ -33,7 +33,7 @@ WDT Trade Journal is a private, invite-only trade journal for the members of the
 
 - A copy of the sound clips you add, so they play at once.
 - In solo mode (no shared journal), your trades and screenshots are kept in your browser's local storage and never leave your device.
-- Small preferences: theme, last instrument used, fee per contract, the cars you picked for Home, the last headlines shown on the News page, when the news banner last ran, the last review you closed on Home, and any extra name you ask to be called by.
+- Small preferences: theme, last type and instrument used, fee per contract or lot, the cars you picked for Home, the last headlines shown on the News page, when the news banner last ran, the last review you closed on Home, and any extra name you ask to be called by.
 - When signed in, Supabase keeps your login session in local storage so you stay signed in.
 - When signed in, a copy of the journal as you last saw it (trades, accounts, payouts, names and profile pictures, and your own mindset answers, notebook, check-ins, reviews and playbook), so a refresh shows it right away. It is updated each time you use the journal. Signing out deletes it, and so does another login on the same browser. If you are removed from the invite list, it is deleted the next time the journal opens with a connection.
 - The site's own files and pictures, so they don't download again on every visit.

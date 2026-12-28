@@ -127,20 +127,28 @@ function dayDial(slots) {
 }
 
 // ---------------------------------------------------------------- a line for each instrument
+const instrumentTitle = (group) => S.groupName(group) || group;
 function renderInstrumentLines(trades) {
-  const list = S.instrumentLines(trades), most = Math.max(1, ...list.map((x) => x.trades.length));
-  $("#instrumentLines").replaceChildren(...(list.length ? list.map((x) => {
+  $("#instrumentLines").replaceChildren(...lineRows(S.instrumentLines(trades), instrumentTitle));
+  // Which of futures, forex and options makes the money. Only for someone who trades more than one.
+  const kinds = S.instrumentLines(trades, S.kindOf);
+  $("#kindPanel").classList.toggle("hidden", kinds.length < 2);
+  $("#kindLines").replaceChildren(...lineRows(kinds, capital, capital));
+}
+function lineRows(list, title, label = (x) => x) {
+  const most = Math.max(1, ...list.map((x) => x.trades.length));
+  return list.length ? list.map((x) => {
     const s = S.summary(x.trades), low = Math.min(...x.curve), high = Math.max(...x.curve), span = high - low || 1;
     const y = (v) => 34 - ((v - low) / span) * 28, points = x.curve.map((v, i) => `${((i / (x.curve.length - 1)) * 200).toFixed(1)},${y(v).toFixed(1)}`);
     const slipping = x.net > 0 && x.recent && x.recent.net < 0, back = x.net < 0 && x.recent && x.recent.net > 0;
-    return el("button", { class: `ins-row ${pnlClass(x.net)}`, type: "button", onclick: (e) => openTradeList(S.INSTRUMENTS[x.symbol]?.name || x.symbol, x.trades, [], e.currentTarget) },
-      el("span", { class: "ins-name" }, el("b", {}, x.symbol), el("small", {}, `${plural(x.trades.length, "trade")}${s.wins + s.losses ? ` · ${Math.round(s.winRate)}% won` : ""}`),
+    return el("button", { class: `ins-row ${pnlClass(x.net)}`, type: "button", onclick: (e) => openTradeList(title(x.symbol), x.trades, [], e.currentTarget) },
+      el("span", { class: "ins-name" }, el("b", {}, label(x.symbol)), el("small", {}, `${plural(x.trades.length, "trade")}${s.wins + s.losses ? ` · ${Math.round(s.winRate)}% won` : ""}`),
         el("i", { class: "ins-share", style: `width:${Math.max(6, (x.trades.length / most) * 100)}%`, "aria-hidden": "true" })),
       svgNode("svg", { class: "ins-line", viewBox: "0 0 200 40", preserveAspectRatio: "none", "aria-hidden": "true" },
         svgNode("line", { x1: 0, x2: 200, y1: y(0), y2: y(0) }), svgNode("polyline", { points: points.join(" ") })),
       el("span", { class: "ins-net" }, el("b", { class: pnlClass(x.net) }, signedMoney(x.net)),
         x.recent ? el("small", { class: slipping ? "warn-text" : "" }, `${slipping ? "Slipping, " : back ? "Coming back, " : ""}${signedMoney(x.recent.net)} over the last ${x.recent.count}`) : el("small", {}, "Early days")));
-  }) : [el("p", { class: "muted small" }, "Log a trade and its instrument gets a line here.")]));
+  }) : [el("p", { class: "muted small" }, "Log a trade and its instrument gets a line here.")];
 }
 
 // ---------------------------------------------------------------- Home: after losses in a row

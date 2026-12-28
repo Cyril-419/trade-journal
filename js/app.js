@@ -31,13 +31,14 @@ const state = {
   viewing: null,       // a user id, or "all"
   period: "month",
   crewPeriod: "week",
+  kind: "all",         // futures, forex, options or all, on Journal, Analytics and Calendar
   sort: { key: "date", dir: -1 },
   calendarMonth: new Date(),
   editing: null,       // trade being edited, or null for a new one
   shot: null,          // new picture in the form: { blob, url }, { link }, { badLink } or { removed: true }
   feesTouched: false,
   loadedAt: 0,
-  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, shareStyle: "art", lastSymbol: "NQ", lastAccounts: [], feePerContract: {}, timeZone: "", alsoCallMe: "", carAlways: "", carWeek: null, odds: null, sounds: true },
+  settings: { theme: "dark", startingBalance: 50000, hideAmounts: false, shareStyle: "art", lastSymbol: "NQ", lastAccounts: [], lastKind: "futures", lastOther: {}, feePerContract: {}, timeZone: "", alsoCallMe: "", carAlways: "", carWeek: null, odds: null, sounds: true },
 };
 const charts = {};
 const ui = {};
@@ -60,6 +61,8 @@ const signedMoney = (n) => (n > 0 ? "+" : "") + money(n);
 const pnlClass = (n) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
 const fmtR = (r) => (r === null || r === undefined ? "–" : (r > 0 ? "+" : "") + r.toFixed(2) + "R");
 const fmtPrice = (p) => (p === null || p === undefined ? "–" : NF.price.format(Number(p)));
+// A trade's own price: pips need more decimals than points do.
+const tradePrice = (t, p) => (S.kindOf(t) === "futures" ? fmtPrice(p) : S.priceText(t, p));
 const today = () => new Date().toLocaleDateString("en-CA");
 const nameOf = (id) => state.names.get(id) || "Trader";
 // A round avatar: the person's picture, or the first letter of their name.
@@ -143,6 +146,24 @@ function saveSettings() {
 // Trades for whoever is selected in the "viewing" chip.
 // Copies of one trade on several accounts count once for win rate and trade counts.
 const statsTrades = () => S.collapseCopies(viewTrades());
+// Journal, Analytics and Calendar can show one kind of trade. The switch only appears for someone who trades more than one.
+const kindsSeen = () => new Set(viewTrades().map(S.kindOf));
+const pageKind = () => (state.kind !== "all" && kindsSeen().size > 1 ? state.kind : "all");
+const ofKind = (trades) => { const kind = pageKind(); return kind === "all" ? trades : trades.filter((t) => S.kindOf(t) === kind); };
+const pageTrades = () => S.collapseCopies(ofKind(viewTrades()));
+function renderKindSwitches() {
+  const one = kindsSeen().size < 2, kind = pageKind();
+  $$("[data-kind-pills], #kindSelect").forEach((n) => n.classList.toggle("hidden", one));
+  $("#kindSelect").value = kind;
+  ui.kindPills.forEach((g) => syncPills(g, kind));
+}
+// Leaves the control you just tapped alone, so its highlight can finish sliding.
+const syncPills = (g, value) => { if (g.get() !== value) g.set(value, { silent: true, animate: false }); };
+function pickKind(kind) {
+  state.kind = kind;
+  $("#symbolFilter").value = ""; // it may belong to another kind
+  renderAll();
+}
 const viewPayouts = () => (state.viewing === "all" ? state.payouts : state.payouts.filter((p) => p.user_id === state.viewing));
 const acctStatus = (a) => S.accountStatus(a, state.trades, S.tradingToday(), state.payouts, accountTz(a));
 // Trade times are written in their owner's time zone. We only know our own setting; use this device's for others.
@@ -474,7 +495,7 @@ function tradeItem(t, open = openDetail) {
   return el("button", { class: "trade-item", type: "button", onclick: (e) => open(t, e.currentTarget) },
     el("span", { class: `side-dot ${t.side}` }),
     el("span", { class: "ti-main" },
-      el("b", {}, `${t.symbol} · ${capital(t.side)} · ${t.qty}`),
+      el("b", {}, `${S.titleOf(t)} · ${capital(S.sideWord(t))} · ${S.sizeText(t)}`),
       el("small", {}, [t.date, state.viewing === "all" ? nameOf(t.user_id) : null, t.setup || null].filter(Boolean).join(" · "))),
     t.screenshot ? el("span", { class: "ti-shot", title: "Has a picture" }, icon("image")) : null,
     el("span", { class: `ti-pnl ${pnlClass(p)}` }, signedMoney(p), el("small", {}, fmtR(S.rMultiple(t)))));
@@ -486,15 +507,15 @@ function filteredTrades() {
   const acct = $("#accountFilter").value;
   const sym = $("#symbolFilter").value, side = $("#sideFilter").value, result = $("#resultFilter").value, sess = $("#sessionFilter").value;
   const from = $("#fromFilter").value, to = $("#toFilter").value;
-  return viewTrades().filter((t) => {
+  return ofKind(viewTrades()).filter((t) => {
     if (acct === "none" ? t.account_id : acct.startsWith("firm:") ? accountById(t.account_id)?.firm !== acct.slice(5) : acct && t.account_id !== acct) return false;
-    if (sym && t.symbol !== sym) return false;
+    if (sym && S.groupOf(t) !== sym) return false;
     if (side && t.side !== side) return false;
     if (sess && (S.sessionOf(t, myTz()) || "none") !== sess) return false;
     if (result && S.outcome(t) !== result) return false;
     if (from && t.date < from) return false;
     if (to && t.date > to) return false;
-    return !q || `${t.symbol} ${t.setup} ${t.notes} ${nameOf(t.user_id)} ${accountLabel(t.account_id)}`.toLowerCase().includes(q);
+    return !q || `${S.titleOf(t)} ${S.kindOf(t)} ${t.setup} ${t.notes} ${nameOf(t.user_id)} ${accountLabel(t.account_id)}`.toLowerCase().includes(q);
   });
 }
 
@@ -510,13 +531,13 @@ function renderJournal() {
     el("option", { value: "none" }, "No account"));
   document.body.classList.toggle("has-accounts", accts.length > 0);
   asel.value = [...asel.options].some((o) => o.value === akeep) ? akeep : "";
-  const syms = [...new Set([...Object.keys(S.INSTRUMENTS), ...state.trades.map((t) => t.symbol)])];
+  const syms = [...new Set([...(["all", "futures"].includes(pageKind()) ? Object.keys(S.INSTRUMENTS) : []), ...ofKind(state.trades).map(S.groupOf)])];
   const sel = $("#symbolFilter"), keep = sel.value;
   sel.replaceChildren(el("option", { value: "" }, "All instruments"), ...syms.map((s) => el("option", { value: s }, s)));
   sel.value = keep;
 
   const { key, dir } = state.sort;
-  const getters = { pnl: S.tradePnl, r: (t) => S.rMultiple(t) ?? -1e9, points: S.tradePoints, trader: (t) => nameOf(t.user_id), account: (t) => accountLabel(t.account_id), session: (t) => S.SESSIONS.findIndex((x) => x.id === S.sessionOf(t, myTz())) };
+  const getters = { pnl: S.tradePnl, r: (t) => S.rMultiple(t) ?? -1e9, points: (t) => (S.kindOf(t) === "forex" ? S.tradePips(t) : S.tradePoints(t)), trader: (t) => nameOf(t.user_id), account: (t) => accountLabel(t.account_id), session: (t) => S.SESSIONS.findIndex((x) => x.id === S.sessionOf(t, myTz())) };
   const keyed = new Map(); // work out each row's sort value once, not on every comparison
   const value = (t) => { if (!keyed.has(t)) keyed.set(t, getters[key] ? getters[key](t) : t[key]); return keyed.get(t); };
   const filtered = filteredTrades();
@@ -534,12 +555,12 @@ function renderJournal() {
       el("td", { class: "c-date" }, t.date),
       el("td", { class: "col-trader" }, nameOf(t.user_id)),
       el("td", { class: "col-account" }, t.copies > 1 ? el("span", { class: "tag copies" }, `×${t.copies} accounts`) : accountLabel(t.account_id) || "–"),
-      el("td", { class: "symbol" }, t.symbol),
-      el("td", { class: "c-side" }, el("span", { class: `tag ${t.side}` }, t.side)),
-      el("td", { class: "num c-qty" }, t.qty),
-      el("td", { class: "num c-entry" }, fmtPrice(t.entry)),
-      el("td", { class: "num c-exit" }, fmtPrice(t.exit)),
-      el("td", { class: `num c-pts ${pnlClass(pts)}` }, (pts > 0 ? "+" : "") + pts),
+      el("td", { class: "symbol" }, S.titleOf(t)),
+      el("td", { class: "c-side" }, el("span", { class: `tag ${t.side}` }, S.sideWord(t))),
+      el("td", { class: "num c-qty" }, S.sizeText(t)),
+      el("td", { class: "num c-entry" }, tradePrice(t, t.entry)),
+      el("td", { class: "num c-exit" }, tradePrice(t, t.exit)),
+      el("td", { class: `num c-pts ${pnlClass(pts)}` }, S.moveText(t, true)),
       el("td", { class: `num strong c-pnl ${pnlClass(p)}` }, signedMoney(p)),
       el("td", { class: `num c-r ${r === null ? "muted" : pnlClass(r)}` }, fmtR(r)),
       el("td", { class: "col-session" }, sessionLabel(t) ? el("span", { class: `tag sess ${S.sessionOf(t, myTz())}` }, sessionLabel(t)) : el("span", { class: "muted" }, "–")),
@@ -720,7 +741,7 @@ function renderRSpread(trades) {
 }
 
 function renderAnalytics() {
-  const trades = statsTrades();
+  const trades = pageTrades();
   renderEdge(trades);
   renderBestGrid(trades);
   renderHalfHours(trades);
@@ -728,7 +749,7 @@ function renderAnalytics() {
   renderInstrumentLines(trades);
   barChart("setupChart", S.groupPnl(trades, (t) => t.setup).slice(0, 12));
   barChart("weekdayChart", S.weekdayBars(trades));
-  barChart("sideChart", S.groupPnl(trades, (t) => capital(t.side)));
+  barChart("sideChart", S.groupPnl(trades, (t) => capital(S.sideWord(t))));
   const tz = myTz();
   const bySession = S.SESSIONS.map((x) => [x.name, trades.filter((t) => S.sessionOf(t, tz) === x.id)]);
   const noTime = trades.filter((t) => !S.sessionOf(t, tz)).length;
@@ -745,15 +766,17 @@ function renderAnalytics() {
   }));
 
   const groups = new Map();
-  trades.forEach((t) => { if (!groups.has(t.symbol)) groups.set(t.symbol, []); groups.get(t.symbol).push(t); });
-  const head = el("thead", {}, el("tr", {}, ...["Instrument", "Trades", "Contracts", "Win rate", "Avg pts", "Avg R", "Fees", "Net P&L"].map((h, i) => el("th", { class: i ? "num" : "" }, h))));
+  trades.forEach((t) => { const g = S.groupOf(t); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); });
+  const mixed = trades.some((t) => S.kindOf(t) !== "futures");
+  const head = el("thead", {}, el("tr", {}, ...["Instrument", "Trades", mixed ? "Size" : "Contracts", "Win rate", mixed ? "Avg move" : "Avg pts", "Avg R", "Fees", "Net P&L"].map((h, i) => el("th", { class: i ? "num" : "" }, h))));
   const body = el("tbody", {}, ...[...groups.entries()].sort((a, b) => S.summary(b[1]).netPnl - S.summary(a[1]).netPnl).map(([sym, list]) => {
     const s = S.summary(list);
-    const avgPts = S.round2(list.reduce((a, t) => a + S.tradePoints(t), 0) / list.length);
+    const avgPts = S.round2(list.reduce((a, t) => a + (S.kindOf(t) === "forex" ? S.tradePips(t) : S.tradePoints(t)), 0) / list.length);
+    const kind = S.kindOf(list[0]);
     return el("tr", {},
-      el("td", { class: "symbol" }, sym, el("small", { class: "muted" }, " " + (S.INSTRUMENTS[sym]?.name || ""))),
-      el("td", { class: "num" }, s.totalTrades), el("td", { class: "num" }, s.contracts),
-      el("td", { class: "num" }, s.winRate.toFixed(1) + "%"), el("td", { class: `num ${pnlClass(avgPts)}` }, avgPts),
+      el("td", { class: "symbol" }, sym, el("small", { class: "muted" }, " " + S.groupName(sym))),
+      el("td", { class: "num" }, s.totalTrades), el("td", { class: "num" }, kind === "forex" ? `${s.contracts.toFixed(2)} lots` : s.contracts),
+      el("td", { class: "num" }, s.winRate.toFixed(1) + "%"), el("td", { class: `num ${pnlClass(avgPts)}` }, kind === "forex" ? `${avgPts} pips` : avgPts),
       el("td", { class: "num" }, fmtR(s.avgR)), el("td", { class: "num" }, money(s.fees)),
       el("td", { class: `num strong ${pnlClass(s.netPnl)}` }, signedMoney(s.netPnl)));
   }));
@@ -932,7 +955,7 @@ function renderCalendar() {
   const year = m.getFullYear(), month = m.getMonth();
   $("#calendarTitle").textContent = m.toLocaleString("en-US", { month: "long", year: "numeric" });
 
-  const trades = statsTrades(), payouts = viewPayouts();
+  const trades = pageTrades(), payouts = ["all", "futures"].includes(pageKind()) ? viewPayouts() : []; // payouts come from futures firms
   const daily = S.dailyPnl(trades);
   const paidDaily = S.dailyPayouts(payouts);
   let monthPaid = 0;
@@ -1040,6 +1063,7 @@ function renderFrame() {
 }
 function renderAll() {
   renderFrame();
+  renderKindSwitches();
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
   ({ home: renderHome, journal: renderJournal, notebook: renderNotebook, playbook: renderPlaybook, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, news: NewsPage.open }[page] || renderHome)();
@@ -1219,7 +1243,7 @@ function mindRow(name, g) {
 function renderMindset() {
   const box = $("#mindsetPanels");
   if (!viewingMe()) return box.replaceChildren(); // everyone's answers are their own
-  const trades = statsTrades();
+  const trades = pageTrades();
   if (!trades.length) return box.replaceChildren();
   const r = Mind.report(trades, mindOf(), myTz());
   const panel = (title, ...kids) => el("div", { class: "panel glass" }, el("h3", {}, title), ...kids);
@@ -1262,7 +1286,8 @@ async function openDetail(t, origin) {
   const copies = t.copy_group ? state.trades.filter((x) => x.copy_group === t.copy_group && x.user_id === t.user_id) : [t];
   if (t.copies > 1 || copies.length > 1) t = copies.find((c) => c.id === t.id) || copies[0]; // grouped row: show one copy, totals below
   const p = S.tradePnl(t), r = S.rMultiple(t);
-  const inst = S.INSTRUMENTS[t.symbol];
+  const kind = S.kindOf(t), opt = kind === "options", sold = t.side === "short";
+  const unit = opt ? "contract" : S.INSTRUMENTS[t.symbol]?.micro ? "micro" : "mini", size = kind === "forex" ? S.sizeText(t) : plural(t.qty, unit);
   const cell = (k, v, cls) => el("div", { class: "kv" }, el("small", {}, k), el("b", { class: cls || "" }, v));
   const link = ShotLink.isLink(t.screenshot) ? ShotLink.clean(t.screenshot) : null;
   const shot = t.screenshot ? el("a", { class: "shot skel", target: "_blank", rel: "noopener noreferrer", href: link }) : null;
@@ -1276,14 +1301,16 @@ async function openDetail(t, origin) {
   $("#detailBody").replaceChildren(...[
     el("header", { class: "sheet-head" },
       el("div", {},
-        el("h3", {}, `${t.symbol} · ${capital(t.side)} · ${t.qty} ${inst?.micro ? "micro" : "mini"}${t.qty > 1 ? "s" : ""}`),
+        el("h3", {}, `${S.titleOf(t)} · ${capital(S.sideWord(t))} · ${size}`),
         el("p", { class: "muted small" }, `${[nameOf(t.user_id), new Date(t.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + (t.entry_time ? " " + t.entry_time + (t.exit_time ? "–" + t.exit_time : "") : ""), sessionLabel(t), accountLabel(t.account_id), t.setup].filter(Boolean).join(" · ")}`)),
       el("button", { class: "icon-btn", "data-close": "", "aria-label": "Close" }, icon("x"))),
-    el("div", { class: `detail-pnl ${pnlClass(p)}` }, signedMoney(p), el("small", {}, `${S.tradePoints(t)} pts · ${S.tradeTicks(t)} ticks${r !== null ? " · " + fmtR(r) : ""}${copies.length > 1 ? ` · ${signedMoney(S.round2(copies.reduce((x, c) => x + S.tradePnl(c), 0)))} across ${copies.length} accounts` : ""}`)),
+    el("div", { class: `detail-pnl ${pnlClass(p)}` }, signedMoney(p), el("small", {}, `${S.moveText(t)}${r !== null ? " · " + fmtR(r) : ""}${copies.length > 1 ? ` · ${signedMoney(S.round2(copies.reduce((x, c) => x + S.tradePnl(c), 0)))} across ${copies.length} accounts` : ""}`)),
     copies.length > 1 ? el("div", { class: "copy-list" }, ...copies.map((c) => el("span", { class: "chip-s" }, accountLabel(c.account_id) || "No account", el("b", { class: pnlClass(S.tradePnl(c)) }, " " + signedMoney(S.tradePnl(c)))))) : null,
     el("div", { class: "kv-grid" },
-      cell("Entry", fmtPrice(t.entry)), cell("Exit", fmtPrice(t.exit)),
-      cell("Stop loss", fmtPrice(t.stop)), cell("Take profit", fmtPrice(t.target)),
+      ...(opt ? [cell("Strike", `${t.strike} ${t.opt_type}`), cell("Expiry", new Date(t.expiry + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }))] : []),
+      cell(opt ? (sold ? "Premium received" : "Premium paid") : "Entry", tradePrice(t, t.entry)),
+      cell(opt ? (sold ? "Paid to close" : "Premium sold at") : "Exit", opt && t.exit === 0 ? "Expired at 0" : tradePrice(t, t.exit)),
+      cell("Stop loss", tradePrice(t, t.stop)), cell("Take profit", tradePrice(t, t.target)),
       cell("Risk", S.plannedRisk(t) === null ? "–" : money(S.plannedRisk(t))), cell("Fees", money(t.fees))),
     mindBlock(t),
     shot,
@@ -1296,7 +1323,7 @@ async function openDetail(t, origin) {
     try {
       const url = await Store.screenshotUrl(t.screenshot);
       if (!url && link) return justLink(`Open on ${ShotLink.site(link)}`);
-      const img = el("img", { alt: `${t.symbol} trade screenshot`, src: url });
+      const img = el("img", { alt: `${S.titleOf(t)} trade screenshot`, src: url });
       img.addEventListener("load", () => shot.classList.remove("skel"));
       img.addEventListener("error", () => { if (link) return justLink(`Picture couldn't load. Open on ${ShotLink.site(link)}`); shot.classList.remove("skel"); shot.replaceChildren("Screenshot couldn't load."); });
       shot.href = link || url;
@@ -1370,6 +1397,75 @@ function confettiSpot(btn) {
 // ---------------------------------------------------------------- trade form
 function setForm(name, value) { $("#tradeForm").elements[name].value = value ?? ""; }
 
+// ----- futures, forex or options
+// Each kind keeps its own numbers while you flip between them: a pip price means nothing on NQ.
+const KIND_FIELDS = ["symbol", "entry", "exit", "stop", "target", "qty", "fees"];
+const TICKERS = ["SPY", "QQQ", "SPX", "NVDA", "TSLA"];
+const formKind = () => $("#tradeForm").elements.kind.value || "futures";
+const feeKey = (t) => (S.kindOf(t) === "futures" ? t.symbol : S.kindOf(t)); // forex and options cost the same whatever the pair or ticker
+const lastOf = (kind) => state.settings.lastOther?.[kind] || {};
+const lastAccountsFor = (kind) => {
+  const ids = (kind === "futures" ? state.settings.lastAccounts : lastOf(kind).accounts) || [];
+  return ids.filter((id) => myAccounts(true).some((a) => a.id === id));
+};
+// With nothing to go on, a lone account is most likely the one, but only for futures.
+function defaultPick(kind) {
+  const last = lastAccountsFor(kind), active = myAccounts(true);
+  return new Set(last.length || kind !== "futures" || active.length !== 1 ? last : [active[0].id]);
+}
+const newKindFields = (kind) => ({ symbol: kind === "futures" ? state.settings.lastSymbol : lastOf(kind).symbol || (kind === "forex" ? "EUR/USD" : "SPY"), qty: kind === "forex" ? lastOf(kind).qty || 1 : 1 });
+// Your own latest tickers first, then the usual ones.
+function myTickers() {
+  const mine = S.sortByDate(state.trades.filter((t) => isMine(t) && S.kindOf(t) === "options")).reverse().map((t) => t.symbol);
+  return [...new Set([...mine.slice(0, 200), ...TICKERS])].slice(0, 5);
+}
+function setTicker(symbol) {
+  const list = myTickers(), other = !list.includes(symbol), group = $("#tickerPills");
+  group.replaceChildren(group.querySelector(".pill-glider"), ...[...list, "other"].map((v) => el("button", { type: "button", class: "pill", "data-value": v }, v === "other" ? "Other" : v)));
+  ui.tickerPills.set(other ? "other" : symbol, { silent: true, animate: false });
+  $("#tickerInput").classList.toggle("hidden", !other);
+  $("#tickerInput").value = other ? symbol : "";
+}
+// Shows the right fields for a kind and fills in its instrument, size and prices.
+function showKind(kind, v) {
+  const form = $("#tradeForm"), forex = kind === "forex", opt = kind === "options";
+  form.dataset.kind = kind;
+  setForm("kind", kind);
+  for (const k of KIND_FIELDS) setForm(k, v[k]);
+  if (forex && v.qty) setForm("qty", Number(v.qty).toFixed(2));
+  ({ futures: ui.symbolPills, forex: ui.pairPills }[kind])?.set(v.symbol, { silent: true, animate: false });
+  if (opt) setTicker(v.symbol || "");
+  Object.assign(form.elements.qty, { min: forex ? "0.01" : "1", step: forex ? "0.01" : "1", inputMode: forex ? "decimal" : "numeric" });
+  $("#worthless").checked = opt && v.exit !== "" && v.exit !== undefined && v.exit !== null && Number(v.exit) === 0;
+  state.resultPick = null;
+  state.exitAuto = false;
+  nameLevels();
+  requestAnimationFrame(refreshFields);
+}
+function nameLevels() {
+  const opt = formKind() === "options", sold = $("#tradeForm").elements.side.value === "short";
+  $("#entryLabel").textContent = opt ? (sold ? "Premium received" : "Premium paid") : "Entry";
+  $("#exitLabel").textContent = opt ? (sold ? "Paid to close" : "Premium sold at") : "Exit";
+}
+function switchKind(kind) {
+  const was = formKind(), f = $("#tradeForm").elements;
+  if (kind === was) return;
+  const untouched = [...state.pick].join() === [...defaultPick(was)].join();
+  state.kindStash[was] = { ...Object.fromEntries(KIND_FIELDS.map((k) => [k, f[k].value])), feesTouched: state.feesTouched };
+  const back = state.kindStash[kind];
+  state.feesTouched = Boolean(back?.feesTouched);
+  clearTypoCheck();
+  $("#formError").textContent = "";
+  $("#tradeModal").dataset.dirty = "1";
+  showKind(kind, back || newKindFields(kind));
+  // An option shouldn't land on the futures account you used last, unless you picked that account yourself.
+  if (!state.editing && untouched) { state.pick = defaultPick(kind); renderPicker(); }
+  if (!back) suggestFees();
+  updatePreview();
+}
+const refreshFields = () => [ui.symbolPills, ui.pairPills, ui.tickerPills, ui.sidePills, ui.optSidePills, ui.optTypePills, ui.resultPills].forEach((g) => g.refresh());
+const refreshPills = () => { refreshFields(); [ui.kindFormPills, ui.sessionPills, ui.planPills, ui.focusPills, ui.confidencePills].forEach((g) => g.refresh()); };
+
 // `quick` starts a new trade with what was typed in the quick log. `hidden` fills the form in without showing it.
 function openForm(trade, origin, { quick = null, hidden = false } = {}) {
   if (stillSaving()) return;
@@ -1393,20 +1489,22 @@ function openForm(trade, origin, { quick = null, hidden = false } = {}) {
   $("#draftNote").classList.toggle("hidden", !draft);
   $("#planNote").replaceChildren((!trade && planLine(state.checkins?.get(checkinDay()), true)) || "");
   const active = new Set(myAccounts(true).map((a) => a.id));
-  const last = (state.settings.lastAccounts || []).filter((id) => active.has(id));
-  state.pick = new Set(trade ? [trade.account_id].filter(Boolean) : draft ? draft.pick.filter((id) => active.has(id)) : last.length ? last : active.size === 1 ? [...active] : []);
+  const v = trade || draft?.fields || { date: today(), side: "long", kind: quick ? "futures" : state.settings.lastKind, ...quick };
+  const kind = S.KINDS.some((k) => k.id === v.kind) ? v.kind : "futures";
+  state.kindStash = {};
+  state.pick = new Set(trade ? [trade.account_id].filter(Boolean) : draft ? draft.pick.filter((id) => active.has(id)) : defaultPick(kind));
   state.copies = trade?.copy_group ? state.trades.filter((x) => x.copy_group === trade.copy_group && isMine(x)) : [];
   $("#applyAllWrap").classList.toggle("hidden", state.copies.length < 2);
   $("#applyAllLabel").textContent = `Apply changes to all ${state.copies.length} copies (each keeps its account)`;
   $("#applyAll").checked = true;
   renderPicker();
-  const v = trade || draft?.fields || { date: today(), side: "long", qty: 1, symbol: state.settings.lastSymbol, ...quick };
-  ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes"].forEach((k) => setForm(k, v[k]));
+  ["date", "entry_time", "setup", "notes", "strike", "expiry"].forEach((k) => setForm(k, v[k]));
   setMindForm(trade ? mindOf()(trade) : draft?.fields);
-  ui.symbolPills.set(v.symbol, { silent: true, animate: false });
-  setForm("symbol", v.symbol);
-  ui.sidePills.set(v.side, { silent: true, animate: false });
-  setForm("side", v.side);
+  setSide(v.side);
+  setForm("opt_type", v.opt_type || "call");
+  ui.optTypePills.set(v.opt_type || "call", { silent: true, animate: false });
+  ui.kindFormPills.set(kind, { silent: true, animate: false });
+  showKind(kind, trade || draft ? v : { ...newKindFields(kind), ...quick });
   if (draft) { state.sessionTouched = Boolean(draft.sessionTouched); state.feesTouched = Boolean(draft.feesTouched); }
   if (quick?.fees) state.feesTouched = true;
   if (!trade && !draft) suggestFees();
@@ -1424,6 +1522,10 @@ function openForm(trade, origin, { quick = null, hidden = false } = {}) {
   if (hidden) return;
   if (!$("#tradeModal").open) FX.openSheet($("#tradeModal"), origin);
   ui.modePills.forEach((g) => g.refresh());
+}
+function setSide(side) {
+  setForm("side", side);
+  [ui.sidePills, ui.optSidePills].forEach((g) => syncPills(g, side));
 }
 // Setup names you've used or written a playbook page for, each once.
 function mySetups() {
@@ -1477,7 +1579,7 @@ const MIND_FAILED = "Trade saved, but your mindset answers weren't. Open the tra
 
 // ----- drafts: a half-finished new trade is kept on this device until it's saved or cancelled
 const DRAFT_KEY = "tradeJournal.draft.";
-const DRAFT_FIELDS = ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes", "symbol", "side", "session", "plan", "broke", "focus", "confidence"];
+const DRAFT_FIELDS = ["date", "entry_time", "qty", "entry", "exit", "stop", "target", "fees", "setup", "notes", "kind", "symbol", "opt_type", "strike", "expiry", "side", "session", "plan", "broke", "focus", "confidence"];
 function loadDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT_KEY + state.me.id) || "null");
@@ -1488,7 +1590,7 @@ function saveDraft() {
   if (!state.formReady || state.editing) return;
   const f = $("#tradeForm").elements;
   const fields = Object.fromEntries(DRAFT_FIELDS.map((k) => [k, f[k].value]));
-  const started = state.shot?.blob || state.shot?.link || ["entry_time", "entry", "exit", "stop", "target", "setup", "notes", "plan", "focus", "confidence"].some((k) => fields[k].trim());
+  const started = state.shot?.blob || state.shot?.link || ["entry_time", "strike", "entry", "exit", "stop", "target", "setup", "notes", "plan", "focus", "confidence"].some((k) => fields[k].trim());
   if (!started) return clearDraft(false);
   state.draftShot = state.shot?.blob ? state.shot : null;
   try { localStorage.setItem(DRAFT_KEY + state.me.id, JSON.stringify({ fields, link: state.shot?.link, pick: [...(state.pick || [])], sessionTouched: state.sessionTouched, feesTouched: state.feesTouched })); }
@@ -1530,7 +1632,7 @@ function setMode(mode) {
   ui.modePills.forEach((g) => g.set(mode, { silent: true, animate: false }));
   requestAnimationFrame(() => {
     ui.modePills.forEach((g) => g.refresh());
-    if (mode === "trade") [ui.symbolPills, ui.sidePills, ui.resultPills, ui.sessionPills, ui.planPills, ui.focusPills, ui.confidencePills].forEach((g) => g.refresh());
+    if (mode === "trade") refreshPills();
   });
 }
 
@@ -1669,7 +1771,7 @@ function formTrade() {
 function suggestFees() {
   if (state.feesTouched) return;
   const f = $("#tradeForm").elements;
-  const per = state.settings.feePerContract[f.symbol.value];
+  const per = state.settings.feePerContract[feeKey({ kind: formKind(), symbol: f.symbol.value })];
   if (per !== undefined) setForm("fees", S.round2(per * (Number(f.qty.value) || 0)));
 }
 
@@ -1677,9 +1779,10 @@ function updatePreview() {
   const t = formTrade();
   saveDraft();
   const box = $("#preview");
-  const inst = S.INSTRUMENTS[t.symbol];
-  $("#qtyLabel").textContent = inst ? (inst.micro ? "Micros" : "Minis") : "Contracts";
-  const ready = t.entry > 0 && t.exit > 0 && t.qty > 0;
+  const kind = S.kindOf(t), opt = kind === "options", inst = kind === "futures" ? S.INSTRUMENTS[t.symbol] : null;
+  $("#qtyLabel").textContent = kind === "forex" ? "Lots" : inst ? (inst.micro ? "Micros" : "Minis") : "Contracts";
+  const ready = t.entry > 0 && (opt ? t.exit >= 0 : t.exit > 0) && t.qty > 0;
+  const worth = kind === "forex" ? "1 lot is 100,000 units." : opt ? "One contract covers 100 shares." : inst ? `${inst.name}: $${inst.pointValue} per point per contract.` : "";
   const warnings = t.entry > 0 ? S.levelWarnings(t) : [];
   if (ready) ui.resultPills.set(S.outcome(t), { silent: true });
   else ui.resultPills.set(state.resultPick || null, { silent: true });
@@ -1688,7 +1791,7 @@ function updatePreview() {
     const reward = t.entry > 0 && t.qty > 0 ? S.plannedReward(t) : null;
     box.replaceChildren(el("span", { class: "muted small" },
       risk || reward ? `Risk ${risk ? money(risk) : "–"} · Reward ${reward ? money(reward) : "–"}${risk && reward ? ` · ${(reward / risk).toFixed(2)} R:R` : ""}`
-        : `${inst ? `${inst.name}: $${inst.pointValue} per point per contract.` : ""} Fill in entry and exit to see your P&L.`),
+        : `${worth} Fill in ${opt ? "both premiums" : "entry and exit"} to see your P&L.`),
       ...warnings.map((w) => el("p", { class: "warn" }, w)));
     box.dataset.tone = "";
     return;
@@ -1698,7 +1801,7 @@ function updatePreview() {
   box.dataset.tone = pnlClass(p);
   box.replaceChildren(
     el("span", { class: "pv-big" }, signedMoney(p), n > 1 ? el("small", { class: "pv-each" }, ` each · ${signedMoney(S.round2(p * n))} on ${n} accounts`) : null),
-    el("span", { class: "pv-meta" }, `${S.tradePoints(t)} pts · ${S.tradeTicks(t)} ticks${r !== null ? " · " + fmtR(r) : ""}${t.fees ? ` · after ${money(t.fees)} fees` : ""}`),
+    el("span", { class: "pv-meta" }, `${S.moveText(t)}${r !== null ? " · " + fmtR(r) : ""}${t.fees ? ` · after ${money(t.fees)} fees` : ""}`),
     ...warnings.map((w) => el("p", { class: "warn" }, w)));
 }
 
@@ -1771,6 +1874,15 @@ async function pickShot(file) {
   } catch (e) { toast(e.message, "bad"); }
 }
 
+// What the next new trade starts with. `accounts` is null after an edit, which says nothing about the next one.
+function rememberLast(t, accounts) {
+  const kind = S.kindOf(t), s = state.settings;
+  s.feePerContract[feeKey(t)] = S.round2(t.fees / t.qty);
+  if (accounts) s.lastKind = kind;
+  if (kind === "futures") { s.lastSymbol = t.symbol; if (accounts) s.lastAccounts = accounts; }
+  else s.lastOther = { ...s.lastOther, [kind]: { symbol: t.symbol, qty: t.qty, accounts: accounts || lastOf(kind).accounts || [] } };
+}
+
 // `from` is the button that was pressed, when it isn't the form's own.
 async function submitTrade(e, from) {
   e?.preventDefault();
@@ -1780,7 +1892,8 @@ async function submitTrade(e, from) {
   if (problem) {
     $("#formError").textContent = capital(problem) + ".";
     FX.pulse(btn, "bad");
-    const field = { contracts: "qty", entry: "entry", exit: "exit", stop: "stop", take: "target", fees: "fees", date: "date" }[problem.split(" ")[0]];
+    if (problem.startsWith("ticker")) $("#tickerInput").focus();
+    const field = { contracts: "qty", lots: "qty", strike: "strike", expiry: "expiry", entry: "entry", exit: "exit", stop: "stop", take: "target", fees: "fees", date: "date" }[problem.split(" ")[0]];
     if (field) $("#tradeForm").elements[field].focus();
     return;
   }
@@ -1808,9 +1921,7 @@ async function submitTrade(e, from) {
       const rows = picks.map((id) => ({ ...t, id: S.newId(), account_id: id, copy_group: group }));
       await Store.saveMany(rows);
       const mindOk = await saveMindset(rows.map((r) => r.id), answers);
-      state.settings.lastSymbol = t.symbol;
-      state.settings.lastAccounts = picks;
-      state.settings.feePerContract[t.symbol] = S.round2(t.fees / t.qty);
+      rememberLast(t, picks);
       saveSettings();
       clearDraft();
       await reload();
@@ -1833,16 +1944,14 @@ async function submitTrade(e, from) {
     const i = state.trades.findIndex((x) => x.id === saved.id);
     if (i >= 0) state.trades[i] = saved; else state.trades.push(saved);
 
-    state.settings.lastSymbol = saved.symbol;
-    if (!state.editing) state.settings.lastAccounts = saved.account_id ? [saved.account_id] : [];
-    state.settings.feePerContract[saved.symbol] = S.round2(saved.fees / saved.qty);
+    rememberLast(saved, state.editing ? null : saved.account_id ? [saved.account_id] : []);
     saveSettings();
     if (!state.editing) clearDraft();
 
     if (i < 0 && S.tradePnl(saved) > 0) FX.confetti(spot); // a new winning trade
     renderAll();
     done();
-    if (mindOk) toast(`${i >= 0 ? "Updated" : "Logged"} ${saved.symbol} ${saved.side}: ${signedMoney(S.tradePnl(saved))}`, S.tradePnl(saved) >= 0 ? "ok" : "");
+    if (mindOk) toast(`${i >= 0 ? "Updated" : "Logged"} ${S.titleOf(saved)} ${S.sideWord(saved)}: ${signedMoney(S.tradePnl(saved))}`, S.tradePnl(saved) >= 0 ? "ok" : "");
     else toast(MIND_FAILED, "bad");
   } catch (err) {
     Sounds.stop();
@@ -1946,7 +2055,7 @@ function renderImportPreview() {
   }
   const s = S.summary(r.fresh);
   const dates = r.fresh.map((t) => t.date).sort();
-  const unknown = [...new Set(r.fresh.map((t) => t.symbol).filter((x) => !S.INSTRUMENTS[x]))];
+  const unknown = [...new Set(r.fresh.filter((t) => S.kindOf(t) === "futures").map((t) => t.symbol).filter((x) => !S.INSTRUMENTS[x]))];
   // One account dropdown per platform account found in the file.
   const platformAccts = [...new Set(r.fresh.map((t) => t.platform_account || ""))];
   const accts = myAccounts(false);
@@ -1991,12 +2100,12 @@ function renderImportPreview() {
       r.dupes ? el("p", { class: "small muted" }, `${r.dupes} already in your journal, skipped.`) : null,
       copied ? el("p", { class: "small muted" }, `${copied} trade${copied > 1 ? "s were" : " was"} copied across accounts. They're linked, so stats count each once.`) : null,
       r.open.length ? el("p", { class: "small warn" }, `Not imported, position never closed in this file: ${r.open.join(", ")}.`) : null,
-      unknown.length ? el("p", { class: "small warn" }, `Not one of our 6 instruments, P&L uses $1 per point: ${unknown.join(", ")}.`) : null,
+      unknown.length ? el("p", { class: "small warn" }, `Not one of our 6 futures, P&L uses $1 per point: ${unknown.join(", ")}.`) : null,
       r.errors.length ? el("p", { class: "small warn" }, `${r.errors.length} row(s) skipped: ${r.errors.slice(0, 2).join("; ")}`) : null),
     creator,
     accts.length ? el("div", { class: "map" }, ...mapRows) : unmatched.length ? null : el("p", { class: "muted small" }, "Tip: add your prop accounts in Settings first, so imports land on the right account."),
     el("div", { class: "import-preview" }, ...r.fresh.slice(-6).reverse().map((t) => el("div", { class: "ip-row" },
-      el("span", {}, `${t.date} ${t.entry_time || ""}`), el("b", {}, `${t.symbol} ${t.side} ${t.qty}`),
+      el("span", {}, `${t.date} ${t.entry_time || ""}`), el("b", {}, `${S.titleOf(t)} ${S.sideWord(t)} ${S.sizeText(t)}`),
       el("span", { class: pnlClass(S.tradePnl(t)) }, signedMoney(S.tradePnl(t)))))),
     btn);
 }
@@ -2443,7 +2552,23 @@ function wire() {
   addEventListener("resize", () => { cancelAnimationFrame(sizing); sizing = requestAnimationFrame(() => { if (state.me && document.body.dataset.page === "home") renderHeroCurve(S.tradesInRange(statsTrades(), S.periodRange(state.period, new Date()))); }); });
   ui.crewPills = FX.pills($("#crewPeriodPills"), (p) => { state.crewPeriod = p; renderCrew(); });
   ui.symbolPills = FX.pills($("#symbolPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
-  ui.sidePills = FX.pills($("#sidePills"), (v) => { setForm("side", v); clearTypoCheck(); updatePreview(); });
+  ui.kindPills = $$("[data-kind-pills]").map((g) => FX.pills(g, pickKind));
+  $("#kindSelect").addEventListener("change", (e) => pickKind(e.target.value));
+  ui.kindFormPills = FX.pills($("#kindFormPills"), switchKind);
+  ui.pairPills = FX.pills($("#pairPills"), (v) => { setForm("symbol", v); clearTypoCheck(); suggestFees(); updatePreview(); });
+  ui.tickerPills = FX.pills($("#tickerPills"), (v) => {
+    const other = v === "other";
+    $("#tickerInput").classList.toggle("hidden", !other);
+    setForm("symbol", other ? $("#tickerInput").value.trim().toUpperCase() : v);
+    if (other) $("#tickerInput").focus();
+    clearTypoCheck(); updatePreview();
+  });
+  $("#tickerInput").addEventListener("input", (e) => setForm("symbol", e.target.value.trim().toUpperCase())); // the form's own listener does the rest
+  ui.optTypePills = FX.pills($("#optTypePills"), (v) => { setForm("opt_type", v); clearTypoCheck(); updatePreview(); });
+  $("#worthless").addEventListener("input", (e) => setForm("exit", e.target.checked ? "0" : ""));
+  const sideTap = (v) => { setSide(v); nameLevels(); clearTypoCheck(); updatePreview(); };
+  ui.sidePills = FX.pills($("#sidePills"), sideTap);
+  ui.optSidePills = FX.pills($("#optSidePills"), sideTap);
   ui.resultPills = FX.pills($("#resultPills"), onResultPick);
   ui.sessionPills = FX.pills($("#sessionPills"), (v) => { state.sessionTouched = true; setForm("session", v); autoSession(); saveDraft(); });
   for (const k of RATINGS) ui[k + "Pills"] = mindPills(k);
@@ -2537,7 +2662,7 @@ function wire() {
     $("#tradeModal").dataset.dirty = "1";
     $("#formError").textContent = "";
     clearTypoCheck();
-    if (name === "exit") state.exitAuto = false;
+    if (name === "exit") { state.exitAuto = false; $("#worthless").checked = formKind() === "options" && f.exit.value !== "" && Number(f.exit.value) === 0; }
     // Picked Win / Loss / B/E before typing the levels? Fill the exit as they come in.
     if (state.exitAuto && name === { win: "target", loss: "stop", be: "entry" }[state.resultPick]) setForm("exit", f[name].value);
     if (e.target.name === "fees") state.feesTouched = true;
@@ -2551,8 +2676,10 @@ function wire() {
   $("#draftClear").addEventListener("click", () => { clearDraft(); openForm(null); });
   FX.hold($("#deletePayout"), deletePayout);
   form.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
-    const q = form.elements.qty;
-    q.value = Math.max(1, (Number(q.value) || 0) + Number(b.dataset.step));
+    const q = form.elements.qty, now = Number(q.value) || 0, by = Number(b.dataset.step);
+    // Lots go by 0.1, and by 0.01 for the smallest sizes.
+    if (formKind() === "forex") q.value = Math.max(0.01, now + by * (now < 0.1 || (now === 0.1 && by < 0) ? 0.01 : 0.1)).toFixed(2);
+    else q.value = Math.max(1, now + by);
     suggestFees();
     updatePreview();
   }));

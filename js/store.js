@@ -166,7 +166,7 @@
     let user = null;
     const urlCache = new Map();
     const fail = (error) => { if (error) throw new Error(error.message || String(error)); };
-    const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,copy_group,session,created_at";
+    const COLS = "id,user_id,date,symbol,side,qty,entry,exit,stop,target,fees,setup,notes,screenshot,account_id,entry_time,exit_time,import_key,copy_group,session,kind,opt_type,strike,expiry,created_at";
     const NCOLS = "id,kind,title,body,week,trade_ids,pinned,created_at,updated_at";
     const PCOLS = "id,user_id,account_id,date,amount,note,created_at";
     const ACOLS = "id,user_id,name,firm,kind,size,daily_loss,max_dd,dd_type,dd_locks,lock_buffer,profit_target,platform_account,active,payout_rules,created_at";
@@ -177,7 +177,7 @@
       date: t.date, symbol: t.symbol, side: t.side, qty: t.qty, entry: t.entry, exit: t.exit,
       stop: t.stop, target: t.target, fees: t.fees, setup: t.setup, notes: t.notes, screenshot: t.screenshot,
       account_id: t.account_id, entry_time: t.entry_time, exit_time: t.exit_time, import_key: t.import_key, copy_group: t.copy_group,
-      session: t.session,
+      session: t.session, kind: t.kind, opt_type: t.opt_type, strike: t.strike, expiry: t.expiry,
     });
     const toAccountRow = (a) => ({
       name: a.name, firm: a.firm, kind: a.kind, size: a.size, daily_loss: a.daily_loss, max_dd: a.max_dd, dd_type: a.dd_type,
