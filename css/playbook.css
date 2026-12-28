@@ -1,22 +1,6 @@
-/* The payout tracker on Home, the quick log, and the Playbook page. */
+/* The payout meters on account cards, the quick log, and the Playbook page. */
 
 /* ---- payouts */
-#payTracker:empty { display: none; }
-#payTracker { margin-bottom: 1.25rem; }
-#payTracker > p { margin: 0.7rem 0.2rem 0; }
-#payTracker > .btn { margin-top: 0.8rem; }
-.pay-head { display: flex; align-items: baseline; gap: 0.7rem; margin: 0 0.2rem 0.75rem; }
-.pay-head h3 { margin: 0; font-size: 1.2rem; font-weight: 650; letter-spacing: -0.02em; text-transform: none; color: var(--text); }
-.pay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
-.pay-card { position: relative; display: flex; flex-direction: column; padding: 1.15rem 1.25rem; border-radius: 26px; }
-/* Solid on Home: the car's scene is behind it while you scroll. */
-body[data-theme] .pay-card.glass { background: color-mix(in srgb, var(--sheet-solid) 94%, transparent); }
-.pay-card p { margin: 0.25rem 0 0; }
-.pay-name { display: flex; flex-direction: column; }
-.pay-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pay-title { margin-top: 0.9rem; font-size: 1.35rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; text-wrap: balance; }
-.pay-card.ready .pay-title { color: var(--pos); }
-.pay-card:is(.broken, .done) .pay-title { color: var(--muted); }
 .pay-meter { margin-top: 0.9rem; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
 .pay-row { display: flex; justify-content: space-between; margin-bottom: 0.4rem; }
 .pay-days { display: flex; gap: 5px; }
@@ -26,8 +10,6 @@ body[data-theme] .pay-card.glass { background: color-mix(in srgb, var(--sheet-so
 .pay-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; }
 .pay-bar.over i { background: var(--warn); }
 .pay-bar em { position: absolute; top: -4px; bottom: -4px; width: 2.5px; margin-left: -1px; border-radius: 2px; background: var(--text); }
-.pay-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: auto; padding-top: 1rem; }
-.pay-foot .link-btn { padding: 0.2rem 0; color: var(--muted); }
 
 /* ---- quick log */
 body[data-theme] #quickText { font-size: 1.2rem; font-weight: 600; padding: 0.95rem 1.1rem; border-radius: 20px; }
@@ -73,8 +55,6 @@ body[data-theme] #quickText { font-size: 1.2rem; font-weight: 600; padding: 0.95
 
 @media (max-width: 860px) {
   .book-switch { grid-template-columns: repeat(3, 1fr) !important; }
-  .pay-grid { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
-  .pay-foot .btn { min-height: 40px; }
   .book { grid-template-columns: minmax(0, 1fr); }
   .book-list { flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 0.4rem; }
   .book-list::-webkit-scrollbar { display: none; }

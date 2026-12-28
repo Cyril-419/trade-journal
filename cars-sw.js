@@ -1,4 +1,4 @@
-// Keeps the car pictures, the share card pictures, the news globe and the app's own files on the device, so they show at once instead of asking
+// Keeps the car pictures, the share card pictures, the firm logos, the news globe and the app's own files on the device, so they show at once instead of asking
 // the server again on every visit. It answers for those files only. The page itself (index.html), which says which
 // version of each file to use, and your trades always go to the network as if this wasn't here.
 "use strict";
@@ -9,7 +9,7 @@ const DAY = 86_400_000, MINUTES = 600_000;
 // How long a kept file is trusted before it is checked again in the background. 0: not ours to keep.
 function trust(url) {
   if (url.origin !== self.location.origin) return 0;
-  if (url.searchParams.has("c") && /\/(((cars|art)\/.+|earth-day|earth-night)\.webp|world\.json)$/.test(url.pathname)) return DAY;
+  if (url.searchParams.has("c") && /\/(((cars|art|firms)\/.+|earth-day|earth-night)\.webp|world\.json)$/.test(url.pathname)) return DAY;
   if (url.searchParams.has("v") && /\.(js|css)$/.test(url.pathname)) return MINUTES;
   return /\/vendor\/[^/]+\.(js|ttf)$/.test(url.pathname) ? DAY : 0; // their version is in their name
 }

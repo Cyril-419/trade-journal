@@ -10,7 +10,7 @@
   // Where a number with no sign beside it is a result too. In "16 of 20" and "9/20" only the first one counts.
   const PLAIN_IN = ".hero-stat, .card .value, .edge-val, .edge-pts, .edge-ring b, .quick-cell b, .cal-count, .cal-pnl, .c-pts, .bg-cell b, .rank-next b, .rank-stats b, .rank-points, .rank-week";
   // Dates, names, your own writing, fixed rules and the news hold still.
-  const NEVER = ".sr-only, .ti-main, .acc-name, td.setup, .col-account, .st-row > b, .book-item > span, .book-head, .book-body, .plan-row, .review-row, .note-card, .chip-s, .odds-key, .toast, input, textarea, select, #news-page, #settings-page, dialog";
+  const NEVER = ".sr-only, .ti-main, .acc-name, .firm-logo, td.setup, .col-account, .st-row > b, .book-item > span, .book-head, .book-body, .plan-row, .review-row, .note-card, .chip-s, .odds-key, .toast, input, textarea, select, #news-page, #settings-page, dialog";
 
   const plain = new Map();
   const digits = (n, places) => {

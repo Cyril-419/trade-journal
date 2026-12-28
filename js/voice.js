@@ -15,6 +15,7 @@
     playbook: ["Know your setups, {n}.", "Your plays, {n}. The ones that pay come first.", "If it isn't in here, {n}, it isn't a setup."],
     crew: ["Know the room, {n}.", "The table, {n}. See where you stand."],
     analytics: ["The numbers have been talking, {n}.", "Your habits, {n}. Some of them are even good.", "I found a pattern, {n}. It's you."],
+    accounts: ["Every account, {n}. One garage.", "Their money, {n}. Your rules.", "Keep them all alive, {n}."],
     odds: ["The odds, {n}. The discipline is up to you.", "Know the odds before you pay the fee, {n}.", "Their rules, your numbers, {n}."],
     news: ["The world, {n}. It moves the price before you do.", "Know what's coming, {n}. Then decide.", "The red folders, {n}. Respect them."],
     calendarUp: ["A handsome month, {n}.", "Green suits you, {n}.", "The month is going to plan, {n}."],

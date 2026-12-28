@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-28h",
+    "notes": [
+      { "title": "Accounts page", "text": "All your prop accounts in one place, by firm or all together. On a phone it's under More." },
+      { "title": "Payouts moved there", "text": "Each account's card shows how far it is from a payout or from passing." },
+      { "title": "Close or delete", "text": "Tap the dots on an account to edit or remove it. A closed one can be reopened." }
+    ]
+  },
+  {
     "id": "2026-12-28g",
     "notes": [
       { "title": "Forex and options", "text": "Pick Futures, Forex or Options at the top when you log a trade." },
