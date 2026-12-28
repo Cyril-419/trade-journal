@@ -1074,9 +1074,10 @@ function setViewing(id) {
 // ---------------------------------------------------------------- navigation
 // Which tab lights up. Phones have five pages on the bar, and the rest live under More.
 const MORE_PAGES = ["odds", "news", "settings"];
+const BOOK_PAGES = ["journal", "notebook", "playbook"]; // they share the Journal tab and the switch at the top
 const tabFor = (page) => {
   if (!onPhone()) return page;
-  if (page === "notebook" || page === "playbook") return "journal"; // they share the Journal tab
+  if (BOOK_PAGES.includes(page)) return "journal";
   return MORE_PAGES.includes(page) ? "more" : page;
 };
 function openTray(open) {
@@ -1091,6 +1092,7 @@ function openTray(open) {
 function showPage(name) {
   if (!document.getElementById(`${name}-page`)) name = "home";
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${name}-page`));
+  const from = document.body.dataset.page;
   document.body.dataset.page = name;
   renderPageCar(name);
   setTimeout(() => CarPics.warm(state.settings, Object.values(PAGE_CARS)).then(NewsPage.prepare), 1500);
@@ -1105,7 +1107,7 @@ function showPage(name) {
   if (name === "journal") { renderJournal(); ui.journalViews.refresh(); }
   if (name === "notebook") { renderNotebook(); ui.noteKinds.refresh(); }
   if (name === "playbook") renderPlaybook(); else stopPlaybookVideo();
-  if (["journal", "notebook", "playbook"].includes(name)) ui.bookSwitch.forEach((g) => g.set(name, { silent: true, animate: false }));
+  if (BOOK_PAGES.includes(name)) ui.bookSwitch.set(name, { silent: true, animate: BOOK_PAGES.includes(from) });
   if (name === "calendar") renderCalendar();
   if (name === "odds") renderOdds();
   if (name === "news") NewsPage.open(); else NewsPage.close();
@@ -2354,6 +2356,7 @@ async function enterApp({ refreshed = false } = {}) {
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${page}-page`));
   document.body.dataset.page = page;
   ui.nav.set(tabFor(page), { silent: true, animate: false });
+  if (BOOK_PAGES.includes(page)) ui.bookSwitch.set(page, { silent: true, animate: false });
   renderPageCar(page);
   if (!kept) showSkeletons();
   const show = () => {
