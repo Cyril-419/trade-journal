@@ -184,6 +184,21 @@
     ];
   }
 
+  // Forecast, previous and actual numbers: TradingView's free calendar, shown as they serve it with their name on it.
+  // Forex Factory's terms rule out using its numbers on another site. It loads the first time the tab is opened,
+  // and again only when light and dark switch, because the frame can't be recoloured from here.
+  const calendarUrl = (theme) => "https://www.tradingview-widget.com/embed-widget/events/?locale=en#" + encodeURIComponent(JSON.stringify({
+    colorTheme: theme, isTransparent: true, width: "100%", height: "100%", importanceFilter: "1", countryFilter: "us" }));
+  function numbers() {
+    const box = $("#newsNumbers"), theme = document.body.dataset.theme === "light" ? "light" : "dark";
+    if (box.dataset.look === theme) return;
+    box.dataset.look = theme;
+    box.replaceChildren(
+      el("p", { class: "muted small" }, "F is the forecast, P is the previous number, A is the result once it's out. Times follow this device's clock."),
+      el("iframe", { src: calendarUrl(theme), title: "US economic calendar with forecasts, by TradingView", referrerpolicy: "strict-origin", sandbox: "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" }),
+      el("p", { class: "muted small" }, el("a", { href: "https://www.tradingview.com/economic-calendar/", target: "_blank", rel: "noopener noreferrer" }, "Economic calendar by TradingView")));
+  }
+
   // ---------------------------------------------------------------- the page
   let listSig = "";
   function render() {
@@ -202,6 +217,9 @@
     $("#newsChecked").textContent = `Release times checked ${plainDate(fresh.checked)} · Headlines: ${feedLine().replace(/^Updated/, "updated").replace(/\.$/, "")}`;
 
     for (const b of document.querySelectorAll("#newsTabs button")) { b.classList.toggle("on", b.dataset.tab === tab); b.setAttribute("aria-pressed", String(b.dataset.tab === tab)); }
+    $("#newsNumbers").classList.toggle("hidden", tab !== "numbers");
+    $("#newsList").classList.toggle("hidden", tab === "numbers");
+    if (tab === "numbers") numbers();
     // Rebuild the list only when it changed, so a minute passing doesn't steal your place or focus.
     const sig = JSON.stringify([tab, picked?.name, feed.at, feed.state, Math.floor(now / N.MIN), tz()]);
     if (sig !== listSig) {
@@ -283,6 +301,7 @@
     $("#globeIn").addEventListener("click", () => globe?.zoom(1.6));
     $("#globeOut").addEventListener("click", () => globe?.zoom(1 / 1.6));
     $("#globeHome").addEventListener("click", () => { picked = null; globe?.home(); render(); });
+    new MutationObserver(() => { if (isOpen() && tab === "numbers") numbers(); }).observe(document.body, { attributeFilter: ["data-theme"] });
     clearInterval(clock);
     clock = setInterval(tick, 20_000);
     document.addEventListener("visibilitychange", tick);
