@@ -1071,7 +1071,6 @@ function openTray(open) {
   if (tray.inert === !open) return;
   if (open) FX.closeMenu();
   tray.inert = !open;
-  if (open) $("#trayAccounts").textContent = trayAccountsText();
   document.body.classList.toggle("tray-open", open);
   $("#trayBtn").setAttribute("aria-expanded", String(open));
   $$("#tray button").forEach((b) => b.classList.toggle("current", b.dataset.go === document.body.dataset.page));

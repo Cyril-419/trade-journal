@@ -17,10 +17,6 @@ function accountState(a) {
   const st = acctStatus(a), rules = a.kind === "funded" ? Payday.rulesFor(a) : null;
   return { a, st, rules, pay: rules && Payday.status(a, rules, st, state.trades, state.payouts, S.tradingToday(), accountTz(a)) };
 }
-function trayAccountsText() {
-  const open = myAccounts(true).map(accountState), ready = open.filter(payoutReady).length;
-  return open.length ? [plural(open.length, "account"), ready ? `${plural(ready, "payout")} ready` : null].filter(Boolean).join(", ") : "Add your prop accounts";
-}
 const payoutReady = (c) => c.pay?.state === "ready";
 
 function renderAccounts() {
