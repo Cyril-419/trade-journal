@@ -1,30 +1,53 @@
-/* Wide screens: the menu lies along the top, so pages get the full width. Every page by name from 1360px;
-   a bit narrower and Playbook, Pass odds and Settings go under More. Below 1280px it doesn't fit next to the buttons, so the menu stays at the side (and at the bottom on phones). */
+/* Wide screens: the menu lies along the top, so pages get the full width. Notebook and Playbook sit inside Journal, Pass odds inside
+   Accounts, and Settings in the menu under your name. Below 1280px it doesn't fit next to the buttons, so the menu stays at the side (and at the bottom on phones). */
 .top-mark, #modeNote { display: none; }
-#pagesMenu .ic { width: 18px; height: 18px; }
+#viewingMenu .ic { width: 20px; height: 20px; }
+#viewingMenu > .ic, #viewingMenu button > .ic { margin: 0 4px; }
+#viewingMenu .apart { margin-top: 0.3rem; border-top: 1px solid var(--hairline); border-radius: 0 0 12px 12px; }
 @media (min-width: 1280px) {
   .app { display: block; }
   body[data-theme] .sidebar.glass { position: fixed; z-index: 20; top: 1.2rem; left: 50%; transform: translateX(-50%); width: max-content; height: auto; padding: 5px; border-radius: 999px; }
   .sidebar .brand, .sidebar-foot { display: none; }
   .sidebar .pill-group.vertical { flex-direction: row; gap: 0; width: auto; overflow: visible; }
-  .sidebar .pill { height: 36px; padding: 0 0.58rem; gap: 0.35rem; font-size: 0.9rem; font-weight: 600; }
+  .sidebar .pill { height: 36px; padding: 0 0.95rem; gap: 0.4rem; font-size: 0.95rem; font-weight: 600; }
   .sidebar .pill:not(.active) .ic { display: none; }
   .sidebar .pill .ic { width: 17px; height: 17px; }
-  .sidebar #trayBtn { display: none; }
   .top-mark { display: block; flex: none; width: 32px; height: 32px; margin-left: 0.25rem; }
   .topbar .top-actions { margin-left: auto; }
-  .topbar .chip { max-width: calc(50vw - 514px); } /* a long name stops before the menu */
+  .topbar .chip { max-width: calc(50vw - 440px); } /* a long name stops before the menu */
   .topbar #viewingName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar::before { inset: -1.2rem -1rem -1rem; -webkit-mask-image: none; mask-image: none; }
   #modeNote { display: block; margin: 0 0 1rem; text-align: center; }
-}
-@media (min-width: 1280px) and (max-width: 1359px) {
-  .sidebar .pill:is([data-page="playbook"], [data-page="odds"], [data-page="settings"]) { display: none; }
-  .sidebar #trayBtn { display: flex; }
-  .topbar .chip { max-width: calc(50vw - 440px); }
 }
 /* With the full width there is room for the page's car in the middle, under the menu, and the greeting beside it. */
 @media (min-width: 1280px) {
   .page-car img { right: auto; left: 50%; width: 708px; margin-left: -354px; }
   .page-top.has-car .butler { max-width: calc(50% - 350px); font-size: clamp(1.5rem, 2vw, 2rem); }
 }
+/* The switch between pages that share a tab. Wide screens have room for it opposite the greeting, beside the car. */
+@media (min-width: 861px) {
+  .page-switch { width: max-content; margin-bottom: 1rem; }
+  body:is([data-page="accounts"], [data-page="odds"]) .account-switch { display: flex !important; }
+}
+@media (min-width: 1280px) {
+  .page-switch { position: relative; margin: -4rem 0 1rem auto; }
+  .page-switch .pill { padding-inline: clamp(0.6rem, 3.1vw - 1.95rem, 0.85rem); font-size: 0.92rem; }
+}
+/* Analytics: tabs, then the three things to know first. */
+.stat-tabs { width: max-content; margin-bottom: 1rem; }
+.insights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.insight { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 1.1rem 1.25rem; border-radius: 24px; color: var(--text); font: inherit; text-align: left; font-variant-numeric: tabular-nums; }
+button.insight { cursor: pointer; }
+button.insight:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.insight > small { color: var(--muted); font-size: 0.85rem; }
+.insight > b { font-size: 1.3rem; letter-spacing: -0.025em; line-height: 1.25; }
+.insight > .strong { font-size: 1.15rem; }
+/* The trade form's details, folded away. */
+.more-fields-btn { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 52px; padding: 0.6rem 1rem; border: 0; border-radius: 16px; background: var(--field); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.more-fields-btn span { display: flex; flex-direction: column; }
+.more-fields-btn small { font-size: 0.82rem; }
+.more-fields-btn .ic { flex: none; width: 20px; height: 20px; transition: transform 0.3s var(--ease); }
+.more-fields-btn[aria-expanded="true"] .ic { transform: rotate(180deg); }
+.more-fields-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.more-fields { display: flex; flex-direction: column; gap: inherit; }
+.more-fields[hidden] { display: none; }

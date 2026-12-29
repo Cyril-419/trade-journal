@@ -125,7 +125,7 @@ function renderForm(trades) {
   box.classList.toggle("hidden", !last.length);
   const word = { win: "Won", loss: "Lost" };
   box.replaceChildren(...last.map((t) => {
-    const o = S.outcome(t), label = `${word[o] || "Break even"} ${signedMoney(S.tradePnl(t))}, ${S.titleOf(t)}, ${t.date}`;
+    const o = S.outcome(t), label = `${word[o] || "Break even"} ${signedMoney(S.tradePnl(t))}, ${S.titleOf(t)}, ${dayText(t.date)}`;
     return el("button", { type: "button", class: o, title: label, "aria-label": label, onclick: (e) => openDetail(t, e.currentTarget) });
   }));
 }

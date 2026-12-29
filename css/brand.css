@@ -99,7 +99,8 @@ body[data-theme] .switch input:checked { background: var(--accent); }
 :root, [data-theme="dark"] { --sheet-solid: #171717; } [data-theme="light"] { --sheet-solid: #fff; }
 
 /* ---------------------------------------------------------------- toast (shown in the top layer, above open sheets) */
-.toast[popover] { inset: auto; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom)); margin: 0; color: var(--text); overflow: visible; }
+/* In the corner, or at the top on phones, so it never sits on a button or a field. */
+.toast[popover] { inset: auto; right: 1.5rem; bottom: calc(1.5rem + env(safe-area-inset-bottom)); margin: 0; color: var(--text); overflow: visible; }
 
 .tray, .tray-shade, #trayBtn { display: none; } /* phones only */
 
@@ -173,7 +174,7 @@ body[data-theme] .switch input:checked { background: var(--accent); }
   /* Analytics table: the columns that fit. */
   #instrumentTable :is(th, td):is(:nth-child(3), :nth-child(5), :nth-child(6), :nth-child(7)) { display: none; }
   #instrumentTable td.symbol small { display: none; }
-  .toast[popover] { bottom: calc(6.2rem + env(safe-area-inset-bottom)); }
+  .toast[popover] { inset: calc(0.7rem + env(safe-area-inset-top)) 0 auto; margin: 0 auto; }
 }
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
   :root, [data-theme="dark"] { --sheet: #171717; }
@@ -237,20 +238,21 @@ body.arriving #app { animation: arrive 0.7s ease-out both; }
 [data-theme="light"] .shimmer, [data-theme="light"] .brand-name { --sh-hi: #8a8a8a; }
 @keyframes shimmer { 0%, 62% { background-position: 100% 0; } 85%, 100% { background-position: 0% 0; } }
 
-/* Toast: springs up out of a small pill, then tucks away downward. */
-.toast { transition: none; }
+/* Toast: springs up out of a small pill, then tucks away. On phones it comes down from the top (--from). */
+.toast { --from: 24px; transform: none; transition: none; }
 .toast.show { animation: toastIn 0.55s var(--spring) both; }
 .toast.hide { animation: toastOut 0.28s cubic-bezier(0.4, 0, 1, 1) both; }
 @keyframes toastIn {
-  from { opacity: 0; transform: translate(-50%, 24px) scale(0.6, 0.5); clip-path: inset(0 30% round 18px); }
+  from { opacity: 0; transform: translateY(var(--from)) scale(0.6, 0.5); clip-path: inset(0 30% round 18px); }
   55% { clip-path: inset(0 0 round 18px); }
-  to { opacity: 1; transform: translate(-50%, 0) scale(1); clip-path: inset(-20px round 18px); }
+  to { opacity: 1; transform: none; clip-path: inset(-20px round 18px); }
 }
-@keyframes toastOut { to { opacity: 0; transform: translate(-50%, 14px) scale(0.92); } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(calc(var(--from) * 0.6)) scale(0.92); } }
+@media (max-width: 860px) { .toast { --from: -24px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .shimmer, .grad, .brand-name, .pop, .toast.show, .toast.hide { animation: none !important; }
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.show { opacity: 1; transform: none; }
 }
 
 /* ================================================================ light mode: clear glass over a wallpaper */
@@ -280,8 +282,6 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
 [data-theme="light"] .cal-cell.blank { background: none; }
 [data-theme="light"] .cal-cell.pos-bg { background: rgba(190, 255, 226, 0.6); }
 [data-theme="light"] .cal-cell.neg-bg { background: rgba(255, 214, 222, 0.65); }
-[data-theme="light"] .tag.long { background: rgba(200, 255, 230, 0.75); color: var(--pos); }
-[data-theme="light"] .tag.short { background: rgba(255, 220, 227, 0.8); color: var(--neg); }
 [data-theme="light"] .trades-table tbody tr:hover { background: rgba(255, 255, 255, 0.3); }
 [data-theme="light"] .preview:not([data-tone="pos"]):not([data-tone="neg"]) { background: var(--field); }
 /* Sheets are frosted heavier: you type in them. The tint is baked in, so no live blur is needed. */
@@ -303,7 +303,8 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
 
 /* ================================================================ the butler */
 .butler { margin: 0.2rem 0 1rem; font-size: clamp(1.25rem, 2.4vw, 1.7rem); font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; text-wrap: balance; }
-.butler:empty { display: none; }
+.page-name { display: block; margin-bottom: 0.15rem; color: var(--muted); font-size: 0.85rem; font-weight: 600; letter-spacing: 0; line-height: 1.2; }
+.page-name:empty { display: none; }
 @media (max-width: 860px) {
   .butler { margin-bottom: 0.8rem; }
 }

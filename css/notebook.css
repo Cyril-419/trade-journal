@@ -53,10 +53,11 @@ body[data-theme] #noteForm textarea { background: transparent; border: 0; box-sh
 .trade-notes { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .trade-notes .chip-s { color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.book-switch { display: none !important; }
+.page-switch { display: none !important; }
+body:is([data-page="journal"], [data-page="notebook"], [data-page="playbook"]) .book-switch { display: flex !important; }
 @media (max-width: 860px) {
   /* The tab bar is full, so on phones the Notebook shares the Journal tab. */
-  body:is([data-page="journal"], [data-page="notebook"], [data-page="playbook"]) .book-switch { display: grid !important; grid-template-columns: 1fr 1fr; margin-bottom: 1rem; width: 100%; }
+  body:is([data-page="journal"], [data-page="notebook"], [data-page="playbook"]) .book-switch { display: grid !important; grid-template-columns: repeat(3, 1fr); margin-bottom: 1rem; width: 100%; }
   .book-switch .pill { text-align: center; min-height: 42px; }
   .book-top { grid-template-columns: minmax(0, 1fr); }
   #noteKinds { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; order: 1; }
