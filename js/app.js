@@ -2686,7 +2686,7 @@ function wire() {
   phone.addEventListener("change", placeButler);
   placeButler();
   // The strip behind the phone's clock follows the theme.
-  new MutationObserver(() => { $('meta[name="theme-color"]').content = document.body.dataset.theme === "light" ? "#c9c9c9" : "#000000"; }).observe(document.body, { attributeFilter: ["data-theme"] });
+  new MutationObserver(() => { $('meta[name="theme-color"]').content = document.body.dataset.theme === "light" ? "#d4cdc4" : "#000000"; }).observe(document.body, { attributeFilter: ["data-theme"] });
 
   // Top bar
   FX.press($("#plusBtn"), (btn) => openForm(null, btn), openQuickLog);
@@ -2958,10 +2958,10 @@ function toggleTheme(button, { detail, clientX, clientY }) {
   });
 }
 
-// The new look's wallpaper and car, ready to draw. A slow connection doesn't hold the switch up for long.
+// The new look's pictures, ready to draw. A slow connection doesn't hold the switch up for long.
 function themePictures(page) {
-  const ready = [], wall = getComputedStyle($(".bg")).backgroundImage.match(/url\("(.+?)"\)/)?.[1];
-  if (wall) ready.push(Object.assign(new Image(), { src: wall }).decode());
+  const ready = [];
+  if (state.settings.theme === "light") ready.push(CarPics.get(CarPics.placePic(page)).decode());
   if (page === "home") ready.push(carShown);
   if (PAGE_CARS[page]) ready.push($("#pageCar").decode().then(() => $("#pageCar").classList.add("in")));
   return Promise.race([Promise.allSettled(ready), new Promise((done) => setTimeout(done, 500))]);

@@ -37,6 +37,14 @@ test("every car has its picture, small enough for a phone", () => {
   }
 });
 
+test("light mode's place behind the cars is small enough for a phone and see-through at its edges", () => {
+  for (const name of ["home", "page"]) {
+    const file = fs.readFileSync(path.join(__dirname, "..", `cars/light/place/${name}.webp`));
+    assert.ok(file.length < 110_000, `${name} is ${file.length} bytes`);
+    assert.ok(file[20] & 0x10, `${name} would show a hard edge on the page`);
+  }
+});
+
 test("every page's car has a close-up, small enough for a phone", () => {
   const looks = fs.readFileSync(path.join(__dirname, "..", "js", "looks.js"), "utf8");
   const cars = [...looks.match(/const PAGE_CARS = \{(.*?)\}/)[1].matchAll(/: "([\w-]+)"/g)].map((m) => m[1]);
