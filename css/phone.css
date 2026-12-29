@@ -25,7 +25,6 @@
   .topbar .page-name { margin: 0; font-size: 0.75rem; line-height: 1.15; }
   .page-top:not(.has-car) { display: none; }
   .page-top.has-car { height: calc(min(34vw, 180px) + 6px); margin-bottom: 0.6rem; }
-  .page-top.has-car::before { top: calc(-6rem - env(safe-area-inset-top)); }
   .stage-scene { top: calc(4.5rem + env(safe-area-inset-top)); }
 
   /* Home: one line above the P&L. News first while it passes, then whatever still needs you; swipe for the rest. */

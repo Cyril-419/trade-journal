@@ -1,5 +1,5 @@
-// The night sky behind Home in the dark look: a slow flight through faint stars and the Milky Way, and shooting stars flying towards you.
-// Drawn on one canvas by the graphics card. It draws less often on a device that struggles, and not at all when Home is off screen.
+// The night sky in the dark look: a slow flight through faint stars and the Milky Way. Home also gets shooting stars flying towards you; other pages only have the stars, behind the car at the top (stars.css).
+// Drawn on one canvas by the graphics card. It draws less often on a device that struggles, and not at all when it is off screen.
 "use strict";
 
 (function (root) {
@@ -131,7 +131,7 @@
 
   function start(box) {
     const canvas = box.querySelector("canvas"), still = matchMedia("(prefers-reduced-motion: reduce)");
-    let paint = null, tried = false, size = "", raf = 0, clock = 20, flying = [], due = 0, level = 0, last = 0, drawn = 0, frames = 0, late = 0, bad = 0, since = 0, before = 0;
+    let paint = null, tried = false, size = "", raf = 0, clock = 20, flying = [], due = 0, level = 0, last = 0, drawn = 0, frames = 0, late = 0, bad = 0, since = 0, before = 0, top = 0, moved = 0;
 
     function fit() {
       const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, w > 860 ? 1.5 : 2), now = `${w}x${h}@${dpr}`;
@@ -150,11 +150,19 @@
         if (level === STILL) { check(); return; }
       }
       // Further down, the cards cover nearly all of it: half as often is plenty.
-      if (now - drawn < Math.max(GAPS[level], scrollY > innerHeight * 0.6 ? 30 : 0)) return;
+      // On other pages 20 times a second looks the same, because no star moves a whole pixel in that time, and it waits while you scroll.
+      const home = document.body.dataset.page === "home";
+      if (scrollY !== top) { top = scrollY; moved = now; }
+      if (now - drawn < Math.max(GAPS[level], !home ? 48 : scrollY > innerHeight * 0.6 ? 30 : 0) || (!home && now - moved < 150)) return;
       drawn = now;
       const passed = Math.min(100, now - last); last = now;
       if (document.querySelector("dialog[open]")) return; // hidden behind a sheet
       clock = (clock + passed / 1000) % 60;
+      if (!home) { // only stars there, and nothing to draw once the car is scrolled away
+        flying = [];
+        if (scrollY < box.clientHeight) paint.draw(clock, []);
+        return;
+      }
       flying = flying.filter((s) => (s.age += passed) < s.ms);
       if ((due -= passed) <= 0) {
         const wide = box.clientWidth > 860, s = pick(box.clientWidth, box.clientHeight, flying.map((f) => f.angle));
@@ -167,7 +175,7 @@
     // Nothing runs unless the sky is on screen (stars.css decides where it shows).
     function check() {
       const { page, theme } = document.body.dataset;
-      const shown = !document.hidden && page === "home" && theme === "dark" && !document.body.classList.contains("at-intro");
+      const shown = !document.hidden && page && theme === "dark" && !document.body.classList.contains("at-intro");
       if (shown && !tried) { tried = true; paint = painter(canvas); }
       if (shown && paint) fit();
       const run = shown && paint && !still.matches && level < STILL;

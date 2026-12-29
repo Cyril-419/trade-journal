@@ -60,7 +60,8 @@ test("the pictures' version changes when a picture does, and only then", () => {
 });
 
 test("the dark pictures are see-through, so the sky shows inside the arch and behind the car", () => {
-  for (const c of Cars.CARS) {
+  const close = fs.readdirSync(path.join(__dirname, "../cars/close")).map((f) => ({ src: "cars/close/" + f }));
+  for (const c of [...Cars.CARS, ...close]) {
     const file = fs.readFileSync(path.join(__dirname, "..", c.src));
     assert.ok(file.toString("latin1", 12, 16) === "VP8X" && file[20] & 0x10, `${c.src} has a solid background`);
   }
