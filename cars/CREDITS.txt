@@ -21,6 +21,8 @@ chiron.webp     "2020 Bugatti Chiron Sport" by Res1n
                 https://sketchfab.com/3d-models/991b66dc000547c4a7e8a94f41a3a592
 utopia.webp     "2022 | Pagani Utopia" by sohyalebret. Part names inside the file also name CSR2.
                 https://sketchfab.com/3d-models/1f6a628a3b92460ea69e39ec0946f945
+urus.webp       "Lamborghini Urus 2018" by kirikom9000
+                https://sketchfab.com/3d-models/32964087f5d24c3e90482724ddfc2fef
 
 Each is listed on Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0):
 https://creativecommons.org/licenses/by/4.0/

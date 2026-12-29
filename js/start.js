@@ -22,6 +22,7 @@
     jesko: [0.2467, 0.6837, 0.7535, 0.6837],
     chiron: [0.271, 0.681, 0.729, 0.681],
     utopia: [0.2757, 0.688, 0.7243, 0.688],
+    urus: [0.304, 0.6326, 0.696, 0.6326],
   };
   const PIC = { ratio: 4 / 3, floor: 0.757, top: 0.285 }; // height over width; where the arch meets the floor, and its top
 
@@ -103,7 +104,7 @@
     ready = true;
   }
 
-  const TALL = ["cybertruck", "gwagon", "cullinan"]; // less room between the roof and the arch
+  const TALL = ["cybertruck", "gwagon", "cullinan", "urus"]; // less room between the roof and the arch
 
   function measure() {
     intro.classList.toggle("tall-car", TALL.includes(car));

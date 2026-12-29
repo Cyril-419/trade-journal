@@ -4,7 +4,7 @@
 (function (root) {
   // Goes at the end of every car picture's address. It only changes when a picture does, so an update to the app
   // doesn't make everyone download the cars again. tests/cars.test.js says what it should be.
-  const VERSION = "?c=af74a2d886";
+  const VERSION = "?c=8d3bbaff41";
 
   // Every picture is 2080x972 and fades to pure black at its edges, so any of them fits the scene.
   const CARS = [
@@ -19,6 +19,7 @@
     { id: "jesko", name: "Koenigsegg Jesko", src: "cars/jesko.webp" },
     { id: "chiron", name: "Bugatti Chiron", src: "cars/chiron.webp" },
     { id: "utopia", name: "Pagani Utopia", src: "cars/utopia.webp" },
+    { id: "urus", name: "Lamborghini Urus", src: "cars/urus.webp" },
   ];
   // A map of where each picture is bright, so text that crosses it can switch to a darker shade.
   for (const c of CARS) {
