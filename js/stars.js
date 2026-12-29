@@ -70,7 +70,7 @@
     }
 
     function shoot() {
-      const s = (Math.random() < 0.3 ? crossing : shot)(box.clientWidth, box.clientHeight), star = document.createElement("span");
+      const s = (Math.random() < 0.2 ? crossing : shot)(box.clientWidth, box.clientHeight), star = document.createElement("span");
       star.style.width = `${s.length}px`;
       // The head is the end that leads. Coming closer, it speeds up and the whole star grows.
       const at = (p) => {
