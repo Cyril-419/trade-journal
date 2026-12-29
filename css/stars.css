@@ -1,0 +1,12 @@
+/* The night sky behind Home (stars.js). Dark look only: light mode has its city. */
+.sky { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; }
+body[data-page="home"][data-theme="dark"]:not(.at-intro) .sky { display: block; }
+.sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* A shooting star: a thin tail that brightens towards the head. */
+.sky span { position: absolute; left: 0; top: 0; height: 2px; border-radius: 2px; transform-origin: 100% 50%; will-change: transform, opacity;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35) 60%, #fff); }
+/* The dark car pictures are solid black around the arch. Fade that away, so the sky reaches the arch without a visible frame. */
+body[data-page="home"][data-theme="dark"] #heroCar {
+  --arch: radial-gradient(31% 62% at 50% 64%, #000 92%, transparent 108%), radial-gradient(37% 27% at 50% 80%, #000 88%, transparent 112%);
+  -webkit-mask-image: var(--arch); mask-image: var(--arch);
+}
