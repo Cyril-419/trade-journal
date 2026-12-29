@@ -394,7 +394,7 @@ function renderAccountStrip() {
           el("span", { class: `acc-today ${pnlClass(own(a).today)}` }, signedMoney(own(a).today)),
           el("span", { class: pnlClass(own(a).net) }, signedMoney(own(a).net)),
           st.ddRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell acc-dd" }, el("span", { class: st.ddRoom <= 0 ? "neg" : "" }, money(st.ddRoom)), bar(100 - st.ddUsedPct, st.ddUsedPct > 75 ? "danger" : st.ddUsedPct > 50 ? "warn" : "ok")),
-          st.dailyRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell" }, el("span", { class: st.dailyRoom <= 0 ? "neg" : "" }, money(st.dailyRoom)), bar(100 - st.dailyUsedPct, st.dailyUsedPct > 75 ? "danger" : st.dailyUsedPct > 50 ? "warn" : "ok")),
+          st.dailyRoom === null ? el("span", { class: "muted" }, "–") : el("span", { class: "acc-cell" }, el("span", { class: st.dailyRoom <= 0 ? "neg" : "" }, st.blownOn ? "Blown" : money(st.dailyRoom)), bar(100 - st.dailyUsedPct, st.dailyUsedPct > 75 ? "danger" : st.dailyUsedPct > 50 ? "warn" : "ok")),
           st.paidOut ? el("span", { class: "paid-text" }, money(st.paidOut)) : el("span", { class: "muted" }, "–"),
           el("span", { class: `dot ${st.level}`, title: statusText(st) || "OK" }));
       }),

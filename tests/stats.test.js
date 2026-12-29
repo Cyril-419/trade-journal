@@ -218,6 +218,10 @@ test("a blown account stays blown, whatever is won afterwards", () => {
   assert.equal(s.level, "breached");
   assert.equal(s.blownOn, "2026-12-14");
   assert.equal(s.ddRoom, 0);
+  assert.equal(s.dailyRoom, null);
+  // Nothing is left for today either, even on a green day.
+  const limited = S.accountStatus(prop, [nq("2026-12-14", -2100), nq("2026-12-16", 500)], "2026-12-16");
+  assert.deepEqual([limited.dailyRoom, limited.dailyUsedPct], [0, 100]);
   // Close to the floor isn't blown.
   assert.equal(S.accountStatus(prop, [nq("2026-12-14", -900), nq("2026-12-15", -900)], "2026-12-16").blownOn, null);
   // Trailing: +1500 lifts the floor to 49,500, so a balance of 49,400 is blown.
