@@ -23,6 +23,22 @@ utopia.webp     "2022 | Pagani Utopia" by sohyalebret. Part names inside the fil
                 https://sketchfab.com/3d-models/1f6a628a3b92460ea69e39ec0946f945
 urus.webp       "Lamborghini Urus 2018" by kirikom9000
                 https://sketchfab.com/3d-models/32964087f5d24c3e90482724ddfc2fef
+m4.webp         "BMW M4 Competition 2021" by 3DCars4U (3dcarsforyou)
+                https://sketchfab.com/3d-models/3e3e2c71612a476fab22d40758854b8e
+revuelto.webp   "Lamborghini Revuelto" by Anatolian Studios (AnatolianStudios)
+                https://sketchfab.com/3d-models/099b60042519463ead19ce054d479724
+c63.webp        "Mercedes C63 AMG Coupe" by Nieve5677 (niev)
+                https://sketchfab.com/3d-models/46ade7ef6d1e490bbf433a175763ab59
+gt500.webp      "Ford Mustang Shelby GT500" by Jiaxing (saitoyang)
+                https://sketchfab.com/3d-models/0eaa7a16796540f29461ddae05ecdeb3
 
-Each is listed on Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0):
+Each of the above is listed on Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0):
 https://creativecommons.org/licenses/by/4.0/
+
+amggt.webp      "2021 Mercedes-Benz AMG GT Black Series" by Ddiaz Design (ddiaz-design). Part names inside the file look like they come from a game.
+                https://sketchfab.com/3d-models/df992f65277e4865a2531408a6f7c096
+r8.webp         "2023 Audi R8 Coupe V10 GT RWD" by Ddiaz Design (ddiaz-design). Part names inside the file look like they come from a game.
+                https://sketchfab.com/3d-models/0701d14ce550407f900df891316788f0
+
+These are listed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0), and so are our pictures of them. Not for commercial use:
+https://creativecommons.org/licenses/by-nc-sa/4.0/
