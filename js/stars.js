@@ -20,9 +20,11 @@
       const glow = rnd() ** 4; // most are faint, a few are bright
       add(rnd() * width, rnd() * height, 0.8 + glow * 1.1, 0.12 + glow * 0.38);
     }
-    // The Milky Way: fine dust gathered along a line from the bottom left to the top right, in uneven clouds.
+    // Fine dust, evenly everywhere, so no corner is empty.
+    for (let i = 0; i < area / 105; i++) add(rnd() * width, rnd() * height, 0.6 + rnd() * 0.5, 0.06 + rnd() * 0.22);
+    // The Milky Way: more of it gathered along a line from the bottom left to the top right, in uneven clouds.
     const ux = width / long, uy = -height / long, thick = Math.min(long * 0.17, 230);
-    for (let i = 0; i < area / 60; i++) {
+    for (let i = 0; i < area / 200; i++) {
       const along = rnd() * long, off = bell() * thick;
       if (rnd() > 0.55 + 0.45 * Math.sin(along / 95) * Math.cos(along / 41 + off / 60)) continue;
       add(ux * along - uy * off, height + uy * along + ux * off, 0.6 + rnd() * 0.5, 0.06 + rnd() * 0.22);

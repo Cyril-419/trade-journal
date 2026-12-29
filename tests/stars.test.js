@@ -51,3 +51,15 @@ test("a shooting star is always drawn in one piece, with its head in front", () 
     }
   }
 });
+
+test("no part of the screen looks empty next to the rest, all through the drift", () => {
+  for (const [w, h] of [[1440, 900], [1920, 1080], [393, 852]]) {
+    const cells = Array(12).fill(0);
+    for (const s of sky(w, h)) for (let age = 0; age < 1; age += 0.05) {
+      const near = 2.4 ** age, x = w * 0.5 + (s.x - w * 0.5) * near, y = h * 0.42 + (s.y - h * 0.42) * near; // as SKY in stars.js moves them
+      if (x >= 0 && y >= 0 && x < w && y < h) cells[Math.floor(y / h * 3) * 4 + Math.floor(x / w * 4)] += Math.min(1, age / 0.25) * Math.min(1, (1 - age) / 0.3);
+    }
+    const usual = cells.reduce((a, b) => a + b) / 12;
+    assert.ok(Math.min(...cells) > usual * 0.6, `${w}x${h}: ${cells.map((c) => (c / usual).toFixed(2))}`);
+  }
+});
