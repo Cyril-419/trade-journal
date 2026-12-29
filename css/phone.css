@@ -35,15 +35,13 @@
   .top-line > .news-line { order: 1; }
   .top-line > #reviewRow { order: 4; }
   .top-line > :has(> .streak-row) { order: 5; }
-  .top-line > :has(> .checkin-row.done) { order: 6; }
+  .top-line > :has(> .checkin-row.done) { order: 6; flex: 0 0 auto; max-width: 100%; }
   .top-line :is(.checkin-row, .streak-row), .top-line > .news-line { height: 50px; margin: 0 0 0.6rem; }
   .top-line .review-row { margin: 0 0 0.6rem; } .top-line .review-row .checkin-row { margin: 0; }
-  .top-line .checkin-row, .top-line .checkin-row.done:has(.plan-line) { padding-block: 0; border-radius: 999px; }
+  .top-line .checkin-row { padding-block: 0; border-radius: 999px; }
+  .top-line .checkin-row.done { height: 44px; padding: 0; }
   .top-line .checkin-row:not(.done) { padding-right: 0.35rem; }
   .top-line .checkin-row:not(.done) small { display: none; }
-  .top-line .checkin-row.done > span { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
-  .top-line .checkin-row.done > span > * { flex: none; }
-  .top-line .checkin-row.done > span > :last-child { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .top-line .streak-row { padding-block: 0; border-radius: 999px; }
   .streak-row .short { display: inline; } .streak-row .full { display: none; }
   .top-line .streak-row > span:last-child { min-width: 0; line-height: 1.25; }

@@ -167,14 +167,27 @@ const readyNumbers = (c) => Ranks.RATINGS.map((r) => c[r.id]);
 const READY_SAID = { Sharp: "Wait for your setup.", Okay: "Stick to the plan.", Rough: "Trade small, or sit out." };
 
 // ---------------------------------------------------------------- Home: a nudge until you've checked in or traded, then your shape for the day
+// The X hides the shape for that day on this device; tomorrow's check-in shows again.
+const CHECKIN_CLOSED = "tradeJournal.checkinClosed.";
+const closedCheckin = () => { try { return localStorage.getItem(CHECKIN_CLOSED + state.me.id); } catch { return null; } };
 function renderCheckinRow() {
   const box = $("#checkinRow"), day = checkinDay();
   ["#checkinMenu", "#checkinTile"].forEach((id) => $(id).classList.toggle("hidden", !state.checkins));
   const mine = state.checkins && viewingMe() && state.checkins.get(day);
-  if (mine) return box.replaceChildren(el("button", { class: "checkin-row done glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
-    readyShape(readyNumbers(mine)),
-    el("span", {}, el("b", {}, `${Ranks.band(mine)} today`), el("small", {}, [`${Ranks.ready(mine).toFixed(1)} of 5`, Ranks.weakest(mine) && `watch your ${Ranks.weakest(mine).name.toLowerCase()}`].filter(Boolean).join(", ")), planLine(mine)),
-    icon("down")));
+  if (mine && closedCheckin() === day) return box.replaceChildren();
+  if (mine) {
+    const row = el("div", { class: "checkin-row done glass" },
+      el("button", { class: "checkin-open", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
+        readyShape(readyNumbers(mine)),
+        el("span", {}, el("b", {}, `${Ranks.band(mine)} today`), el("small", {}, [`${Ranks.ready(mine).toFixed(1)} of 5`, Ranks.weakest(mine) && `watch your ${Ranks.weakest(mine).name.toLowerCase()}`].filter(Boolean).join(", ")), planLine(mine))),
+      el("button", { class: "row-x", type: "button", "aria-label": "Close until your next check-in", onclick: async () => {
+        try { localStorage.setItem(CHECKIN_CLOSED + state.me.id, day); } catch { /* it comes back on the next draw */ }
+        toast("Closed for today. Tap Check in on the menu to see it again.");
+        await FX.fold(row);
+        row.remove();
+      } }, icon("x")));
+    return box.replaceChildren(row);
+  }
   const show = state.checkins && viewingMe() && !state.checkins.has(day) && !Ranks.marketShut()
     && !state.trades.some((t) => isMine(t) && Ranks.dayOf(t.date) === day);
   box.replaceChildren(show ? el("button", { class: "checkin-row glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },

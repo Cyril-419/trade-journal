@@ -54,8 +54,8 @@ body[data-theme] #reviewModal textarea { resize: none; overflow: hidden; line-he
 .plan-line b { font-weight: 600; font-size: inherit; }
 .plan-line > span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .plan-bias { font-style: normal; font-weight: 600; padding: 0.12rem 0.6rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
-.checkin-row.done .plan-line { flex: 1 0 100%; margin: 0.2rem 0 0.15rem; }
-.checkin-row.done:has(.plan-line) { border-radius: 28px; padding-block: 0.6rem; }
+.checkin-open .plan-line { display: block; font-size: inherit; line-height: 2; }
+.checkin-open .plan-line > * + * { margin-left: 0.5rem; }
 #planNote:empty { display: none; }
 #planNote .plan-line { padding: 0.65rem 0.9rem; border-radius: 16px; background: var(--field); }
 
@@ -66,8 +66,8 @@ body[data-theme] #reviewModal textarea { resize: none; overflow: hidden; line-he
   .day-tile small span { display: block; }
   .day-tile .wide { display: none; } .day-tile .narrow { display: inline; }
   .review-stats > :nth-child(1):nth-last-child(5) { grid-column: 1 / -1; }
-  /* With a plan under it, the ratings would push the car off a phone screen. */
-  .checkin-row.done > span:has(.plan-line) > small { display: none; }
+  /* With a plan beside them, the ratings don't fit a phone's one line. */
+  .checkin-open > span:has(.plan-line) > small { display: none; }
   .day-tile .score-dots { gap: 2px; } .day-tile .score-dots i { width: 6px; height: 6px; }
   .day-todo { font-size: 0.75rem; }
   .review-week { flex-wrap: wrap; }
