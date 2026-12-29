@@ -167,32 +167,31 @@ const readyNumbers = (c) => Ranks.RATINGS.map((r) => c[r.id]);
 const READY_SAID = { Sharp: "Wait for your setup.", Okay: "Stick to the plan.", Rough: "Trade small, or sit out." };
 
 // ---------------------------------------------------------------- Home: a nudge until you've checked in or traded, then your shape for the day
-// The X hides the shape for that day on this device; tomorrow's check-in shows again.
-const CHECKIN_CLOSED = "tradeJournal.checkinClosed.";
-const closedCheckin = () => { try { return localStorage.getItem(CHECKIN_CLOSED + state.me.id); } catch { return null; } };
+// The X hides the nudge, or the shape, for that day on this device. Each has its own, so checking in after closing the nudge still shows your shape.
+const CHECKIN_CLOSED = "tradeJournal.checkinClosed.", NUDGE_CLOSED = "tradeJournal.nudgeClosed.";
+const closedOn = (key) => { try { return localStorage.getItem(key + state.me.id); } catch { return null; } };
+function checkinPill(kind, key, day, said, ...inside) {
+  const row = el("div", { class: `checkin-row mini ${kind} glass` },
+    el("button", { class: "checkin-open", type: "button", onclick: (e) => openCheckin(e.currentTarget) }, ...inside),
+    el("button", { class: "row-x", type: "button", "aria-label": "Close for today", onclick: async () => {
+      try { localStorage.setItem(key + state.me.id, day); } catch { /* it comes back on the next draw */ }
+      toast(said);
+      await FX.fold(row);
+      row.remove();
+    } }, icon("x")));
+  return row;
+}
 function renderCheckinRow() {
   const box = $("#checkinRow"), day = checkinDay();
   ["#checkinMenu", "#checkinTile"].forEach((id) => $(id).classList.toggle("hidden", !state.checkins));
   const mine = state.checkins && viewingMe() && state.checkins.get(day);
-  if (mine && closedCheckin() === day) return box.replaceChildren();
-  if (mine) {
-    const row = el("div", { class: "checkin-row done glass" },
-      el("button", { class: "checkin-open", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
-        readyShape(readyNumbers(mine)),
-        el("span", {}, el("b", {}, `${Ranks.band(mine)} today`), el("small", {}, [`${Ranks.ready(mine).toFixed(1)} of 5`, Ranks.weakest(mine) && `watch your ${Ranks.weakest(mine).name.toLowerCase()}`].filter(Boolean).join(", ")), planLine(mine))),
-      el("button", { class: "row-x", type: "button", "aria-label": "Close until your next check-in", onclick: async () => {
-        try { localStorage.setItem(CHECKIN_CLOSED + state.me.id, day); } catch { /* it comes back on the next draw */ }
-        toast("Closed for today. Tap Check in on the menu to see it again.");
-        await FX.fold(row);
-        row.remove();
-      } }, icon("x")));
-    return box.replaceChildren(row);
-  }
-  const show = state.checkins && viewingMe() && !state.checkins.has(day) && !Ranks.marketShut()
+  if (mine) return box.replaceChildren(closedOn(CHECKIN_CLOSED) === day ? "" : checkinPill("done", CHECKIN_CLOSED, day, "Closed for today. Tap Check in on the menu to see it again.",
+    readyShape(readyNumbers(mine)),
+    el("span", {}, el("b", {}, `${Ranks.band(mine)} today`), el("small", {}, [`${Ranks.ready(mine).toFixed(1)} of 5`, Ranks.weakest(mine) && `watch your ${Ranks.weakest(mine).name.toLowerCase()}`].filter(Boolean).join(", ")), planLine(mine))));
+  const show = state.checkins && viewingMe() && closedOn(NUDGE_CLOSED) !== day && !Ranks.marketShut()
     && !state.trades.some((t) => isMine(t) && Ranks.dayOf(t.date) === day);
-  box.replaceChildren(show ? el("button", { class: "checkin-row glass", type: "button", onclick: (e) => openCheckin(e.currentTarget) },
-    el("span", {}, el("b", {}, "Before you trade"), el("small", {}, "How you're feeling, your plan and your checklist")),
-    el("span", { class: "checkin-go" }, "Check in")) : "");
+  box.replaceChildren(show ? checkinPill("nudge", NUDGE_CLOSED, day, "Closed for today. You can still tap Check in on the menu.",
+    el("b", {}, "Before you trade"), el("span", { class: "checkin-go" }, "Check in")) : "");
 }
 
 // ---------------------------------------------------------------- the check-in sheet
