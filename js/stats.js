@@ -628,7 +628,7 @@
     let ddRoom = floor === null ? null : round2(balance - floor);
     if (blownOn) ddRoom = Math.min(0, ddRoom);
     let dailyRoom = daily === null ? null : round2(daily + todayPnl);
-    if (dailyHit) dailyRoom = Math.min(0, dailyRoom);
+    if (dailyRoom !== null && (dailyHit || blownOn)) dailyRoom = Math.min(0, dailyRoom); // a blown account has nothing left to trade
     const breached = dailyHit || blownOn !== null || (ddRoom !== null && ddRoom <= 0);
     const tight = (ddRoom !== null && ddRoom < dd * 0.25) || (dailyRoom !== null && dailyRoom < daily * 0.25);
     return {

@@ -68,8 +68,8 @@ function pickFirm(firm) {
   $("#firmPills .active")?.scrollIntoView({ inline: "center", block: "nearest", behavior: FX.reduced() ? "auto" : "smooth" });
 }
 
-function roomBar(label, room, usedPct) {
-  return el("div", { class: "pay-meter" }, el("div", { class: "pay-row" }, el("span", { class: "muted" }, label), el("b", { class: room <= 0 ? "neg" : "" }, money(room))),
+function roomBar(label, room, usedPct, word = money(room)) {
+  return el("div", { class: "pay-meter" }, el("div", { class: "pay-row" }, el("span", { class: "muted" }, label), el("b", { class: room <= 0 ? "neg" : "" }, word)),
     el("div", { class: `pay-bar room ${usedPct > 75 ? "low" : ""}`, "aria-hidden": "true" }, el("i", { style: `width:${Math.max(0, Math.min(100, 100 - usedPct))}%` })));
 }
 
@@ -105,7 +105,7 @@ function accountCard(c) {
     // Once a payout is ready every rule is met, so the days say enough.
     ...(pay?.meters || []).filter((m) => !ready || m.kind === "days").map(payMeter),
     st.ddRoom === null ? null : roomBar("Drawdown room", st.ddRoom, st.ddUsedPct),
-    st.dailyRoom === null ? null : roomBar("Left today", st.dailyRoom, st.dailyUsedPct),
+    st.dailyRoom === null ? null : roomBar("Left today", st.dailyRoom, st.dailyUsedPct, st.blownOn ? "Blown" : undefined),
     el("div", { class: "account-foot" },
       ready && own ? el("button", { class: "btn small primary", type: "button", onclick: (e) => openPayout(null, e.currentTarget, a.id) }, "Log the payout") : null,
       a.kind === "eval" && own ? el("button", { class: "btn small", type: "button", onclick: () => { saveOdds({ pick: a.id }); showPage("odds"); } }, "Pass odds") : null,
