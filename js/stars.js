@@ -84,7 +84,7 @@
 
     function next() {
       const wide = box.clientWidth > 860;
-      timer = setTimeout(() => { shoot(); next(); }, (wide ? 120 : 240) + Math.random() * (wide ? 507 : 747));
+      timer = setTimeout(() => { shoot(); next(); }, (wide ? 170 : 340) + Math.random() * (wide ? 725 : 1070));
     }
 
     // Nothing runs unless the sky is on screen (stars.css decides where it shows).
