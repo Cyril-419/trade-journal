@@ -57,7 +57,7 @@ body {
   background: var(--bg); color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
-body.booting > :not(.bg) { visibility: hidden; }
+body.booting > :not(.bg, .sky) { visibility: hidden; }
 body.loading .page { pointer-events: none; } /* nothing to press until your data is in */
 h1, h2, h3 { letter-spacing: -0.02em; }
 h2 { font-size: 1.35rem; margin: 0; }

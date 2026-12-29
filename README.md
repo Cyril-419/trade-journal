@@ -72,7 +72,7 @@ js/
   share.js          the P&L card and its PNG export
   shotlink.js       pictures by link: which links are allowed and where the picture is, no DOM
   sounds.js         win, loss and payout sounds, from clips you add
-  stars.js          the night sky and shooting stars behind Home (stars.css styles them)
+  stars.js          the night sky: the whole of Home with shooting stars, and behind the car on other pages (stars.css styles them)
   start.js          the start screen: today's car lit up in the dark, plain WebGL
   stats.js          all the trading math (futures P&L, R, periods, CSV), no DOM
   store.js          data: Supabase (shared) or localStorage (solo), same API

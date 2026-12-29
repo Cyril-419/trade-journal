@@ -1,4 +1,7 @@
-/* The night sky behind Home (stars.js draws it). Dark look only: light mode has its city. */
-.sky { display: none; position: absolute; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; }
-body[data-page="home"][data-theme="dark"]:not(.at-intro) .sky { display: block; }
+/* The night sky (stars.js draws it). Dark look only: light mode has its city. */
+.sky { display: none; position: fixed; z-index: -1; left: 0; top: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; opacity: var(--blob-opacity); }
+body[data-theme="dark"]:not(.at-intro) .sky { display: block; }
+/* Home has the whole sky. Elsewhere it's only behind the car: it ends before the numbers and scrolls away with the car. */
+body:not([data-page="home"]) .sky { position: absolute; height: 400px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+@media (max-width: 860px) { body:not([data-page="home"]) .sky { height: calc(260px + env(safe-area-inset-top)); } }
 .sky canvas { display: block; width: 100%; height: 100%; }
