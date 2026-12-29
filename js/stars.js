@@ -48,8 +48,19 @@
     };
   }
 
+  // At most two on screen may fly the same way (within an eighth of a turn), or they look bunched up.
+  const apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+  const room = (angle, flying) => flying.filter((other) => apart(angle, other) <= 45).length < 2;
+  // The next star, given the directions already flying: four in five come at the viewer. Nothing if every direction tried is full.
+  function pick(width, height, flying, rnd = Math.random) {
+    const make = rnd() < 0.2 ? crossing : shot;
+    for (let i = 0; i < 20; i++) { const s = make(width, height, rnd); if (room(s.angle, flying)) return s; }
+    return null;
+  }
+
   function start(box) {
     const layers = box.querySelectorAll("canvas"), still = matchMedia("(prefers-reduced-motion: reduce)");
+    const flying = new Map(); // each shooting star on screen and its direction
     let drawn = "", timer = 0;
 
     function draw() {
@@ -70,7 +81,10 @@
     }
 
     function shoot() {
-      const s = (Math.random() < 0.2 ? crossing : shot)(box.clientWidth, box.clientHeight), star = document.createElement("span");
+      const s = pick(box.clientWidth, box.clientHeight, [...flying.values()]);
+      if (!s) return;
+      const star = document.createElement("span");
+      flying.set(star, s.angle);
       star.style.width = `${s.length}px`;
       // The head is the end that leads. Coming closer, it speeds up and the whole star grows.
       const at = (p) => {
@@ -79,7 +93,7 @@
       };
       const frames = Array.from({ length: 13 }, (_, i) => ({ transform: at(i / 12), opacity: s.alpha * Math.min(1, i / (s.crossing ? 2 : 5), s.crossing ? (12 - i) / 3 : 1) }));
       box.append(star);
-      star.animate(frames, { duration: s.ms, fill: "both" }).onfinish = () => star.remove();
+      star.animate(frames, { duration: s.ms, fill: "both" }).onfinish = () => { star.remove(); flying.delete(star); };
     }
 
     function next() {
@@ -93,7 +107,7 @@
       if (shown) draw();
       const run = shown && !still.matches;
       if (run && !timer) next();
-      if (!run && timer) { clearTimeout(timer); timer = 0; box.querySelectorAll("span").forEach((s) => s.remove()); }
+      if (!run && timer) { clearTimeout(timer); timer = 0; flying.forEach((_, star) => star.remove()); flying.clear(); }
     }
     new MutationObserver(check).observe(document.body, { attributes: true, attributeFilter: ["data-page", "data-theme", "class"] });
     new ResizeObserver(check).observe(box);
@@ -102,7 +116,7 @@
     check();
   }
 
-  const Stars = { sky, shot, crossing, PEAK };
+  const Stars = { sky, shot, crossing, pick, PEAK };
   if (typeof module !== "undefined" && module.exports) module.exports = Stars; // Node (tests)
   else { root.Stars = Stars; start(document.getElementById("sky")); }
 })(typeof window !== "undefined" ? window : globalThis);
