@@ -58,3 +58,10 @@ test("the pictures' version changes when a picture does, and only then", () => {
   for (const f of files.sort()) hash.update(f + "\0").update(fs.readFileSync(path.join(root, f)));
   assert.equal(Cars.VERSION, "?c=" + hash.digest("hex").slice(0, 10), "a car picture changed: put this value in VERSION in cars.js, or devices keep showing the old one");
 });
+
+test("the dark pictures are see-through, so the sky shows inside the arch and behind the car", () => {
+  for (const c of Cars.CARS) {
+    const file = fs.readFileSync(path.join(__dirname, "..", c.src));
+    assert.ok(file.toString("latin1", 12, 16) === "VP8X" && file[20] & 0x10, `${c.src} has a solid background`);
+  }
+});
