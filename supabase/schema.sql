@@ -466,11 +466,14 @@ create policy "delete own sounds" on storage.objects
 -- 4b. Privacy hardening ---------------------------------------------------------
 -- A trade can only point at a screenshot in its owner's own folder, so nobody can
 -- attach (and keep alive) someone else's image.
+-- An https link to a picture is fine too (js/shotlink.js decides which ones are shown).
 create or replace function public.check_trade_screenshot() returns trigger
 language plpgsql set search_path = public as $$
 begin
-  if new.screenshot is not null and split_part(new.screenshot, '/', 1) <> new.user_id::text then
-    raise exception 'Screenshot must be in your own folder';
+  if new.screenshot is not null
+    and split_part(new.screenshot, '/', 1) <> new.user_id::text
+    and not (new.screenshot ~ '^https://[^[:space:]]+$' and char_length(new.screenshot) <= 500) then
+    raise exception 'A picture must be an https link or a file in your own folder';
   end if;
   return new;
 end $$;

@@ -45,3 +45,11 @@ test("a picture link survives a CSV round trip, and nothing else gets in that wa
   assert.equal(S.fromCsv(csv("javascript:alert(1)")).trades[0].screenshot, null);
   assert.equal(S.fromCsv(csv("someone/else.jpg")).trades[0].screenshot, null);
 });
+
+// The database checks pictures too. If its rule forgets links, saving one fails in the shared journal.
+test("the database rule accepts picture links as well as uploads", () => {
+  const sql = fs.readFileSync(path.join(__dirname, "../supabase/schema.sql"), "utf8");
+  const rule = sql.match(/function public\.check_trade_screenshot\(\)[\s\S]*?end \$\$;/)[0];
+  assert.match(rule, /'\^https:\/\//);
+  assert.match(rule, /user_id::text/);
+});
