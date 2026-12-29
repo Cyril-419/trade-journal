@@ -30,30 +30,26 @@
     return stars;
   }
 
-  // One shooting star: it leaves the far point, heads for a random spot and flies on past the edge of the screen.
-  function shot(width, height, rnd = Math.random) {
-    const x = width * FROM.x, y = height * FROM.y, near = rnd(); // near ones are longer, faster and brighter
-    const turn = Math.atan2(rnd() * height - y, rnd() * width - x), c = Math.cos(turn), s = Math.sin(turn);
+  // One shooting star: it leaves a far point, heads for a random spot and flies on past the edge of the screen, growing all the way.
+  function shot(width, height, rnd = Math.random, x = width * FROM.x, y = height * FROM.y, skip = 0.35) {
+    const near = rnd(); // near ones are longer, faster and brighter
+    let tx, ty, tries = 0;
+    do { tx = rnd() * width; ty = rnd() * height; } while (Math.hypot(tx - x, ty - y) < Math.min(width, height) * 0.3 && ++tries < 20);
+    const turn = Math.atan2(ty - y, tx - x), c = Math.cos(turn), s = Math.sin(turn);
     const edge = Math.min(c > 0 ? (width - x) / c : c < 0 ? -x / c : Infinity, s > 0 ? (height - y) / s : s < 0 ? -y / s : Infinity);
     const length = (130 + near * 170) * Math.min(1, 0.5 + width / 2600);
-    return { x, y, angle: turn * 180 / Math.PI, length, begin: 20 + rnd() * edge * 0.35, end: edge + length, ms: 3100 - near * 1050, alpha: PEAK * (0.7 + near * 0.3) };
+    return { x, y, angle: turn * 180 / Math.PI, length, begin: 20 + rnd() * edge * skip, end: edge + length, ms: 3100 - near * 1050, alpha: PEAK * (0.7 + near * 0.3) };
   }
 
-  // Some cross the sky instead, each in its own direction.
-  function crossing(width, height, rnd = Math.random) {
-    const near = rnd(), scale = Math.min(1, 0.5 + width / 2600);
-    return {
-      x: width * rnd(), y: height * rnd(), angle: rnd() * 360, length: (110 + near * 150) * scale,
-      begin: 0, end: (380 + near * 420) * scale, ms: 2400 - near * 850, alpha: PEAK * (0.7 + near * 0.3), crossing: true,
-    };
-  }
+  // The others fly at the screen too, but at another part of it: each has its own far point, anywhere in the sky.
+  const aside = (width, height, rnd = Math.random) => shot(width, height, rnd, width * (0.08 + rnd() * 0.84), height * (0.08 + rnd() * 0.84), 0);
 
   // At most two on screen may fly the same way (within an eighth of a turn), or they look bunched up.
   const apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
   const room = (angle, flying) => flying.filter((other) => apart(angle, other) <= 45).length < 2;
-  // The next star, given the directions already flying: four in five come at the viewer. Nothing if every direction tried is full.
+  // The next star, given the directions already flying: four in five come from behind the car. Nothing if every direction tried is full.
   function pick(width, height, flying, rnd = Math.random) {
-    const make = rnd() < 0.2 ? crossing : shot;
+    const make = rnd() < 0.2 ? aside : shot;
     for (let i = 0; i < 20; i++) { const s = make(width, height, rnd); if (room(s.angle, flying)) return s; }
     return null;
   }
@@ -118,9 +114,9 @@
 
   // Where a shooting star is, `p` of the way through its flight: two triangles, each corner { x, y, along the tail, side + brightness }.
   function streak(s, p) {
-    const close = s.crossing ? p : p ** 2.6, grow = s.crossing ? Math.min(1, 0.1 + p * 3) : 0.04 + 0.96 * p ** 1.8;
+    const close = p ** 2.6, grow = 0.04 + 0.96 * p ** 1.8;
     const c = Math.cos(s.angle * Math.PI / 180), n = Math.sin(s.angle * Math.PI / 180), head = s.begin + (s.end - s.begin) * close, tail = head - s.length * grow;
-    const half = 1.1 + 1.1 * grow, glow = Math.floor(1000 * s.alpha * Math.min(1, p * (s.crossing ? 6 : 2.4), s.crossing ? (1 - p) * 4 : 1));
+    const half = 1.1 + 1.1 * grow, glow = Math.floor(1000 * s.alpha * Math.min(1, p * 2.4));
     const corner = (far, side, along) => [s.x + c * far - n * side * half, s.y + n * far + c * side * half, along, glow + 0.5 + side * 0.25];
     const a = corner(tail, -1, 0), b = corner(tail, 1, 0), d = corner(head, -1, 1), e = corner(head, 1, 1);
     return [...a, ...b, ...d, ...d, ...b, ...e];
@@ -187,7 +183,7 @@
     return { flying: () => flying.map((s) => s.angle), level: () => level };
   }
 
-  const Stars = { sky, shot, crossing, pick, streak, struggling, PEAK };
+  const Stars = { sky, shot, aside, pick, streak, struggling, PEAK };
   if (typeof module !== "undefined" && module.exports) module.exports = Stars; // Node (tests)
   else root.Stars = { ...Stars, ...start(document.getElementById("sky")) };
 })(typeof window !== "undefined" ? window : globalThis);

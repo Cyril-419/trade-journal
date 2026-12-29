@@ -2,7 +2,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
-const { sky, shot, crossing, pick, streak, struggling, PEAK } = require("../js/stars.js");
+const { sky, shot, aside, pick, streak, struggling, PEAK } = require("../js/stars.js");
 
 test("the still sky is the same every time, stays on the screen and stays faint", () => {
   const a = sky(393, 852);
@@ -13,7 +13,7 @@ test("the still sky is the same every time, stays on the screen and stays faint"
 
 test("shooting stars never go over 70% opacity and always move forwards", () => {
   assert.equal(PEAK, 0.7);
-  for (let i = 0; i < 500; i++) for (const make of [shot, crossing]) { const s = make(1440, 900); assert.ok(s.alpha > 0 && s.alpha <= PEAK && s.ms > 0 && s.end > s.begin && Number.isFinite(s.end)); }
+  for (let i = 0; i < 500; i++) for (const make of [shot, aside]) { const s = make(1440, 900); assert.ok(s.alpha > 0 && s.alpha <= PEAK && s.ms > 0 && s.end > s.begin && Number.isFinite(s.end)); }
 });
 
 test("no more than two shooting stars fly the same way at once", () => {
@@ -39,7 +39,7 @@ test("the sky gives way when the device can't keep up, but not on a phone saving
 });
 
 test("a shooting star is always drawn in one piece, with its head in front", () => {
-  for (let i = 0; i < 200; i++) for (const make of [shot, crossing]) {
+  for (let i = 0; i < 200; i++) for (const make of [shot, aside]) {
     const s = make(1440, 900), c = Math.cos(s.angle * Math.PI / 180), n = Math.sin(s.angle * Math.PI / 180);
     let head = -Infinity;
     for (let p = 0; p <= 1; p += 0.05) {
