@@ -36,7 +36,7 @@
     const turn = Math.atan2(rnd() * height - y, rnd() * width - x), c = Math.cos(turn), s = Math.sin(turn);
     const edge = Math.min(c > 0 ? (width - x) / c : c < 0 ? -x / c : Infinity, s > 0 ? (height - y) / s : s < 0 ? -y / s : Infinity);
     const length = (130 + near * 170) * Math.min(1, 0.5 + width / 2600);
-    return { x, y, angle: turn * 180 / Math.PI, length, begin: 20 + rnd() * edge * 0.35, end: edge + length, ms: 2600 - near * 900, alpha: PEAK * (0.7 + near * 0.3) };
+    return { x, y, angle: turn * 180 / Math.PI, length, begin: 20 + rnd() * edge * 0.35, end: edge + length, ms: 3100 - near * 1050, alpha: PEAK * (0.7 + near * 0.3) };
   }
 
   // Some cross the sky instead, each in its own direction.
@@ -44,7 +44,7 @@
     const near = rnd(), scale = Math.min(1, 0.5 + width / 2600);
     return {
       x: width * rnd(), y: height * rnd(), angle: rnd() * 360, length: (110 + near * 150) * scale,
-      begin: 0, end: (380 + near * 420) * scale, ms: 2000 - near * 700, alpha: PEAK * (0.7 + near * 0.3), crossing: true,
+      begin: 0, end: (380 + near * 420) * scale, ms: 2400 - near * 850, alpha: PEAK * (0.7 + near * 0.3), crossing: true,
     };
   }
 
@@ -84,7 +84,7 @@
 
     function next() {
       const wide = box.clientWidth > 860;
-      timer = setTimeout(() => { shoot(); next(); }, (wide ? 90 : 180) + Math.random() * (wide ? 380 : 560));
+      timer = setTimeout(() => { shoot(); next(); }, (wide ? 120 : 240) + Math.random() * (wide ? 507 : 747));
     }
 
     // Nothing runs unless the sky is on screen (stars.css decides where it shows).
