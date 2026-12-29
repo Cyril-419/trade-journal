@@ -1,5 +1,12 @@
 [
   {
+    "id": "2026-12-29d",
+    "notes": [
+      { "title": "New name: Cyn Journal", "text": "Same journal, new name, and a North Star logo." },
+      { "title": "New app icon", "text": "On your phone, remove the old Home Screen icon and add the journal again." }
+    ]
+  },
+  {
     "id": "2026-12-29c",
     "notes": [
       { "title": "Smaller Before you trade bar", "text": "The check-in reminder on Home is a small pill now. Tap the X to close it for the day." }

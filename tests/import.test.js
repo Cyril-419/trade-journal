@@ -75,7 +75,7 @@ test("re-importing gives the same keys, so duplicates can be skipped", () => {
 
 test("the journal's own CSV still imports, and junk is rejected", () => {
   const own = S.toCsv([S.normalizeTrade({ date: "2026-12-01", symbol: "NQ", side: "long", qty: 1, entry: 21000, exit: 21005 })]);
-  assert.equal(I.parse(own).platform, "WDT Trade Journal CSV");
+  assert.equal(I.parse(own).platform, "Cyn Journal CSV");
   assert.equal(I.parse(own).trades.length, 1);
   assert.equal(I.parse("a,b\n1,2").platform, null);
 });

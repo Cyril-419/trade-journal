@@ -1,8 +1,8 @@
-# WDT Trade Journal: Privacy Policy
+# Cyn Journal: Privacy Policy
 
 _Last updated: 28 December 2026_
 
-WDT Trade Journal is a private, invite-only trade journal for the members of the WDT trading group. It is run by the group's organizer (Cyril), not by a company, and it is not offered to the public. This page explains, in plain language, what the journal stores, who can see it, and how to get it deleted.
+Cyn Journal is a private, invite-only trade journal for the members of the WDT trading group. It is run by the group's organizer (Cyril), not by a company, and it is not offered to the public. This page explains, in plain language, what the journal stores, who can see it, and how to get it deleted.
 
 ## What the journal stores
 

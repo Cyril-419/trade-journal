@@ -11,7 +11,7 @@
   .sidebar .pill:not(.active) .ic { display: none; }
   .sidebar .pill .ic { width: 17px; height: 17px; }
   .sidebar #trayBtn { display: none; }
-  .top-mark { display: block; flex: none; width: 38px; height: 26px; margin-left: 0.25rem; }
+  .top-mark { display: block; flex: none; width: 32px; height: 32px; margin-left: 0.25rem; }
   .topbar .top-actions { margin-left: auto; }
   .topbar .chip { max-width: calc(50vw - 514px); } /* a long name stops before the menu */
   .topbar #viewingName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

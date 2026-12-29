@@ -99,8 +99,8 @@
     (m.symbols.length ? m.symbols : ["No trades yet"]).forEach((s) => chips.append(h("span", "", s)));
     const brand = h("span", "sc-brand");
     const NS2 = "http://www.w3.org/2000/svg", mk = document.createElementNS(NS2, "svg"), use = document.createElementNS(NS2, "use");
-    mk.setAttribute("class", "mark"); mk.setAttribute("aria-hidden", "true"); use.setAttribute("href", "#i-wdt"); mk.append(use);
-    brand.append(mk, document.createTextNode("WDT Trade Journal"));
+    mk.setAttribute("class", "mark"); mk.setAttribute("aria-hidden", "true"); use.setAttribute("href", "#i-cyn"); mk.append(use);
+    brand.append(mk, document.createTextNode("Cyn Journal"));
     foot.append(chips, brand);
 
     container.replaceChildren(top, period, big, svg, stats, foot);
@@ -130,21 +130,11 @@
     return ctx.font;
   }
 
-  // The WDT monogram (same shapes as #i-wdt in index.html), drawn w wide (height ~ w/2).
-  function drawMark(ctx, x, y, w) {
-    const k = w / 96, c = document.createElement("canvas");
-    c.width = Math.ceil(w); c.height = Math.ceil(46 * k);
-    const g = c.getContext("2d");
-    g.scale(k, k); g.translate(-2, -27);
-    const gr = g.createLinearGradient(0, 27, 100, 73);
+  // The CYN mark in silver.
+  function drawMark(ctx, x, y, size) {
+    const gr = ctx.createLinearGradient(0, 0, 100, 100);
     gr.addColorStop(0, "#ffffff"); gr.addColorStop(1, "#b4b4b4");
-    g.strokeStyle = gr; g.lineWidth = 8.5; g.lineJoin = "miter"; g.miterLimit = 1.5;
-    g.beginPath(); g.moveTo(6, 34); g.lineTo(13, 66); g.lineTo(20, 44); g.lineTo(27, 66); g.lineTo(34, 34); g.stroke();
-    g.beginPath(); g.moveTo(42, 34); g.lineTo(42, 66); g.lineTo(48, 66); g.ellipse(48, 50, 15, 16, 0, Math.PI / 2, -Math.PI / 2, true); g.closePath(); g.stroke();
-    g.beginPath(); g.moveTo(70, 37); g.lineTo(95, 37); g.moveTo(82.5, 37); g.lineTo(82.5, 66); g.stroke();
-    g.globalCompositeOperation = "destination-out"; g.lineWidth = 7;
-    g.beginPath(); g.moveTo(4, 22); g.lineTo(96, 78); g.stroke();
-    ctx.drawImage(c, x, y);
+    window.CynMark.draw(ctx, x, y, size, gr);
   }
 
   function drawCard(m) {
@@ -239,7 +229,7 @@
     ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(L, top + 100, R - L, 2);
     let cx = L; const cy = top + 150;
     ctx.font = `600 26px ${FAM}`;
-    const brandW = ctx.measureText("WDT Trade Journal").width + 90;
+    const brandW = ctx.measureText("Cyn Journal").width + 90;
     ctx.font = `600 28px ${FAM}`;
     const chipList = [...(m.paid ? [m.paid] : []), ...(m.symbols.length ? m.symbols : m.paid ? [] : ["No trades yet"])];
     chipList.forEach((s, i) => {
@@ -255,9 +245,9 @@
       cx += tw + 14;
     });
     ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.font = `600 26px ${FAM}`;
-    const bw = ctx.measureText("WDT Trade Journal").width;
-    ctx.fillText("WDT Trade Journal", R, cy + 37);
-    drawMark(ctx, R - bw - 64, cy + 15, 52);
+    const bw = ctx.measureText("Cyn Journal").width;
+    ctx.fillText("Cyn Journal", R, cy + 37);
+    drawMark(ctx, R - bw - 58, cy + 4, 46);
     return c;
   }
 

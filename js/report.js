@@ -4,6 +4,7 @@
 (function (root) {
   "use strict";
   const S = root.Stats || require("./stats.js");
+  const Mark = root.CynMark || require("./mark.js");
 
   const KINDS = [["funded", "Funded accounts"], ["personal", "Personal accounts"], ["eval", "Evaluations"], ["none", "No account"]];
   const KIND_NAME = { funded: "Funded", personal: "Personal", eval: "Evaluation" };
@@ -81,7 +82,7 @@
     // Anything the font can't draw (emoji, mostly) is left out instead of printed as a box.
     const clean = (s) => [...String(s ?? "").normalize("NFC")].filter((c) => glyphs.characterToGlyph(c.codePointAt(0))).join("").replace(/\s+/g, " ").trim();
     const who = clean(m.name) || "Trader";
-    doc.setProperties({ title: `WDT Trade Journal, ${m.year} report`, author: who });
+    doc.setProperties({ title: `Cyn Journal, ${m.year} report`, author: who });
 
     const font = (size, bold, color = INK) => { doc.setFont("Inter", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(color); };
     const text = (s, x, y, align = "left") => doc.text(s, x, y, { align });
@@ -93,17 +94,14 @@
     };
     const shrink = (s, size, width) => { doc.setFontSize(size); while (size > 9 && doc.getTextWidth(s) > width) doc.setFontSize(--size); };
 
-    // The WDT monogram from index.html: 100 units wide, with the diagonal cut drawn in the background colour.
-    function mark(x, y, size, color, back) {
-      const k = size / 100, at = (px, py) => [x + px * k, y + (py - 27) * k];
-      const path = (pts) => { const [a, ...rest] = pts.map((p) => at(...p)); let from = a; doc.lines(rest.map((p) => { const d = [p[0] - from[0], p[1] - from[1]]; from = p; return d; }), a[0], a[1], [1, 1], "S"); };
-      doc.setDrawColor(color); doc.setLineWidth(8.5 * k); doc.setLineCap("butt"); doc.setLineJoin("miter"); doc.setLineMiterLimit(1.5);
-      path([[6, 34], [13, 66], [20, 44], [27, 66], [34, 34]]);
-      const c = 0.5523, d = at(42, 34);
-      doc.lines([[0, 32 * k], [6 * k, 0], [15 * c * k, 0, 15 * k, -16 * (1 - c) * k, 15 * k, -16 * k], [0, -16 * c * k, -15 * (1 - c) * k, -16 * k, -15 * k, -16 * k]], d[0], d[1], [1, 1], "S", true);
-      path([[70, 37], [95, 37]]); path([[82.5, 37], [82.5, 66]]);
-      doc.setDrawColor(back); doc.setLineWidth(7 * k);
-      path([[4, 22], [96, 78]]);
+    // The CYN mark from js/mark.js, `size` wide and tall.
+    function mark(x, y, size, color) {
+      const k = size / 100;
+      doc.setFillColor(color);
+      for (const [first, ...rest] of Mark.shapes()) {
+        let from = first;
+        doc.lines(rest.map((p) => { const d = [(p[0] - from[0]) * k, (p[1] - from[1]) * k]; from = p; return d; }), x + first[0] * k, y + first[1] * k, [1, 1], "F", true);
+      }
     }
 
     let y = 0;
@@ -141,9 +139,9 @@
     const all = { label: "Total", net: m.net, fees: m.fees, paidOut: m.paidOut, accounts: m.accounts.length, trades: m.stats.totalTrades, winRate: m.stats.wins + m.stats.losses ? m.stats.winRate : null };
 
     // ---- top of page one
-    mark(M - 2, 40, 46, INK, "#ffffff");
+    mark(M - 2, 32, 36, INK);
     font(9, false, MUTED);
-    text("Trade Journal", M + 52, 54);
+    text("Cyn Journal", M + 42, 54);
     text(`Made ${m.made.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`, W - M, 54, "right");
     font(30, true); text(`${m.year} report`, M, 108);
     font(10.5, false, MUTED);
@@ -243,7 +241,7 @@
     const pages = doc.getNumberOfPages();
     for (let i = 1; i <= pages; i++) {
       doc.setPage(i); font(8, false, MUTED);
-      text(fit(`WDT Trade Journal · ${m.year} report · ${who}`, W - M * 2 - 80), M, H - 30);
+      text(fit(`Cyn Journal · ${m.year} report · ${who}`, W - M * 2 - 80), M, H - 30);
       text(`${i} of ${pages}`, W - M, H - 30, "right");
     }
     return doc;
@@ -273,7 +271,7 @@
   }
   async function pdfFile(m) {
     const { jsPDF, fonts } = await load();
-    return new File([draw(m, jsPDF, fonts).output("blob")], `wdt-${m.year}-report.pdf`, { type: "application/pdf" });
+    return new File([draw(m, jsPDF, fonts).output("blob")], `cyn-${m.year}-report.pdf`, { type: "application/pdf" });
   }
 
   const api = { years, model, draw, pdfFile };

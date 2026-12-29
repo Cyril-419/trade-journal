@@ -1,6 +1,6 @@
 {
-  "name": "WDT Trade Journal",
-  "short_name": "WDT Journal",
+  "name": "Cyn Journal",
+  "short_name": "Cyn Journal",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

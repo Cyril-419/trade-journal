@@ -1,8 +1,8 @@
-# WDT Trade Journal: Terms of Use
+# Cyn Journal: Terms of Use
 
 _Last updated: 16 December 2026_
 
-These are the ground rules for using WDT Trade Journal, a private, invite-only journal for members of the WDT trading group, run by the group's organizer (Cyril). By signing in you agree to them. See also the [Privacy Policy](PRIVACY.md).
+These are the ground rules for using Cyn Journal, a private, invite-only journal for members of the WDT trading group, run by the group's organizer (Cyril). By signing in you agree to them. See also the [Privacy Policy](PRIVACY.md).
 
 ## 1. Not financial advice
 

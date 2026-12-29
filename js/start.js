@@ -103,7 +103,10 @@
     ready = true;
   }
 
+  const TALL = ["cybertruck", "gwagon", "cullinan"]; // less room between the roof and the arch
+
   function measure() {
+    intro.classList.toggle("tall-car", TALL.includes(car));
     const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3e6 / (w * h))) * quality;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     const r = stage.getBoundingClientRect(), foot = intro.querySelector(".start-foot");

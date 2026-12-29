@@ -1,4 +1,4 @@
-# WDT Trade Journal
+# Cyn Journal
 
 The WDT group's shared trade journal, for a small crew trading **NQ, MNQ, ES, MES, gold (GC) and micro gold (MGC)**, plus the seven major forex pairs and single calls and puts on stocks and indexes, built for prop firm traders. Log a trade in a few taps, see everyone's trades, and post a clean P&L card.
 
@@ -78,7 +78,7 @@ js/
   voice.js          the butler's greetings
 css/
   styles.css        base theme, layout, animations, mobile layout
-  brand.css         the WDT look on top of it
+  brand.css         the CYN look on top of it
   charts.css        charts
   looks.css         the cars and highlights on each page
   news.css          News page
