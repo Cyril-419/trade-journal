@@ -22,6 +22,7 @@
   .topbar .top-actions { margin-left: auto; }
   .topbar .icon-btn { width: 44px; height: 44px; }
   .topbar .butler { flex: 1; min-width: 0; margin: 0; font-size: clamp(0.86rem, 3.86vw, 1.06rem); line-height: 1.25; letter-spacing: -0.015em; }
+  .topbar .page-name { margin: 0; font-size: 0.75rem; line-height: 1.15; }
   .page-top:not(.has-car) { display: none; }
   .page-top.has-car { height: calc(min(34vw, 180px) + 6px); margin-bottom: 0.6rem; }
   .page-top.has-car::before { top: calc(-6rem - env(safe-area-inset-top)); }
@@ -74,4 +75,16 @@
   /* Accounts: named while there's room, so it isn't mistaken for the + that logs a trade. */
   #firmPills.hidden ~ #addAccountBtn { width: auto; height: 44px; padding: 0 1.1rem; border-radius: 999px; font-size: 0.95rem; font-weight: 600; }
   #firmPills.hidden ~ #addAccountBtn .add-word { display: inline; }
+
+  /* Analytics: the tabs fill the row, and the three things are one line each. */
+  .stat-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; margin-bottom: 0.8rem; }
+  .stat-tabs .pill { min-height: 42px; padding-inline: 0.2rem; text-align: center; font-size: clamp(0.8rem, 3.6vw, 0.95rem); }
+  .insights { grid-template-columns: 1fr; gap: 0.6rem; }
+  .insight { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.8rem; padding: 0.85rem 1.1rem; }
+  .insight > small { grid-column: 1 / -1; } .insight > b { font-size: 1.1rem; }
+  .insight > .strong { font-size: 1.1rem; text-align: right; } .insight > .muted { grid-column: 1 / -1; }
+  /* Home: the stats above already count the accounts, and the Net P&L tile already draws the equity curve. */
+  .stage .acc-summary { column-gap: 0.8rem; }
+  .acc-summary > b:first-child, #home-page .equity { display: none; }
+  #recentTrades > :nth-child(n + 5) { display: none; }
 }

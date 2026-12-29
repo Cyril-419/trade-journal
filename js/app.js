@@ -63,6 +63,18 @@ const fmtR = (r) => (r === null || r === undefined ? "–" : (r > 0 ? "+" : "") 
 const fmtPrice = (p) => (p === null || p === undefined ? "–" : NF.price.format(Number(p)));
 // A trade's own price: pips need more decimals than points do.
 const tradePrice = (t, p) => (S.kindOf(t) === "futures" ? fmtPrice(p) : S.priceText(t, p));
+// "Tue, Dec 22", with the year instead of the weekday once it's another year. Each date is worked out once.
+const dayFormats = { near: new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" }), far: new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }), short: new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }) };
+const dayTexts = new Map();
+function dayText(date, short = false) {
+  const key = date + short;
+  if (!dayTexts.has(key)) {
+    const d = new Date(date + "T12:00:00");
+    const thisYear = d.getFullYear() === new Date().getFullYear();
+    dayTexts.set(key, isNaN(d) ? String(date || "") : dayFormats[!thisYear ? "far" : short ? "short" : "near"].format(d));
+  }
+  return dayTexts.get(key);
+}
 const today = () => new Date().toLocaleDateString("en-CA");
 const nameOf = (id) => state.names.get(id) || "Trader";
 // A round avatar: the person's picture, or the first letter of their name.
@@ -321,6 +333,8 @@ function renderHero() {
 }
 
 // The butler's line above each page. `turn` only moves on when you open a page, so it holds still while you read.
+// Home needs no name: the P&L says it.
+const PAGE_NAMES = { accounts: "Accounts", journal: "Journal", notebook: "Notebook", playbook: "Playbook", crew: "Crew", analytics: "Analytics", odds: "Pass odds", calendar: "Calendar", news: "News", settings: "Settings" };
 let butlerTurn = Math.floor(Math.random() * 6);
 const myNames = () => Voice.names(state.profile?.display_name, state.settings.alsoCallMe);
 function renderButler(page) {
@@ -328,7 +342,8 @@ function renderButler(page) {
   const period = page === "home" ? "day" : "month";
   const st = page === "home" || page === "calendar" ? S.periodStats(mine, period, new Date()) : null;
   const key = Voice.mood(page, { hour: new Date().getHours(), pnl: st?.totalTrades ? st.netPnl : null });
-  $("#butler").textContent = Voice.line(key, myNames(), butlerTurn);
+  $("#pageName").textContent = PAGE_NAMES[page] || "";
+  $("#butlerLine").textContent = Voice.line(key, myNames(), butlerTurn);
 }
 
 // Each active prop account: balance, room left before the drawdown, today's room before the daily limit.
@@ -354,11 +369,10 @@ function renderAccountStrip() {
   const others = [["No account", totals.other.none, "none"], ["Closed accounts", totals.other.inactive]].filter(([, g]) => g.trades || g.paidOut);
   const ready = list.map(accountState).filter(payoutReady).length;
   const count = (lvl) => list.filter((a) => stats.get(a.id).level === lvl).length;
+  // The period's P&L and today's are already in the arch above.
   const summary = el("div", { class: "acc-summary glass" },
     el("b", {}, `${list.length} account${list.length > 1 ? "s" : ""}`),
     el("span", {}, "Balance ", el("b", {}, money(balance))),
-    el("span", {}, `Net ${when} `, el("b", { class: pnlClass(total.net) }, signedMoney(total.net))),
-    state.period === "day" ? null : el("span", {}, "Today ", el("b", { class: pnlClass(total.today) }, signedMoney(total.today))),
     total.paidOut ? el("span", { class: "paid-pill" }, "Paid out ", el("b", {}, money(total.paidOut))) : null,
     count("tight") ? el("span", { class: "acc-status tight" }, `${count("tight")} close to a limit`) : null,
     count("breached") ? el("span", { class: "acc-status breached" }, `${count("breached")} limit hit`) : null,
@@ -447,7 +461,7 @@ function renderHome() {
   drawChart("equityChart", {
     type: "line",
     data: {
-      labels: ["Start", ...curve.map((p) => p.date)],
+      labels: ["Start", ...curve.map((p) => dayText(p.date, true))],
       datasets: [{
         data: [start, ...curve.map((p) => p.balance)],
         borderColor: accent, borderWidth: 2.5,
@@ -468,13 +482,15 @@ function renderHome() {
   $("#recentTrades").replaceChildren(...(recent.length ? recent.map((t) => tradeItem(t)) : [el("p", { class: "muted" }, viewingMe() ? "No trades yet. Tap + to add your first." : "No trades yet.")]));
 }
 
+// Which way the trade went: an arrow up or down. No colour, because green and red mean money.
+const sideMark = (side) => icon("arrow", `ic side-mark ${side === "short" ? "down" : "up"}`);
 function tradeItem(t, open = openDetail) {
   const p = S.tradePnl(t);
   return el("button", { class: "trade-item", type: "button", onclick: (e) => open(t, e.currentTarget) },
-    el("span", { class: `side-dot ${t.side}` }),
+    sideMark(t.side),
     el("span", { class: "ti-main" },
       el("b", {}, `${S.titleOf(t)} · ${capital(S.sideWord(t))} · ${S.sizeText(t)}`),
-      el("small", {}, [t.date, state.viewing === "all" ? nameOf(t.user_id) : null, t.setup || null].filter(Boolean).join(" · "))),
+      el("small", {}, [dayText(t.date), state.viewing === "all" ? nameOf(t.user_id) : null, t.setup || null].filter(Boolean).join(" · "))),
     t.screenshot ? el("span", { class: "ti-shot", title: "Has a picture" }, icon("image")) : null,
     el("span", { class: `ti-pnl ${pnlClass(p)}` }, signedMoney(p), el("small", {}, fmtR(S.rMultiple(t)))));
 }
@@ -530,7 +546,7 @@ function renderJournal() {
   else $("#tradesBody").replaceChildren(...rows.map((t) => {
     const p = S.tradePnl(t), r = S.rMultiple(t), pts = S.tradePoints(t);
     return el("tr", { tabindex: "0", onclick: (e) => openDetail(t, e.currentTarget), onkeydown: (e) => { if (e.key === "Enter") openDetail(t, e.currentTarget); } },
-      el("td", { class: "c-date" }, t.date),
+      el("td", { class: "c-date" }, dayText(t.date)),
       el("td", { class: "col-trader" }, nameOf(t.user_id)),
       el("td", { class: "col-account" }, t.copies > 1 ? el("span", { class: "tag copies" }, `×${t.copies} accounts`) : accountLabel(t.account_id) || "–"),
       el("td", { class: "symbol" }, S.titleOf(t)),
@@ -733,14 +749,47 @@ function renderRSpread(trades) {
 
 function renderAnalytics() {
   const trades = pageTrades();
+  // Mindset is private, so someone else's Analytics has no such tab. Only the open tab is drawn.
+  $('#statTabs [data-value="mindset"]').classList.toggle("hidden", !viewingMe());
+  if (!viewingMe() && ui.statTabs.get() === "mindset") ui.statTabs.set("overview", { silent: true, animate: false });
+  ui.statTabs.refresh();
+  const tab = ui.statTabs.get();
+  $$("#analytics-page [data-tab]").forEach((n) => { n.hidden = n.dataset.tab !== tab; });
+  ({ overview: renderOverview, timing: renderTiming, setups: renderSetups, mindset: renderMind })[tab](trades);
+}
+function renderOverview(trades) {
+  renderInsights(trades);
   renderEdge(trades);
+}
+function renderMind(trades) {
+  $("#mindEmpty").classList.toggle("hidden", trades.length > 0);
+  renderMindset();
+  renderCheckinReport();
+}
+
+// The three things to know first. The maths is in insights.js.
+function renderInsights(trades) {
+  const r = Insights.report(trades, { tz: myTz(), mindOf: viewingMe() ? mindOf() : null });
+  const card = (label, name, net, note, list) => el(list?.length ? "button" : "div", { class: "insight glass", type: list?.length ? "button" : null, onclick: list?.length ? (e) => openTradeList(name, list, [], e.currentTarget) : null },
+    el("small", {}, label), el("b", {}, name),
+    net === null ? null : el("span", { class: `strong ${pnlClass(net)}` }, signedMoney(net)),
+    el("span", { class: "muted small" }, note));
+  const won = (list) => { const s = S.summary(list); return `${plural(list.length, "trade")}${s.wins + s.losses ? `, ${Math.round(s.winRate)}% won` : ""}`; };
+  const netOf = (list) => S.summary(list).netPnl;
+  const span = r.recent ? `last ${r.days} days` : "all time";
+  $("#insights").replaceChildren(
+    card("Your week", r.week.length ? "This week" : "No trades yet", r.week.length ? netOf(r.week) : null,
+      [r.week.length ? won(r.week) : "This week starts with your first trade", r.lastWeek.length ? `last week ${signedMoney(netOf(r.lastWeek))}` : null].filter(Boolean).join(" · "), r.week),
+    r.best ? card(`Working best, ${span}`, r.best.name, r.best.net, won(r.best.trades), r.best.trades)
+      : card("Working best", "Too early to say", null, `Needs ${Insights.MIN_GROUP} trades of one kind that make money`),
+    r.worst ? card(`Costing you most, ${span}`, r.worst.name, r.worst.net, won(r.worst.trades), r.worst.trades)
+      : card("Costing you most", trades.length >= Insights.MIN_RECENT ? "Nothing stands out" : "Too early to say", null, `Shows once ${Insights.MIN_GROUP} trades of one kind lose money`));
+}
+
+function renderTiming(trades) {
   renderBestGrid(trades);
   renderHalfHours(trades);
-  renderRSpread(trades);
-  renderInstrumentLines(trades);
-  barChart("setupChart", S.groupPnl(trades, (t) => t.setup).slice(0, 12));
   barChart("weekdayChart", S.weekdayBars(trades));
-  barChart("sideChart", S.groupPnl(trades, (t) => capital(S.sideWord(t))));
   const tz = myTz();
   const bySession = S.SESSIONS.map((x) => [x.name, trades.filter((t) => S.sessionOf(t, tz) === x.id)]);
   const noTime = trades.filter((t) => !S.sessionOf(t, tz)).length;
@@ -755,7 +804,13 @@ function renderAnalytics() {
       el("span", { class: "st-rate" }, s.wins + s.losses ? Math.round(s.winRate) + "%" : "–"),
       el("span", { class: `st-net ${pnlClass(s.netPnl)}` }, s.totalTrades ? signedMoney(s.netPnl) : "–"));
   }));
+}
 
+function renderSetups(trades) {
+  barChart("setupChart", S.groupPnl(trades, (t) => t.setup).slice(0, 12));
+  barChart("sideChart", S.groupPnl(trades, (t) => capital(S.sideWord(t))));
+  renderRSpread(trades);
+  renderInstrumentLines(trades);
   const groups = new Map();
   trades.forEach((t) => { const g = S.groupOf(t); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); });
   const mixed = trades.some((t) => S.kindOf(t) !== "futures");
@@ -772,8 +827,6 @@ function renderAnalytics() {
       el("td", { class: `num strong ${pnlClass(s.netPnl)}` }, signedMoney(s.netPnl)));
   }));
   $("#instrumentTable").replaceChildren(head, body);
-  renderMindset();
-  renderCheckinReport();
 }
 
 // ---------------------------------------------------------------- render: pass odds
@@ -1042,9 +1095,8 @@ function renderViewing() {
   $("#viewingName").textContent = state.viewing === "all" ? "Everyone" : nameOf(state.viewing);
   $("#viewingYou").classList.toggle("hidden", !(viewingMe() && state.names.size > 1));
   $("#viewingAvatar").replaceWith(state.viewing === "all" ? el("span", { class: "avatar", id: "viewingAvatar" }, icon("crew")) : Object.assign(avatarEl(state.viewing), { id: "viewingAvatar" }));
-  $("#viewingBtn").classList.toggle("single", state.names.size < 2);
   $("#viewingBtn").classList.toggle("mine", viewingMe()); // a phone then shows only your picture, beside the greeting
-  $("#viewingBtn").setAttribute("aria-label", `Showing ${$("#viewingName").textContent}`);
+  $("#viewingBtn").setAttribute("aria-label", `Showing ${$("#viewingName").textContent}. People and settings`);
 }
 
 // The parts around the page.
@@ -1091,29 +1143,17 @@ function setViewing(id) {
 // Which tab lights up. Phones have five pages on the bar, and the rest live under More.
 const MORE_PAGES = ["accounts", "odds", "news", "settings"];
 const BOOK_PAGES = ["journal", "notebook", "playbook"]; // they share the Journal tab and the switch at the top
-// Wide screens have the menu at the top. From 1360px every page fits in it; below that these go under More.
-const TOP_MORE = ["playbook", "odds", "settings"];
-const wideScreen = matchMedia("(min-width: 1280px)"), roomForAll = matchMedia("(min-width: 1360px)");
-const underMore = (page) => wideScreen.matches && !roomForAll.matches && TOP_MORE.includes(page);
+const ACCOUNT_PAGES = ["accounts", "odds"]; // the same on bigger screens, under Accounts
+// Settings has no tab on bigger screens: it's in the menu under your name.
 const tabFor = (page) => {
-  if (wideScreen.matches) return underMore(page) ? "more" : page;
-  if (!onPhone()) return page;
   if (BOOK_PAGES.includes(page)) return "journal";
-  return MORE_PAGES.includes(page) ? "more" : page;
+  if (onPhone()) return MORE_PAGES.includes(page) ? "more" : page;
+  return ACCOUNT_PAGES.includes(page) ? "accounts" : page;
 };
-// Light up the page's tab. On wide screens More takes the name of the page you opened from it.
-function lightTab(page, opts) {
-  const named = underMore(page);
-  $("#trayLabel").textContent = named ? $(`#nav [data-page="${page}"] span`).textContent : "More";
-  $("#trayIcon").setAttribute("href", named ? `#i-${page}` : "#i-grid");
-  $("#trayBtn").setAttribute("aria-label", named ? `${$("#trayLabel").textContent}, more pages` : "More pages");
-  $("#trayBtn").setAttribute("aria-controls", wideScreen.matches ? "pagesMenu" : "tray");
-  ui.nav.set(tabFor(page), { silent: true, ...opts });
-}
-function openPagesMenu() {
-  $("#pagesMenu").replaceChildren(...TOP_MORE.map((page) => el("button", { role: "menuitem", class: page === document.body.dataset.page ? "current" : "", onclick: () => { FX.closeMenu(); showPage(page); } },
-    icon(page), $(`#nav [data-page="${page}"] span`).textContent)));
-  FX.menu($("#pagesMenu"), $("#trayBtn"));
+const lightTab = (page, opts) => ui.nav.set(tabFor(page), { silent: true, ...opts });
+function lightSwitches(page, from) {
+  if (BOOK_PAGES.includes(page)) ui.bookSwitch.set(page, { silent: true, animate: BOOK_PAGES.includes(from) });
+  if (ACCOUNT_PAGES.includes(page)) ui.accountSwitch.set(page, { silent: true, animate: ACCOUNT_PAGES.includes(from) });
 }
 function openTray(open) {
   const tray = $("#tray");
@@ -1142,7 +1182,7 @@ function showPage(name) {
   if (name === "journal") { renderJournal(); ui.journalViews.refresh(); }
   if (name === "notebook") { renderNotebook(); ui.noteKinds.refresh(); }
   if (name === "playbook") renderPlaybook(); else stopPlaybookVideo();
-  if (BOOK_PAGES.includes(name)) ui.bookSwitch.set(name, { silent: true, animate: BOOK_PAGES.includes(from) });
+  lightSwitches(name, from);
   if (name === "calendar") renderCalendar();
   if (name === "odds") renderOdds();
   if (name === "accounts") { renderAccounts(); ui.firmPills.refresh(); }
@@ -1530,10 +1570,27 @@ function openForm(trade, origin, { quick = null, hidden = false } = {}) {
   if (draft && state.draftShot) { state.shot = state.draftShot; showShot(state.shot.url); }
   updatePreview();
   state.formReady = true;
+  // Editing, coming from Quick log's Add details, or a draft with details in it: show them all.
+  showMoreFields(Boolean(trade || quick || draft && (draft.link || state.shot || DETAIL_FIELDS.some((k) => draft.fields[k]) || draft.fields.date !== today())));
   setMode("trade");
   if (hidden) return;
   if (!$("#tradeModal").open) FX.openSheet($("#tradeModal"), origin);
   ui.modePills.forEach((g) => g.refresh());
+}
+// Everything past the basics is folded away until you ask for it.
+const DETAIL_FIELDS = ["entry_time", "target", "setup", "notes", "plan", "focus", "confidence"];
+function showMoreFields(open) {
+  if ($("#moreFields").hidden === !open) return;
+  $("#moreFields").hidden = !open;
+  $("#moreFieldsBtn").setAttribute("aria-expanded", String(open));
+  $("#moreFieldsBtn b").textContent = open ? "Fewer details" : "Add details";
+  if (open) refreshPills();
+}
+// Opens the fold when the field is inside it, then puts the cursor there.
+function focusField(field) {
+  if ($("#moreFields").contains(field)) showMoreFields(true);
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: "center", behavior: FX.reduced() ? "auto" : "smooth" }); // clear of the buttons at the bottom
 }
 function setSide(side) {
   setForm("side", side);
@@ -1625,6 +1682,7 @@ function typoCheckPasses(t) {
   const warn = S.typoWarnings(t, state.trades.filter(isMine), today());
   if (!warn.length) return true;
   state.typoAt = Date.now();
+  if (t.date !== today()) showMoreFields(true); // the date is one of the things it checks
   $("#formWarn").textContent = `${warn.join(". ")}. That would log ${signedMoney(S.tradePnl(t))}. Fix it, or save anyway.`;
   $("#saveTrade").textContent = "Save anyway";
   FX.pulse($("#saveTrade"), "bad");
@@ -1826,12 +1884,14 @@ function onResultPick(result) {
   clearTypoCheck();
   state.exitAuto = Boolean(pick) || !f.exit.value;
   if (pick) setForm("exit", pick);
-  else toast(result === "win" ? "Add your take profit (or type the exit) first." : result === "loss" ? "Add your stop loss (or type the exit) first." : "Add your entry first.");
+  else if (result === "win" && !f.exit.value) focusField(f.target);
+  if (!pick) toast(result === "win" ? "Add your take profit (or type the exit) first." : result === "loss" ? "Add your stop loss (or type the exit) first." : "Add your entry first.");
   updatePreview();
 }
 
 // ----- screenshots
 function showShot(url) {
+  if (url && state.formReady) showMoreFields(true); // a picture pasted while the details were folded away
   const img = $("#shotPreview");
   $("#dropZone").classList.toggle("skel", url === "loading");
   if (url && url !== "loading") { img.src = url; img.classList.remove("hidden"); } else { img.removeAttribute("src"); img.classList.add("hidden"); }
@@ -1906,13 +1966,13 @@ async function submitTrade(e, from) {
     FX.pulse(btn, "bad");
     if (problem.startsWith("ticker")) $("#tickerInput").focus();
     const field = { contracts: "qty", lots: "qty", strike: "strike", expiry: "expiry", entry: "entry", exit: "exit", stop: "stop", take: "target", fees: "fees", date: "date" }[problem.split(" ")[0]];
-    if (field) $("#tradeForm").elements[field].focus();
+    if (field) focusField($("#tradeForm").elements[field]);
     return;
   }
   if (state.shot?.badLink) {
     $("#formError").textContent = "Fix the picture link, or clear it.";
     FX.pulse(btn, "bad");
-    $("#shotLink").focus();
+    focusField($("#shotLink"));
     return;
   }
   $("#formError").textContent = "";
@@ -2116,7 +2176,7 @@ function renderImportPreview() {
     creator,
     accts.length ? el("div", { class: "map" }, ...mapRows) : unmatched.length ? null : el("p", { class: "muted small" }, "Tip: add your prop accounts on the Accounts page first, so imports land on the right account."),
     el("div", { class: "import-preview" }, ...r.fresh.slice(-6).reverse().map((t) => el("div", { class: "ip-row" },
-      el("span", {}, `${t.date} ${t.entry_time || ""}`), el("b", {}, `${S.titleOf(t)} ${S.sideWord(t)} ${S.sizeText(t)}`),
+      el("span", {}, `${dayText(t.date)} ${t.entry_time || ""}`), el("b", {}, `${S.titleOf(t)} ${S.sideWord(t)} ${S.sizeText(t)}`),
       el("span", { class: pnlClass(S.tradePnl(t)) }, signedMoney(S.tradePnl(t)))))),
     btn);
 }
@@ -2466,7 +2526,7 @@ async function enterApp({ refreshed = false } = {}) {
   $$(".page").forEach((p) => p.classList.toggle("active", p.id === `${page}-page`));
   document.body.dataset.page = page;
   lightTab(page, { animate: false });
-  if (BOOK_PAGES.includes(page)) ui.bookSwitch.set(page, { silent: true, animate: false });
+  lightSwitches(page);
   renderPageCar(page);
   if (!kept) showSkeletons();
   const show = () => {
@@ -2537,8 +2597,8 @@ async function catchUp() {
 function wire() {
   ui.nav = FX.pills($("#nav"), (page) => showPage(page));
   // More isn't a page, so its tap stops here and never reaches the pills.
-  $("#trayBtn").addEventListener("click", (e) => { e.stopPropagation(); if (wideScreen.matches) openPagesMenu(); else openTray($("#tray").inert); });
-  for (const size of [wideScreen, roomForAll]) size.addEventListener("change", () => { FX.closeMenu(); openTray(false); lightTab(document.body.dataset.page, { animate: false }); });
+  $("#trayBtn").addEventListener("click", (e) => { e.stopPropagation(); openTray($("#tray").inert); });
+  for (const size of ["(max-width: 860px)", "(min-width: 1280px)"]) matchMedia(size).addEventListener("change", () => { FX.closeMenu(); openTray(false); lightTab(document.body.dataset.page, { animate: false }); });
   $("#trayShade").addEventListener("click", () => openTray(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#tray").inert) { openTray(false); $("#trayBtn").focus(); } });
   $("#tray").addEventListener("click", (e) => {
@@ -2548,6 +2608,10 @@ function wire() {
   });
   NewsPage.init({ el, icon, tz: myTz, toast, openPage: () => showPage("news"), isOpen: () => $("#news-page").classList.contains("active") });
   ui.periodPills = FX.pills($("#periodPills"), (p) => { state.period = p; renderHero(); renderSessionClock(); renderAccountStrip(); renderShareCard(); popNumbers(); });
+  ui.accountSwitch = FX.pills($("#accountSwitch"), (page) => showPage(page));
+  ui.statTabs = FX.pills($("#statTabs"), () => renderAnalytics());
+  $("#allTrades").addEventListener("click", () => showPage("journal"));
+  $("#moreFieldsBtn").addEventListener("click", () => showMoreFields($("#moreFields").hidden));
   ui.journalViews = FX.pills($("#journalViews"), showJournalView);
   $("#moreDays").addEventListener("click", () => { daysShown += DAYS_AT_ONCE; renderJournal(); });
   let sizing;
@@ -2628,13 +2692,13 @@ function wire() {
   FX.press($("#plusBtn"), (btn) => openForm(null, btn), openQuickLog);
   $("#addTradeBtn").addEventListener("click", (e) => openForm(null, e.currentTarget));
   $("#viewingBtn").addEventListener("click", (e) => {
-    if (state.names.size < 2) return;
     const ids = [state.me.id, ...[...state.names.keys()].filter((id) => id !== state.me.id).sort((a, b) => nameOf(a).localeCompare(nameOf(b)))];
-    $("#viewingMenu").replaceChildren(
-      ...ids.map((id) => el("button", { role: "menuitem", class: id === state.viewing ? "current" : "", onclick: () => { FX.closeMenu(); setViewing(id); } },
+    const people = state.names.size < 2 ? [] : [...ids.map((id) => el("button", { role: "menuitem", class: id === state.viewing ? "current" : "", onclick: () => { FX.closeMenu(); setViewing(id); } },
         avatarEl(id), id === state.me.id ? `${nameOf(id)} (you)` : nameOf(id))),
       el("button", { role: "menuitem", class: state.viewing === "all" ? "current" : "", onclick: () => { FX.closeMenu(); setViewing("all"); } },
-        el("span", { class: "avatar" }, icon("crew")), "Everyone"));
+        el("span", { class: "avatar" }, icon("crew")), "Everyone")];
+    $("#viewingMenu").replaceChildren(...people,
+      el("button", { role: "menuitem", class: `${people.length ? "apart" : ""} ${document.body.dataset.page === "settings" ? "current" : ""}`.trim(), onclick: () => { FX.closeMenu(); showPage("settings"); } }, icon("settings"), "Settings"));
     FX.menu($("#viewingMenu"), e.currentTarget);
   });
   $("#moreBtn").addEventListener("click", (e) => FX.menu($("#moreMenu"), e.currentTarget));

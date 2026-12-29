@@ -12,10 +12,7 @@ body[data-theme] .update-pill .update-x { padding: 0.45rem; border-color: transp
 .update-pill li span { color: var(--muted); font-size: 0.9rem; }
 .update-pill.open > .btn { display: block; margin-left: auto; }
 @keyframes updateIn { from { opacity: 0; transform: translate(-50%, 24px); } }
-/* Short messages show above the pill, not on top of it. */
-body:has(.update-pill:not(.hidden, .open)) .toast[popover] { bottom: calc(5.4rem + env(safe-area-inset-bottom)); }
 @media (max-width: 860px) {
   .update-pill { bottom: calc(6.4rem + env(safe-area-inset-bottom)); }
-  body:has(.update-pill:not(.hidden, .open)) .toast[popover] { bottom: calc(10.2rem + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .update-pill { animation: none; } }

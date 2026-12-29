@@ -54,7 +54,6 @@ body[data-theme] #quickText { font-size: 1.2rem; font-weight: 600; padding: 0.95
 .book-start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; }
 
 @media (max-width: 860px) {
-  .book-switch { grid-template-columns: repeat(3, 1fr) !important; }
   .book { grid-template-columns: minmax(0, 1fr); }
   .book-list { flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: 0.4rem; }
   .book-list::-webkit-scrollbar { display: none; }
