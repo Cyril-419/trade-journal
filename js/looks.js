@@ -39,7 +39,7 @@ function renderHeroCurve(trades) {
   const scene = $("#stageScene"), W = scene.clientWidth, H = scene.clientHeight, pic = $("#heroCar").clientWidth;
   const list = S.sortByDate(trades), old = $(".stage .hero-curve"), phone = innerWidth <= 860;
   if (list.length < 2 || !W || (!phone && W < 760)) { old?.remove(); curveKey = ""; return; }
-  const values = running(list), key = [`${W}${phone}`, state.viewing, values.length, ...values.slice(-3), values[1]].join();
+  const values = running(list), light = document.body.dataset.theme === "light", key = [`${W}${phone}${light}`, state.viewing, values.length, ...values.slice(-3), values[1]].join();
   if (old && key === curveKey) return;
   const sameLine = old && curveKey.slice(curveKey.indexOf(",")) === key.slice(key.indexOf(",")); // only the window changed size
   curveKey = key;
@@ -54,10 +54,16 @@ function renderHeroCurve(trades) {
   curve.classList.toggle("still", Boolean(sameLine) || FX.reduced());
   // The arch in the pictures, measured from their middle: the hole's edge runs along the middle of the white ring.
   const c = W / 2, side = pic * 0.248, neck = pic * 0.13, y = (n) => (n * H - H * 0.12).toFixed(1);
-  const hole = `M${c - side} ${y(1)}V${y(0.6)}C${c - side} ${y(0.24)} ${c - neck} ${y(0.09)} ${c} ${y(0.09)}C${c + neck} ${y(0.09)} ${c + side} ${y(0.24)} ${c + side} ${y(0.6)}V${y(1)}Z`;
+  const ring = `M${c - side} ${y(1)}V${y(0.6)}C${c - side} ${y(0.24)} ${c - neck} ${y(0.09)} ${c} ${y(0.09)}C${c + neck} ${y(0.09)} ${c + side} ${y(0.24)} ${c + side} ${y(0.6)}V${y(1)}Z`;
+  // Light mode's arch is slimmer and set into the wall. The line ends at its edge, and above the floor.
+  const niche = Array.from({ length: 65 }, (_, i) => {
+    const a = Math.PI * i / 64, e = 2 / 2.25;
+    return `${(c + pic * 0.2305 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e).toFixed(1)} ${(H * 0.38 + pic * (0.1112 - 0.2815 * Math.sin(a) ** e)).toFixed(1)}`;
+  });
+  const hole = light ? `M${niche.join("L")}Z` : ring;
   const id = `hole${fadeCount}`;
   curve.querySelector("defs").append(svgEl("mask", { id, maskUnits: "userSpaceOnUse", x: 0, y: -H, width: W, height: H * 3 },
-    svgEl("rect", { x: 0, y: -H, width: W, height: H * 3, fill: "#fff" }), svgEl("path", { d: hole, fill: "#000" })));
+    svgEl("rect", { x: 0, y: -H, width: W, height: light ? H * 1.38 + pic * 0.1112 : H * 3, fill: "#fff" }), svgEl("path", { d: hole, fill: "#000" })));
   curve.append(svgEl("g", { mask: `url(#${id})` }, ...curve.querySelectorAll(".spark-fill, .spark-line")));
   old?.remove();
   scene.prepend(curve);

@@ -86,11 +86,12 @@ css/
   looks.css         the cars and highlights on each page
   news.css          News page
   notebook.css      Notebook page
+  place.css         the sunlit court behind the cars in light mode
   ranks.css         ranks and the check-in
   review.css        day and week reviews
   updates.css       the update pill
-assets/         globe pictures (NASA, public domain), country shapes (Natural Earth, public domain) and the light mode background
-cars/           the car pictures. ink/ maps where each one is bright, so P&L text crossing it gets darker; light/ is light mode. Credits in CREDITS.txt
+assets/         globe pictures (NASA, public domain) and country shapes (Natural Earth, public domain)
+cars/           the car pictures. ink/ maps where each one is bright, so P&L text crossing it gets darker; light/ is light mode, light/place/ the court they stand in there. Credits in CREDITS.txt
 docs/           setup guide
 supabase/       database tables, invite list and security rules
 tests/          unit tests for the math and the importers

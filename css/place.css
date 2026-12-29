@@ -1,0 +1,27 @@
+/* Light mode: the sunlit concrete court the car stands in. One wide picture lies behind the car, in the same scale and
+   from the same camera, and fades into the page before the numbers. Its files are cars/light/place (carpics.js names them).
+   Sizes and places are the same in both looks; only the picture itself belongs under [data-theme]. */
+.app { overflow-x: clip; } /* the picture is wider than most screens */
+.butler, .top-line { position: relative; z-index: 1; }
+@media (min-width: 861px) and (max-width: 1279px) { .sidebar { z-index: 1; } }
+
+/* Home: 2600 by 1280 when the car's picture is 1240 wide, starting 620 above it. */
+.stage-scene::before { content: ""; position: absolute; left: 50%; top: calc(var(--w) * -0.5); width: calc(var(--w) * 2.09677); height: calc(var(--w) * 1.03226); margin-left: calc(var(--w) * -1.04839); }
+[data-theme="light"] .stage-scene { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+[data-theme="light"] .stage-scene::before { background: var(--place-home) center / 100% 100% no-repeat; }
+
+/* The other pages: 2600 by 726 when the car's picture is 708 wide, starting 330 above it. --car is how wide the car's picture is (looks.css, topmenu.css). */
+.page-top { --car: min(60%, 708px); position: relative; }
+.page-top::before { content: ""; position: absolute; z-index: -1; right: calc(var(--car) * -1.33616); bottom: 0; width: calc(var(--car) * 3.67232); aspect-ratio: 2600 / 726; margin-bottom: calc(var(--car) * -0.22599); pointer-events: none; }
+body[data-theme="light"]:not([data-page="home"]) .page-top::before { background: var(--place-page) center / 100% 100% no-repeat; }
+@media (min-width: 1280px) {
+  .page-top { --car: 708px; }
+  .page-top::before { right: auto; left: 50%; margin-left: calc(var(--car) * -1.83616); }
+}
+/* No car (News): the wall only, with the floor behind what comes next. */
+.page-top:not(.has-car)::before { bottom: auto; top: 0; margin: calc(var(--car) * -0.19) 0 0; }
+@media (min-width: 1280px) { .page-top:not(.has-car)::before { margin-left: calc(var(--car) * -1.83616); } }
+@media (max-width: 860px) {
+  .page-top { --car: min(100% + 1.2rem, 540px); }
+  .page-top::before { right: auto; bottom: auto; left: 50%; top: 0; margin: calc(var(--car) * -0.46610) 0 0 calc(var(--car) * -1.83616); }
+}

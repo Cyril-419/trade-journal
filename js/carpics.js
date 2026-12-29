@@ -8,6 +8,9 @@
   const homePics = (car, theme) => (theme === "light" ? car.light : car);
   const startPic = (car) => `cars/start/${car.id}.webp`;
   const pagePic = (id, theme) => `cars/${theme === "light" ? "light/close" : "close"}/${id}.webp`;
+  // Light mode's sunlit court, behind the car: one picture for Home, one for the other pages. place.css puts them in place.
+  const placePic = (page) => `cars/light/place/${page === "home" ? "home" : "page"}.webp`;
+  for (const page of ["home", "page"]) document.documentElement.style.setProperty(`--place-${page}`, `url("${new URL(url(placePic(page)), document.baseURI)}")`);
   const held = new Map(); // pictures being fetched, or fetched and not used yet
 
   // The same picture asked for twice is one download.
@@ -37,10 +40,11 @@
     const { theme } = settings, other = theme === "light" ? "dark" : "light", now = new Date();
     const today = Cars.forDate(settings, now), next = Cars.forDate(settings, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
     const set = (car) => [startPic(car), homePics(car, theme).src, homePics(car, theme).ink];
-    const list = [...set(today)];
+    const places = [placePic("home"), placePic("page")];
+    const list = [...set(today), ...(theme === "light" ? places : [])];
     if (!navigator.connection?.saveData) {
       // The other look too, so a switch between light and dark has its cars ready.
-      list.push(...pageCars.map((id) => pagePic(id, theme)), ...set(next), homePics(today, other).src, homePics(today, other).ink, ...pageCars.map((id) => pagePic(id, other)));
+      list.push(...pageCars.map((id) => pagePic(id, theme)), ...set(next), homePics(today, other).src, homePics(today, other).ink, ...pageCars.map((id) => pagePic(id, other)), ...places);
     }
     const key = list.join();
     if (key === warmed) return;
@@ -60,7 +64,7 @@
   try { last = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { /* the default car */ }
   const today = Cars.forDate(last, new Date());
   const first = get(startPic(today), "high").decode().catch(() => {});
-  first.then(() => { const pics = homePics(today, last.theme); get(pics.src); get(pics.ink); });
+  first.then(() => { const pics = homePics(today, last.theme); get(pics.src); get(pics.ink); if (last.theme === "light") get(placePic("home")); });
 
-  window.CarPics = { url, homePics, startPic, pagePic, get, drop: (path) => held.delete(path), first, remember, warm };
+  window.CarPics = { url, homePics, startPic, pagePic, placePic, get, drop: (path) => held.delete(path), first, remember, warm };
 })();

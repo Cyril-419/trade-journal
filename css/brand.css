@@ -255,14 +255,13 @@ body.arriving #app { animation: arrive 0.7s ease-out both; }
   .toast.show { opacity: 1; transform: none; }
 }
 
-/* ================================================================ light mode: clear glass over a wallpaper */
-/* The wallpaper is one still image, so it costs phones nothing while scrolling. */
+/* ================================================================ light mode: clear glass in a sunlit concrete court */
+/* The court is one still picture behind the car (place.css). Below it the page is the colour of its floor. */
 [data-theme="light"] {
-  --wall: url("../assets/wallpaper.webp?v=20261225g") center / cover no-repeat;
-  --bg: #cfcfcf; --blob-opacity: 1;
+  --bg: #d4cdc4; --wall: linear-gradient(#d4cdc4, #d4cdc4); --blob-opacity: 1;
   --text: #101010; --muted: #323232; --hairline: rgba(26, 26, 26, 0.12);
   --accent: #111111; --pos: #005a3f; --neg: #a30c34; --warn: #7d3f00; --gold-text: #6f3d00;
-  --glass: rgba(255, 255, 255, 0.46); --glass-strong: rgba(255, 255, 255, 0.6); --glass-edge: rgba(255, 255, 255, 0.55);
+  --glass: rgba(255, 255, 255, 0.64); --glass-strong: rgba(255, 255, 255, 0.6); --glass-edge: rgba(255, 255, 255, 0.55);
   --tabbar: rgba(255, 255, 255, 0.42); --field: rgba(255, 255, 255, 0.42);
   --sheet-solid: #f0f0f0;
   --rim: 0 0 0 0.5px rgba(34, 34, 34, 0.16), inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 1px 0 1px rgba(255, 255, 255, 0.55),
@@ -287,15 +286,15 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
 /* Sheets are frosted heavier: you type in them. The tint is baked in, so no live blur is needed. */
 [data-theme="light"] dialog.sheet { background: linear-gradient(rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.68)), var(--wall); }
 [data-theme="light"] dialog.sheet::backdrop { background: rgba(26, 26, 26, 0.28); }
-/* Scrolled content dissolves into the wallpaper under the top controls. */
+/* Scrolled content dissolves into the page under the top controls. */
 [data-theme="light"] .topbar::before { background: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent); mask-image: linear-gradient(to bottom, #000 60%, transparent); }
 @media (max-width: 900px), (hover: none) and (pointer: coarse) {
-  [data-theme="light"] { --sheet: #f0f0f0; --glass: rgba(255, 255, 255, 0.52); }
-  [data-theme="light"] .topbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--wall); background-size: auto 100vh; background-position: top center; }
+  [data-theme="light"] { --sheet: #f0f0f0; --glass: rgba(255, 255, 255, 0.7); }
+  [data-theme="light"] .topbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
   [data-theme="light"] .topbar .chip, [data-theme="light"] .topbar .icon-btn { --glass-strong: rgba(255, 255, 255, 0.6); }
 }
-/* Small coloured text needs deeper colours over the wallpaper. */
+/* Small coloured text needs deeper colours over the glass. */
 [data-theme="light"] .grad { background-image: linear-gradient(120deg, #111111, #4a4a4a); }
 [data-theme="light"] .tag.sess { background: rgba(255, 255, 255, 0.55); }
 [data-theme="light"] ::placeholder { color: #535353; opacity: 1; }
@@ -311,7 +310,7 @@ body[data-theme="light"] .glass { -webkit-backdrop-filter: blur(14px) saturate(1
 
 /* ================================================================ home: the Cybertruck scene */
 /* cybertruck.webp fades to pure black at its edges, so in dark mode Home is black and the scene has no visible frame.
-   In light mode the car and arch are cut out (cars/light) and stand on a gray card. --w is how wide the picture is drawn. */
+   In light mode the car and arch are cut out (cars/light) and stand in a sunlit court (place.css). --w is how wide the picture is drawn. */
 body[data-page="home"][data-theme="dark"]:not(.at-intro) { --bg: #000; }
 body[data-page="home"][data-theme="dark"] .bg i { display: none; }
 body[data-page="home"][data-theme="dark"] .topbar::before { -webkit-mask-image: none; mask-image: none; }
@@ -345,8 +344,7 @@ body[data-theme] .stage :is(.acc-summary, .acc-table) { background: none; border
 [data-theme="dark"] .stage .acc-tr:not(.acc-th) .muted { color: #b2b2b2; }
 .stage .acc-table .meter { max-width: 9rem; height: 4px; }
 
-[data-theme="light"] .stage { --muted: #2c2c2c; background: #b9b9b9; border-radius: 28px; overflow: clip; box-shadow: var(--drop); }
-[data-theme="light"] .stage .account-strip { padding: 0 1rem 1rem; }
+[data-theme="light"] .stage { --muted: #2c2c2c; }
 body[data-theme="light"] .stage .pill-group { background: rgba(255, 255, 255, 0.3); }
 [data-theme="light"] .stage .btn:not(.primary) { --glass: rgba(255, 255, 255, 0.4); }
 [data-theme="light"] .stage .btn:not(.primary):hover { background: rgba(255, 255, 255, 0.6); }
