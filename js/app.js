@@ -261,15 +261,30 @@ function countUp(node, target, format) {
   node.countFrame = requestAnimationFrame(step);
 }
 
-// Today's car. carpics.js has usually fetched it already.
+// Today's car. carpics.js has usually fetched it already. The car on screen stays until the next one is ready to draw,
+// and a download that fails is tried again, so Home is never left without a car.
+let carWanted = "", carShown = Promise.resolve();
 function renderCar() {
-  const car = CarPics.homePics(Cars.forDate(state.settings, new Date()), state.settings.theme), src = CarPics.url(car.src), img = $("#heroCar");
+  const car = CarPics.homePics(Cars.forDate(state.settings, new Date()), state.settings.theme);
   CarPics.remember(state.settings);
-  if (img.getAttribute("src") !== src) {
-    img.src = src;
-    img.decode().catch(() => {}); // unpacked now, behind the start screen, instead of when Home opens
-    $(".hero-total").style.setProperty("--ink", `url("${new URL(CarPics.url(car.ink), location.href)}")`);
+  if (car.src === carWanted) return;
+  carWanted = car.src;
+  carShown = showCar(car);
+}
+async function showCar(car, tries = 0) {
+  const img = $("#heroCar");
+  try {
+    await CarPics.get(car.src, "high").decode(); // unpacked now, behind the start screen, instead of when Home opens
+  } catch {
+    CarPics.drop(car.src);
+    if (car.src === carWanted) setTimeout(() => { if (car.src === carWanted) carShown = showCar(car, tries + 1); }, Math.min(30000, 1000 * 2 ** tries));
+    return;
   }
+  if (car.src !== carWanted) return; // another one was picked meanwhile
+  img.src = CarPics.url(car.src);
+  $(".hero-total").style.setProperty("--ink", `url("${new URL(CarPics.url(car.ink), location.href)}")`);
+  await img.decode().catch(() => {});
+  CarPics.drop(car.src);
 }
 
 // Keeps each P&L line's map lined up with the picture, which stays put while the page scrolls.
@@ -2883,7 +2898,7 @@ function toggleTheme(button, { detail, clientX, clientY }) {
 function themePictures(page) {
   const ready = [], wall = getComputedStyle($(".bg")).backgroundImage.match(/url\("(.+?)"\)/)?.[1];
   if (wall) ready.push(Object.assign(new Image(), { src: wall }).decode());
-  if (page === "home") ready.push($("#heroCar").decode());
+  if (page === "home") ready.push(carShown);
   if (PAGE_CARS[page]) ready.push($("#pageCar").decode().then(() => $("#pageCar").classList.add("in")));
   return Promise.race([Promise.allSettled(ready), new Promise((done) => setTimeout(done, 500))]);
 }
