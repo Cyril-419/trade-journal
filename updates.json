@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-29c",
+    "notes": [
+      { "title": "Smaller Before you trade bar", "text": "The check-in reminder on Home is a small pill now. Tap the X to close it for the day." }
+    ]
+  },
+  {
     "id": "2026-12-29b",
     "notes": [
       { "title": "Smaller check-in bar", "text": "After you check in, Home shows a small pill. Tap the X to close it for the day." }
