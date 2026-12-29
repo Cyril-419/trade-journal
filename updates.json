@@ -1,5 +1,11 @@
 [
   {
+    "id": "2026-12-29b",
+    "notes": [
+      { "title": "Smaller check-in bar", "text": "After you check in, Home shows a small pill. Tap the X to close it for the day." }
+    ]
+  },
+  {
     "id": "2026-12-28k",
     "notes": [
       { "title": "Save on iPhone", "text": "In the Home Screen app, tap Share video, then Save Video to put it in Photos." }
