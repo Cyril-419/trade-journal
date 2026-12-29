@@ -1,6 +1,6 @@
 /* ==================================================================================
-   WDT look, on top of the original glass theme in styles.css (its colours come from there):
-   an iOS 27 style glass material, a floating tab bar, line icons, the WDT mark and the start screen.
+   CYN look, on top of the original glass theme in styles.css (its colours come from there):
+   an iOS 27 style glass material, a floating tab bar, line icons, the CYN mark and the start screen.
    ================================================================================== */
 :root, [data-theme="dark"] {
   /* The glass: a dark hairline outside, a bright highlight along the top edge, a faint one below. */
@@ -84,11 +84,11 @@ body[data-theme] .switch input:checked { background: var(--accent); }
 .icon-btn .ic { width: 16px; height: 16px; }
 #moreBtn .ic { width: 18px; height: 18px; }
 .caret .ic { width: 12px; height: 12px; }
-.mark { width: 40px; height: 20px; color: var(--accent); flex: none; }
-.brand .mark { --mk: url(#wdt-grad); }
+.mark { width: 30px; height: 30px; color: var(--accent); flex: none; }
+.brand .mark { --mk: url(#cyn-grad); }
 .brand-name small { font-size: 0.66rem; color: var(--muted); letter-spacing: 0.02em; display: block; font-weight: 600; margin-top: 0.1rem; }
 .sc-brand { display: inline-flex; align-items: center; gap: 0.4rem; color: #fff; }
-.sc-brand .mark { width: 30px; height: 15px; --mk: #f2f2f2; } /* the card is dark in both themes */
+.sc-brand .mark { width: 22px; height: 22px; --mk: #f2f2f2; } /* the card is dark in both themes */
 
 /* ---------------------------------------------------------------- sheets */
 .sheet-actions { bottom: 0; margin-bottom: -1.4rem; align-items: center; z-index: 2; }
@@ -198,13 +198,15 @@ body.at-intro .bg { display: none; }
 .start-foot > * { pointer-events: auto; }
 /* The headline sits inside the arch, where Home shows the P&L. */
 .start-top { position: absolute; top: var(--arch-top, 25vh); width: var(--arch-width, 70vw); }
-.intro-brand { position: absolute; top: calc(env(safe-area-inset-top) + 1.6rem); pointer-events: none; animation: startIn 0.9s 0.25s both; justify-content: center; font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin: 0; }
-.intro-brand b { font-weight: 700; background: none; color: var(--text); }
+.intro-brand { position: absolute; top: calc(env(safe-area-inset-top) + 1.3rem); pointer-events: none; animation: startIn 0.9s 0.25s both; justify-content: center; font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600; color: var(--muted); margin: 0; }
+.intro-brand span { text-align: center; font-size: 0.58rem; letter-spacing: 0.42em; margin-right: -0.42em; line-height: 1; }
+.intro-brand b { display: block; margin-bottom: 0.45rem; font-size: 1.3rem; letter-spacing: 0.3em; margin-right: -0.12em; font-weight: 700; background: none; color: var(--text); }
 .intro h1 { font-size: clamp(1.35rem, calc(var(--arch-width, 280px) * 0.1), 3rem); line-height: 1.04; margin: 0; letter-spacing: -0.04em; }
+.intro h1 img { display: block; width: auto; height: calc(var(--arch-width, 280px) * 0.46); margin: 0 auto; } /* the star, between the arch and the roof */
+.intro.tall-car h1 img { height: calc(var(--arch-width, 280px) * 0.31); margin-top: calc(var(--arch-width, 280px) * -0.06); }
 .start-foot { margin-top: auto; padding: 0 1.25rem max(2rem, calc(env(safe-area-inset-bottom) + 1.25rem)); display: flex; flex-direction: column; align-items: center; }
 .intro .lede { margin: 0 0 1.1rem; font-size: 1rem; text-wrap: balance; }
 .intro .login { text-align: left; width: min(380px, calc(100vw - 2.5rem)); }
-.intro.signin .start-top { opacity: 0; animation: none; } /* no room inside the smaller arch */
 .intro.signin .login { background: rgba(10, 10, 10, 0.82); }
 @media (max-height: 480px) { .intro:not(.signin) :is(.lede, .solo-only) { display: none; } } /* a phone on its side */
 @keyframes startIn { from { opacity: 0; } }

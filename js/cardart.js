@@ -90,7 +90,7 @@
       fit(ctx, s.v, 700, 58, 290); small(s.v, x, 1215);
       ctx.font = `600 30px ${FAM}`; small(s.k, x, 1257);
     });
-    ctx.globalAlpha = 0.9; ctx.font = `600 27px ${FAM}`; small(m.paid ? `${m.paid}  ·  WDT Trade Journal` : "WDT Trade Journal", W / 2, 1315);
+    ctx.globalAlpha = 0.9; ctx.font = `600 27px ${FAM}`; small(m.paid ? `${m.paid}  ·  Cyn Journal` : "Cyn Journal", W / 2, 1315);
     ctx.restore();
   }
 
@@ -125,7 +125,7 @@
       ctx.fillStyle = "#a3a3a3"; ctx.font = `500 28px ${FAM}`; ctx.fillText(s.k, x, 1257);
     });
     ctx.globalAlpha = 1; ctx.fillStyle = "#8a8a8a"; ctx.font = `600 25px ${FAM}`;
-    ctx.fillText(m.paid ? `${m.paid}  ·  WDT Trade Journal` : "WDT Trade Journal", W / 2, 1315);
+    ctx.fillText(m.paid ? `${m.paid}  ·  Cyn Journal` : "Cyn Journal", W / 2, 1315);
     ctx.restore();
   }
 
