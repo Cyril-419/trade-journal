@@ -1,5 +1,5 @@
 // The night sky behind Home in the dark look: a slow flight through faint stars and the Milky Way, and shooting stars flying towards you.
-// The sky is three layers, each drawn once, that slowly grow past you one after the other (stars.css). Each shooting star is one small element that only moves and fades, so it stays cheap on phones.
+// Drawn on one canvas by the graphics card. It draws less often on a device that struggles, and not at all when Home is off screen.
 "use strict";
 
 (function (root) {
@@ -11,18 +11,18 @@
     return () => (s = (s * 16807) % 2147483647) / 2147483647;
   }
 
-  // Every star in one layer, for a screen of this size: { x, y, size, alpha }.
+  // Every star, for a screen of this size: { x, y, size, alpha }.
   function sky(width, height, seed = 419) {
     const rnd = random(seed), bell = () => (rnd() + rnd() + rnd() + rnd() - 2) / 2;
     const stars = [], area = width * height, long = Math.hypot(width, height);
     const add = (x, y, size, alpha) => { if (x >= 0 && y >= 0 && x <= width && y <= height) stars.push({ x, y, size, alpha }); };
-    for (let i = 0; i < area / 3000; i++) {
+    for (let i = 0; i < area / 1300; i++) {
       const glow = rnd() ** 4; // most are faint, a few are bright
       add(rnd() * width, rnd() * height, 0.8 + glow * 1.1, 0.12 + glow * 0.38);
     }
     // The Milky Way: fine dust gathered along a line from the bottom left to the top right, in uneven clouds.
     const ux = width / long, uy = -height / long, thick = Math.min(long * 0.17, 230);
-    for (let i = 0; i < area / 150; i++) {
+    for (let i = 0; i < area / 60; i++) {
       const along = rnd() * long, off = bell() * thick;
       if (rnd() > 0.55 + 0.45 * Math.sin(along / 95) * Math.cos(along / 41 + off / 60)) continue;
       add(ux * along - uy * off, height + uy * along + ux * off, 0.6 + rnd() * 0.5, 0.06 + rnd() * 0.22);
@@ -58,65 +58,136 @@
     return null;
   }
 
+  // The stars drift by on the graphics card, which only needs the time: nothing is worked out per star here.
+  const SKY = `attribute vec2 spot; attribute vec3 star; uniform vec2 screen, from; uniform float time, dpr; varying float glow;
+    void main() {
+      float age = fract(star.z + time / 60.0), near = pow(2.4, age); // each star takes a minute to pass, then starts again far away
+      vec2 at = from + (spot - from) * near;
+      float size = star.x * near * dpr;
+      glow = min(0.6, star.y * 1.6) * smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(0.7, 1.0, age)) * min(1.0, size * size / 1.8);
+      gl_Position = vec4(at.x / screen.x * 2.0 - 1.0, 1.0 - at.y / screen.y * 2.0, 0, 1);
+      gl_PointSize = max(size * 1.15, 1.8);
+    }`;
+  const DOT = `precision mediump float; varying float glow;
+    void main() { float r = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(glow * (1.0 - smoothstep(0.5, 1.0, r))), 1); }`;
+  const STREAK = `attribute vec4 corner; uniform vec2 screen; varying vec2 at; varying float glow;
+    void main() { at = vec2(corner.z, fract(corner.w) * 2.0 - 0.5); glow = floor(corner.w) / 1000.0; gl_Position = vec4(corner.x / screen.x * 2.0 - 1.0, 1.0 - corner.y / screen.y * 2.0, 0, 1); }`;
+  const TAIL = `precision mediump float; varying vec2 at; varying float glow;
+    void main() { gl_FragColor = vec4(vec3(glow * at.x * at.x * (1.0 - smoothstep(0.35, 1.0, abs(at.y - 0.5) * 2.0))), 1); }`;
+
+  function painter(canvas) {
+    const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, powerPreference: "low-power" });
+    if (!gl) return null; // no graphics: Home is plain black, as it was
+    const program = (vertex, fragment) => {
+      const p = gl.createProgram();
+      for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(p, s); }
+      gl.linkProgram(p);
+      return p;
+    };
+    const dots = program(SKY, DOT), tails = program(STREAK, TAIL), stars = gl.createBuffer(), corners = gl.createBuffer();
+    const attr = (p, name, size, stride, offset) => { const n = gl.getAttribLocation(p, name); gl.enableVertexAttribArray(n); gl.vertexAttribPointer(n, size, gl.FLOAT, false, stride, offset); };
+    const uni = (p, name) => gl.getUniformLocation(p, name);
+    const time = uni(dots, "time");
+    let count = 0;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); // light adds up
+    return {
+      size(w, h, dpr) {
+        canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        const rnd = random(77), list = sky(w, h);
+        count = list.length;
+        gl.bindBuffer(gl.ARRAY_BUFFER, stars);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list.flatMap((s) => [s.x, s.y, s.size, s.alpha, rnd()])), gl.STATIC_DRAW);
+        gl.useProgram(dots);
+        gl.uniform2f(uni(dots, "screen"), w, h); gl.uniform2f(uni(dots, "from"), w * FROM.x, h * FROM.y); gl.uniform1f(uni(dots, "dpr"), dpr);
+        gl.useProgram(tails);
+        gl.uniform2f(uni(tails, "screen"), w, h);
+      },
+      draw(seconds, quads) {
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(dots); gl.bindBuffer(gl.ARRAY_BUFFER, stars);
+        attr(dots, "spot", 2, 20, 0); attr(dots, "star", 3, 20, 8);
+        gl.uniform1f(time, seconds); gl.drawArrays(gl.POINTS, 0, count);
+        if (!quads.length) return;
+        gl.useProgram(tails); gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(quads), gl.DYNAMIC_DRAW);
+        attr(tails, "corner", 4, 16, 0); gl.drawArrays(gl.TRIANGLES, 0, quads.length / 4);
+      },
+    };
+  }
+
+  // Where a shooting star is, `p` of the way through its flight: two triangles, each corner { x, y, along the tail, side + brightness }.
+  function streak(s, p) {
+    const close = s.crossing ? p : p ** 2.6, grow = s.crossing ? Math.min(1, 0.1 + p * 3) : 0.04 + 0.96 * p ** 1.8;
+    const c = Math.cos(s.angle * Math.PI / 180), n = Math.sin(s.angle * Math.PI / 180), head = s.begin + (s.end - s.begin) * close, tail = head - s.length * grow;
+    const half = 1.1 + 1.1 * grow, glow = Math.floor(1000 * s.alpha * Math.min(1, p * (s.crossing ? 6 : 2.4), s.crossing ? (1 - p) * 4 : 1));
+    const corner = (far, side, along) => [s.x + c * far - n * side * half, s.y + n * far + c * side * half, along, glow + 0.5 + side * 0.25];
+    const a = corner(tail, -1, 0), b = corner(tail, 1, 0), d = corner(head, -1, 1), e = corner(head, 1, 1);
+    return [...a, ...b, ...d, ...d, ...b, ...e];
+  }
+
+  // How long to leave between drawings: up to 60 a second, fewer when the device can't keep up. The last step stops the sky, so the rest of the page stays quick.
+  const GAPS = [14, 30, 46], STILL = GAPS.length;
+  // `frame` is the usual time between frames over a second, `late` how many of them took far too long. (A phone saving power is steady at 33, which is fine.)
+  const struggling = (level, frame, late) => (level === 0 ? frame > 21 : late >= 4);
+
   function start(box) {
-    const layers = box.querySelectorAll("canvas"), still = matchMedia("(prefers-reduced-motion: reduce)");
-    const flying = new Map(); // each shooting star on screen and its direction
-    let drawn = "", timer = 0;
+    const canvas = box.querySelector("canvas"), still = matchMedia("(prefers-reduced-motion: reduce)");
+    let paint = null, tried = false, size = "", raf = 0, clock = 20, flying = [], due = 0, level = 0, last = 0, drawn = 0, frames = 0, late = 0, bad = 0, since = 0, before = 0;
 
-    function draw() {
-      const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2), size = `${w}x${h}@${dpr}`;
-      if (!w || !h || size === drawn) return;
-      drawn = size;
-      layers.forEach((canvas, i) => {
-        canvas.width = w * dpr; canvas.height = h * dpr;
-        const ctx = canvas.getContext("2d");
-        ctx.scale(dpr, dpr);
-        ctx.fillStyle = "#fff";
-        for (const s of sky(w, h, 419 + i * 1000)) {
-          ctx.globalAlpha = s.alpha;
-          if (s.size < 1.1) ctx.fillRect(s.x, s.y, s.size, s.size);
-          else { ctx.beginPath(); ctx.arc(s.x, s.y, s.size / 2, 0, 7); ctx.fill(); }
-        }
-      });
+    function fit() {
+      const w = box.clientWidth, h = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, w > 860 ? 1.5 : 2), now = `${w}x${h}@${dpr}`;
+      if (!w || !h || now === size) return;
+      size = now; paint.size(w, h, dpr); paint.draw(clock, []);
     }
 
-    function shoot() {
-      const s = pick(box.clientWidth, box.clientHeight, [...flying.values()]);
-      if (!s) return;
-      const star = document.createElement("span");
-      flying.set(star, s.angle);
-      star.style.width = `${s.length}px`;
-      // The head is the end that leads. Coming closer, it speeds up and the whole star grows.
-      const at = (p) => {
-        const close = s.crossing ? p : p ** 2.6, grow = s.crossing ? Math.min(1, 0.1 + p * 3) : 0.04 + 0.96 * p ** 1.8;
-        return `translate(${s.x - s.length}px, ${s.y}px) rotate(${s.angle}deg) translateX(${s.begin + (s.end - s.begin) * close}px) scale(${grow}, ${0.35 + 0.65 * grow})`;
-      };
-      const frames = Array.from({ length: 13 }, (_, i) => ({ transform: at(i / 12), opacity: s.alpha * Math.min(1, i / (s.crossing ? 2 : 5), s.crossing ? (12 - i) / 3 : 1) }));
-      box.append(star);
-      star.animate(frames, { duration: s.ms, fill: "both" }).onfinish = () => { star.remove(); flying.delete(star); };
-    }
-
-    function next() {
-      const wide = box.clientWidth > 860;
-      timer = setTimeout(() => { shoot(); next(); }, (wide ? 170 : 340) + Math.random() * (wide ? 725 : 1070));
+    function frame(now) {
+      raf = requestAnimationFrame(frame);
+      if (now - before > 45) late++;
+      before = now; frames++;
+      if (now - since > 1000) { // once a second: is the page keeping up?
+        const slow = now - since < 1500 && struggling(level, (now - since) / frames, late);
+        bad = slow ? bad + 1 : 0; since = now; frames = late = 0;
+        if (bad === 2) { bad = 0; level++; } // twice in a row, so one busy moment doesn't count
+        if (level === STILL) { check(); return; }
+      }
+      // Further down, the cards cover nearly all of it: half as often is plenty.
+      if (now - drawn < Math.max(GAPS[level], scrollY > innerHeight * 0.6 ? 30 : 0)) return;
+      drawn = now;
+      const passed = Math.min(100, now - last); last = now;
+      if (document.querySelector("dialog[open]")) return; // hidden behind a sheet
+      clock = (clock + passed / 1000) % 60;
+      flying = flying.filter((s) => (s.age += passed) < s.ms);
+      if ((due -= passed) <= 0) {
+        const wide = box.clientWidth > 860, s = pick(box.clientWidth, box.clientHeight, flying.map((f) => f.angle));
+        if (s) flying.push({ ...s, age: 0 });
+        due = (wide ? 170 : 340) + Math.random() * (wide ? 725 : 1070);
+      }
+      paint.draw(clock, flying.flatMap((s) => streak(s, s.age / s.ms)));
     }
 
     // Nothing runs unless the sky is on screen (stars.css decides where it shows).
     function check() {
-      const shown = !document.hidden && getComputedStyle(box).display !== "none";
-      if (shown) draw();
-      const run = shown && !still.matches;
-      if (run && !timer) next();
-      if (!run && timer) { clearTimeout(timer); timer = 0; flying.forEach((_, star) => star.remove()); flying.clear(); }
+      const { page, theme } = document.body.dataset;
+      const shown = !document.hidden && page === "home" && theme === "dark" && !document.body.classList.contains("at-intro");
+      if (shown && !tried) { tried = true; paint = painter(canvas); }
+      if (shown && paint) fit();
+      const run = shown && paint && !still.matches && level < STILL;
+      if (run && !raf) { level = bad = frames = late = 0; before = last = performance.now(); since = last + 2000; /* let the page settle first */ raf = requestAnimationFrame(frame); }
+      if (!run && raf) { cancelAnimationFrame(raf); raf = 0; flying = []; }
+      if (shown && paint && !run) paint.draw(clock, []); // standing still
     }
+    canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; paint = null; });
+    canvas.addEventListener("webglcontextrestored", () => { tried = false; size = ""; check(); });
     new MutationObserver(check).observe(document.body, { attributes: true, attributeFilter: ["data-page", "data-theme", "class"] });
     new ResizeObserver(check).observe(box);
     document.addEventListener("visibilitychange", check);
     still.addEventListener("change", check);
     check();
+    return { flying: () => flying.map((s) => s.angle), level: () => level };
   }
 
-  const Stars = { sky, shot, crossing, pick, PEAK };
+  const Stars = { sky, shot, crossing, pick, streak, struggling, PEAK };
   if (typeof module !== "undefined" && module.exports) module.exports = Stars; // Node (tests)
-  else { root.Stars = Stars; start(document.getElementById("sky")); }
+  else root.Stars = { ...Stars, ...start(document.getElementById("sky")) };
 })(typeof window !== "undefined" ? window : globalThis);
