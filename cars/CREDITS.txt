@@ -1,5 +1,5 @@
 The car pictures in this folder (and the close-ups in close/, front views in start/ and light mode versions in light/) are our own renders of 3D models by other people.
-We repainted and relit the models. The models themselves are not in this repository.
+We repainted and relit the models. Four of them are in this repository too, in 3d/ (see the end of the list). The others are not.
 
 aventador.webp  "Lamborghini Aventador SVJ SDC (FREE)" by SDC PERFORMANCE (Lambo_SC04)
                 https://sketchfab.com/3d-models/784e4656aca649cca55d6b18740a19b2
@@ -31,6 +31,10 @@ c63.webp        "Mercedes C63 AMG Coupe" by Nieve5677 (niev)
                 https://sketchfab.com/3d-models/46ade7ef6d1e490bbf433a175763ab59
 gt500.webp      "Ford Mustang Shelby GT500" by Jiaxing (saitoyang)
                 https://sketchfab.com/3d-models/0eaa7a16796540f29461ddae05ecdeb3
+3d/aventador.bin  The same model as aventador.webp above, in 3D for the Payouts page. Changed by us: fewer polygons, parts merged, no textures, repainted.
+3d/laferrari.bin  The same model as laferrari.webp above, in 3D for the Payouts page. Changed by us: fewer polygons, parts merged, no textures, repainted.
+3d/revuelto.bin   The same model as revuelto.webp above, in 3D for the Payouts page. Changed by us: fewer polygons, parts merged, no textures, repainted.
+3d/chiron.bin     The same model as chiron.webp above, in 3D for the Payouts page. Changed by us: fewer polygons, parts merged, no textures, repainted.
 
 Each of the above is listed on Sketchfab under Creative Commons Attribution 4.0 (CC BY 4.0):
 https://creativecommons.org/licenses/by/4.0/
