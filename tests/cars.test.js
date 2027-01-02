@@ -62,7 +62,7 @@ test("every car has a start screen picture and knows where its headlights are", 
 
 test("the pictures' version changes when a picture does, and only then", () => {
   const root = path.join(__dirname, ".."), hash = require("node:crypto").createHash("sha256");
-  const files = fs.readdirSync(path.join(root, "cars"), { recursive: true }).filter((f) => f.endsWith(".webp")).map((f) => "cars/" + f.replaceAll("\\", "/"));
+  const files = fs.readdirSync(path.join(root, "cars"), { recursive: true }).filter((f) => f.endsWith(".webp") && !f.startsWith("3d")).map((f) => "cars/" + f.replaceAll("\\", "/"));
   for (const f of files.sort()) hash.update(f + "\0").update(fs.readFileSync(path.join(root, f)));
   assert.equal(Cars.VERSION, "?c=" + hash.digest("hex").slice(0, 10), "a car picture changed: put this value in VERSION in cars.js, or devices keep showing the old one");
 });

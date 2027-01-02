@@ -23,12 +23,13 @@ Without setup it runs in **solo mode** (saved in your browser). To share it with
 - **Check-in**: before your first trade, rate your energy, focus, patience, calm, confidence and headspace, say how you slept and what might be pulling at you, and tick your own checklist. A cut-glass shape shows where you're strong and weak today against your usual. Your answers are private to you. Analytics then compares your results on sharp, okay and rough days.
 - **Ranks**: ten ranks on the Crew page, from Rookie to Untouchable. Points come from checking in, logging trades within a week, using and respecting a stop, saying whether you followed your plan (yes or no pays the same), leaving notes, a daily challenge, sitting out and streaks. Profit and taking more trades earn nothing.
 - **Payouts**: the Log sheet has a Trade / Payout switch (also "+ Payout" on Home and "Log a payout" in the ••• menu). A payout shows on the calendar, comes off that account's balance, adds to "Paid out" on the account cards and Home, and appears on the P&L card and the Crew board for that period. The Journal lists them; tap one to edit or hold to delete.
+- **Payouts page**: your payouts as colourful cards in 3D. In the Garage they fly past in a tunnel and land as a giant screen with a car in front; every $10,000 paid out unlocks a car (Aventador, LaFerrari, Revuelto, Chiron) and the next one fills in from the front as you go. The Payouts view turns the cards behind the car. The full flight plays for a new payout, a tap skips it, and the eye hides your numbers. It only loads when opened, and lowers its sharpness on a slow device. Browsers without WebGL 2 get a list.
 - **Profile pictures**: add one in Settings (cropped to a square and shrunk in the browser). It shows on the top bar, the people menu, the Crew board and the P&L card, including the saved image.
 - **P&L share card** on Home: Day, Week, Month or Year. Save it as a 1080×1350 image (or share it straight from your phone). "Hide $" switches it to R.
 - **Shared journal** (Supabase): real logins, invite-only list, everyone can view everyone's trades, only you can edit or delete yours. Enforced by database rules.
 - **Crew** leaderboard by period, **Journal** with filters (instrument, side, result, dates), **Analytics** (weekday by session grid, best half hour, spread of results in R, and P&L by instrument, setup, weekday and side), **Calendar** of daily P&L with weekly totals (tap a day or week for its trades), current win or loss streak, equity curve, win rate, profit factor, average R, drawdown.
 - **Sounds** when you log a win, a loss or a payout. Everyone gets the same shared set from private storage (the `shared` folder of the `sounds` bucket, not this repo), and Settings lets you swap in your own.
-- **Phone tab bar**: five pages and More. More opens the bar upwards into a grid with Notebook, Playbook, Check in, Pass odds, News and Settings. On a computer seven pages are in the menu: Notebook and Playbook sit inside Journal, Pass odds inside Accounts, and Settings in the menu under your name.
+- **Phone tab bar**: five pages and More. More opens the bar upwards into a grid with Accounts, Notebook, Playbook, Check in, Payouts, Pass odds, News and Settings. On a computer seven pages are in the menu: Notebook and Playbook sit inside Journal, Payouts and Pass odds inside Accounts, and Settings in the menu under your name.
 - **Analytics tabs**: Overview, Timing, Setups and Mindset. Overview opens with your week, what's working best and what's costing you most over the last 30 days, or all time until there are 20 trades in them (`insights.js`).
 - **Trade form**: the basics first, the rest under Add details, which opens by itself when you edit a trade or a draft has details in it.
 - **Update pill**: when a new version is out, open pages show a small "New update" pill with patch notes and Refresh. People who open the journal later see "Journal updated" once instead. **To announce an update:** add it at the top of `updates.json` (three short notes at most) and put the same id in the `update` tag in `index.html`. Skip it for small fixes.
@@ -51,6 +52,7 @@ js/
   edge.js           the edge score and what drags it down, no DOM
   firms.js          which logo goes with which prop firm (pictures in firms/)
   fx.js             pill glide, hold/pulse to confirm, menus, sheets, tilt
+  garage.js         which cars your payouts have unlocked, no DOM
   globe.js          the globe and flat map, plain WebGL
   import.js         platform CSV import (Tradovate, NinjaTrader, Rithmic, TopstepX)
   kept.js           the copy of the journal kept on the device, so a refresh shows at once
@@ -62,6 +64,10 @@ js/
   notebook-page.js  the Notebook page and the note sheet (notebook.css is its look)
   notebook.js       plans, lessons and notes: weeks, search, linked trades, no DOM
   odds.js           pass odds: the account simulation, no DOM
+  payouts-page.js   the Payouts page: what's on screen, swipes, taps and the words on top (payouts.css styles it)
+  payout-wall.js    its cards in 3D: the tunnel, the giant screen and the ring, plain WebGL (loaded when the page opens)
+  payout-car.js     its 3D car, with three.js (loaded when the page opens, models in cars/3d/)
+  payout-cards.js   the 14 card designs, drawn on canvas (loaded when the page opens)
   presets.js        prop firm plan presets (Lucid, Tradeify, MyFundedFutures, Apex, Topstep)
   ranks-ui.js       the ranks on Crew, the check-in sheet and its Analytics block (ranks.css styles them)
   ranks.js          points, ranks, streaks, daily challenges and check-in results, no DOM

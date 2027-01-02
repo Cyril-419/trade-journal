@@ -334,7 +334,7 @@ function renderHero() {
 
 // The butler's line above each page. `turn` only moves on when you open a page, so it holds still while you read.
 // Home needs no name: the P&L says it.
-const PAGE_NAMES = { accounts: "Accounts", journal: "Journal", notebook: "Notebook", playbook: "Playbook", crew: "Crew", analytics: "Analytics", odds: "Pass odds", calendar: "Calendar", news: "News", settings: "Settings" };
+const PAGE_NAMES = { accounts: "Accounts", journal: "Journal", notebook: "Notebook", playbook: "Playbook", crew: "Crew", analytics: "Analytics", odds: "Pass odds", payouts: "Payouts", calendar: "Calendar", news: "News", settings: "Settings" };
 let butlerTurn = Math.floor(Math.random() * 6);
 const myNames = () => Voice.names(state.profile?.display_name, state.settings.alsoCallMe);
 function renderButler(page) {
@@ -1110,7 +1110,7 @@ function renderAll() {
   renderKindSwitches();
   // Only draw the page that's on screen; the others draw when you open them.
   const page = $(".page.active")?.id?.replace("-page", "") || "home";
-  ({ home: renderHome, journal: renderJournal, notebook: renderNotebook, playbook: renderPlaybook, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, accounts: renderAccounts, news: NewsPage.open }[page] || renderHome)();
+  ({ home: renderHome, journal: renderJournal, notebook: renderNotebook, playbook: renderPlaybook, calendar: renderCalendar, settings: renderSettings, crew: renderCrew, analytics: renderAnalytics, odds: renderOdds, accounts: renderAccounts, news: NewsPage.open, payouts: PayoutsPage.render }[page] || renderHome)();
   renderButler(page);
   popNumbers();
   Tally.again();
@@ -1141,9 +1141,9 @@ function setViewing(id) {
 
 // ---------------------------------------------------------------- navigation
 // Which tab lights up. Phones have five pages on the bar, and the rest live under More.
-const MORE_PAGES = ["accounts", "odds", "news", "settings"];
+const MORE_PAGES = ["accounts", "payouts", "odds", "news", "settings"];
 const BOOK_PAGES = ["journal", "notebook", "playbook"]; // they share the Journal tab and the switch at the top
-const ACCOUNT_PAGES = ["accounts", "odds"]; // the same on bigger screens, under Accounts
+const ACCOUNT_PAGES = ["accounts", "payouts", "odds"]; // the same on bigger screens, under Accounts
 // Settings has no tab on bigger screens: it's in the menu under your name.
 const tabFor = (page) => {
   if (BOOK_PAGES.includes(page)) return "journal";
@@ -1187,6 +1187,7 @@ function showPage(name) {
   if (name === "odds") renderOdds();
   if (name === "accounts") { renderAccounts(); ui.firmPills.refresh(); }
   if (name === "news") NewsPage.open(); else NewsPage.close();
+  if (name === "payouts") PayoutsPage.open(); else PayoutsPage.close();
   if (name === "settings") renderSettings();
   if (name === "home") ui.periodPills.refresh();
   history.replaceState(null, "", `#${name}`);
@@ -2648,6 +2649,7 @@ function wire() {
   wirePlaybook();
   wireQuickLog();
   wirePayday();
+  PayoutsPage.init();
   wireAccounts();
   FX.tilt($("#shareCard"));
 

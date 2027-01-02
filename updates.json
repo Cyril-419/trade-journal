@@ -1,5 +1,13 @@
 [
   {
+    "id": "2027-01-02",
+    "notes": [
+      { "title": "Payouts page", "text": "Your payouts fly past in a tunnel and land behind your car. Look under Accounts or More." },
+      { "title": "Unlock cars", "text": "Every $10,000 paid out unlocks a 3D car: Aventador, LaFerrari, Revuelto, Chiron." },
+      { "title": "Keep it private", "text": "Tap the eye to hide your total, your payout count and your cars." }
+    ]
+  },
+  {
     "id": "2026-12-29i",
     "notes": [
       { "title": "New light mode", "text": "Every car is parked in a sunlit concrete court, with real tree shadows on the wall." }

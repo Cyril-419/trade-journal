@@ -1,0 +1,87 @@
+/* The Payouts page: a full-screen 3D picture behind the menu, with a few words and buttons on top. Always dark, in both looks. */
+#payouts-page { animation: none; color: #fff; }
+body[data-page="payouts"] :is(.page-top, .page-switch) { display: none !important; }
+body[data-page="payouts"] :is(.topbar .butler, #butler) { display: none; }
+body[data-page="payouts"] .topbar::before { content: none; }
+body[data-page="payouts"][data-theme="dark"]:not(.tray-open) .sidebar.glass { background: rgba(8, 8, 10, 0.62) !important; }
+/* light mode: these two are black, and this page isn't */
+body[data-page="payouts"][data-theme="light"] .top-mark { color: #fff; }
+body[data-page="payouts"][data-theme="light"] .plus-btn { background: #fff; color: #171717; }
+.pay-stage, .pay-layer { position: fixed; z-index: 0; inset: 0; height: 100vh; height: 100lvh; }
+.pay-stage { background: #000; }
+.pay-canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.35s ease; }
+.pay-canvas.in { opacity: 1; }
+.pay-layer { touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.pay-layer:active { cursor: grabbing; }
+.pay-layer:focus { outline: none; }
+.pay-layer:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+/* keeps white words readable over a white card */
+.pay-layer::after { content: ""; position: absolute; inset: auto 0 0; height: 46%; background: linear-gradient(transparent, rgba(0, 0, 0, 0.3)); pointer-events: none; }
+
+.pay-tabs { position: fixed; z-index: 2; left: 44px; top: 5.2rem; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 99px; background: rgba(8, 8, 10, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+#payouts-page:is([data-phase="land"], [data-phase="ring"]) .pay-tabs { opacity: 1; pointer-events: auto; }
+.pay-tabs button { min-height: 36px; padding: 0 1.05rem; border: 0; border-radius: 99px; background: none; color: #fff; font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.pay-tabs .on { background: #fff; color: #000; }
+.pay-tabs .pay-eye { display: grid; place-items: center; width: 42px; padding: 0; }
+.pay-eye .ic { width: 21px; height: 21px; }
+
+.pay-hud { position: fixed; z-index: 1; left: 44px; bottom: 44px; max-width: 30rem; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.65); pointer-events: none; transition: opacity 0.35s ease; }
+#payouts-page[data-phase="drop"] .pay-hud, #payouts-page.waiting .pay-hud { opacity: 0; }
+#payouts-page[data-phase="drop"] .pay-hud * { pointer-events: none; }
+.pay-hud b { display: block; font: 500 clamp(3.1rem, 5vw, 4.6rem) / 0.95 Bodoni, Didot, serif; letter-spacing: -0.045em; white-space: nowrap; }
+.pay-hud span { display: block; margin-top: 0.7rem; font-size: 1.06rem; font-weight: 550; }
+.pay-name { display: flex; align-items: center; gap: 0.9rem; }
+.pay-round { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(8, 8, 10, 0.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); color: #fff; cursor: pointer; pointer-events: auto; }
+.pay-round .ic { width: 18px; height: 18px; }
+.pay-bar { width: min(19rem, 70vw); height: 5px; margin-top: 0.95rem; border-radius: 9px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.pay-bar i { display: block; height: 100%; border-radius: 9px; background: #fff; }
+.pay-log { margin-top: 1rem; pointer-events: auto; text-shadow: none; }
+.pay-pick { position: fixed; right: 44px; bottom: 44px; display: flex; gap: 8px; }
+.pay-pick button { position: relative; width: 5.6rem; height: 3.4rem; padding: 0; border: 0; border-radius: 12px; background: rgba(10, 10, 12, 0.5) center / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); color: #fff; font: inherit; overflow: hidden; cursor: pointer; pointer-events: auto; }
+.pay-pick .locked::before { content: ""; position: absolute; inset: 0; background: rgba(10, 10, 12, 0.55); }
+.pay-pick .on { box-shadow: inset 0 0 0 2px #fff; }
+.pay-pick em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-weight: 650; font-size: 0.92rem; }
+.pay-pick .on::after { content: ""; position: absolute; inset: 0; border-radius: 12px; box-shadow: inset 0 0 0 2px #fff; }
+:is(.pay-tabs, .pay-pick, .pay-hud) button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#payouts-page.hide-nums .num { display: none; }
+
+.pay-skip, .pay-wait { position: fixed; z-index: 1; left: 50%; transform: translateX(-50%); margin: 0; font-size: 0.95rem; font-weight: 550; text-shadow: 0 1px 14px #000; opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+.pay-skip { bottom: 30px; }
+.pay-wait { top: 50%; }
+#payouts-page:is([data-phase="fly"], [data-phase="drop"]):not(.waiting) .pay-skip { opacity: 0.85; }
+#payouts-page.waiting .pay-wait { opacity: 0.7; transition-delay: 0.3s; }
+#payouts-page.waiting .pay-skip { opacity: 0; }
+
+/* without WebGL: a plain list */
+.pay-plain { display: none; }
+#payouts-page.plain { color: inherit; }
+#payouts-page.plain > :not(.pay-plain, .sr-only) { display: none; }
+#payouts-page.plain .pay-plain { display: block; }
+
+/* the menu is at the side */
+@media (min-width: 861px) and (max-width: 1279px) {
+  .pay-tabs { left: 270px; }
+  .pay-hud { left: 270px; }
+  .pay-pick { right: 24px; }
+  .pay-pick button { width: 4.6rem; height: 2.9rem; }
+}
+@media (max-width: 860px) {
+  .pay-tabs { left: 50%; top: calc(1rem + env(safe-area-inset-top)); z-index: 6; transform: translateX(-50%); }
+  .pay-tabs button { padding: 0 0.8rem; }
+  .pay-tabs .pay-eye { width: 40px; }
+  .pay-hud { left: clamp(14px, 5vw, 24px); right: clamp(14px, 5vw, 24px); bottom: calc(108px + env(safe-area-inset-bottom)); max-width: none; }
+  .pay-pick { position: static; margin-top: 1rem; }
+  .pay-pick button { flex: 1; max-width: 5.1rem; height: 3.1rem; }
+  .pay-skip { top: calc(5.2rem + env(safe-area-inset-top)); bottom: auto; }
+}
+/* short phones: smaller words, so the car stays in view */
+@media (max-width: 860px) and (max-height: 720px) {
+  .pay-hud { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .pay-hud b { font-size: 2.1rem; }
+  .pay-hud span { margin-top: 0.3rem; font-size: 0.95rem; }
+  .pay-round { width: 36px; height: 36px; }
+  .pay-bar { margin-top: 0.5rem; }
+  .pay-pick, .pay-log { margin-top: 0.6rem; }
+  .pay-pick button { height: 2.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .pay-canvas, .pay-tabs, .pay-hud, .pay-skip, .pay-wait { transition: none; } }
